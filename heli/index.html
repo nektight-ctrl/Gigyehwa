@@ -723,15 +723,21 @@ function update(dt) {
   S.camY = Math.min(S.camY, fy - vh * 0.3); S.camY = Math.max(S.camY, fy - vh * 0.85);
 
   // 적 증원: 진행 웨이브
-  if (S.waveIdx < st.waves.length && h.x > st.waves[S.waveIdx].at) { const w = st.waves[S.waveIdx++]; for (let i = 0; i < w.n; i++) S.queue.push(0.55 * i + rnd(0, 0.3)); SFX.approach(); }
+  const PL = S.pilot && S.pilot.hp > 0 ? S.pilot : null, px = PL ? PL.x : h.x; // 내린 조종사도 기준
+  if (S.waveIdx < st.waves.length && px > st.waves[S.waveIdx].at) { const w = st.waves[S.waveIdx++]; for (let i = 0; i < w.n; i++) S.queue.push(0.55 * i + rnd(0, 0.3)); SFX.approach(); }
   for (let i = S.queue.length - 1; i >= 0; i--) { S.queue[i] -= dt; if (S.queue[i] <= 0) { S.queue.splice(i, 1); spawnOffscreen(); } }
   // 구출 지점 근처에서 계속 적이 몰려온다
-  const near = S.groups.find(g => g.members.some(a => a.state === 'wait' || a.state === 'run') && Math.abs(g.x - h.x) < 760);
+  const near = S.groups.find(g => g.members.some(a => a.state === 'wait' || a.state === 'run') && Math.abs(g.x - px) < 760);
   if (near && !h.dead) {
     if (!near.alerted) { near.alerted = true; banner('아군 분대 발견 · ' + near.name, '상공에서 교신(F) 버튼을 누르세요', 2.4); }
     S.ambientT -= dt;
     if (S.ambientT <= 0) { S.ambientT = rnd(st.ambient[0], st.ambient[1]); if (aliveEnemies().length < st.cap) spawnOffscreen(near.x); }
   }
+  // 조종사가 걸어 다니면 그 주변으로도 적이 몰려온다
+  if (PL && !near) {
+    S.footT = (S.footT ?? 2.5) - dt;
+    if (S.footT <= 0) { S.footT = rnd(2.4, 4.2); if (aliveEnemies().length < st.cap) { spawnOffscreen(PL.x); if (!S.footWarned) { S.footWarned = true; banner('적 접근!', '조종사 주변으로 적이 몰려옵니다', 1.8); SFX.approach(); } } }
+  } else if (!PL) S.footWarned = false;
   // 보스
   if (!S.bossSpawned && h.x > st.boss.at - VW() * 0.75) {
     S.bossSpawned = true; const B = CONFIG.boss[st.boss.kind];
@@ -1315,7 +1321,8 @@ function updateEnemy(e, dt) {
   // 목표: 가장 가까운 대기 아군, 없으면 헬기 아래
   let ally = null, ad = 1e9;
   for (const a of S.allies) if (a.state === 'wait' || a.state === 'run') { const d = Math.abs(a.x - e.x); if (d < ad) { ad = d; ally = a; } }
-  const goalX = ally && ad < 900 ? ally.x : h.x;
+  const P = S.pilot && S.pilot.hp > 0 ? S.pilot : null;
+  const goalX = P && (Math.abs(P.x - e.x) < 750 || Math.abs(P.x - e.x) < ad) ? P.x : ally && ad < 900 ? ally.x : h.x;
   const dx = goalX - e.x;
   e.face = Math.sign((h.dead ? goalX : (ally && ad < 450 ? ally.x : h.x)) - e.x) || e.face;
   if (Math.abs(dx) > e.stand) { e.x += Math.sign(dx) * E.speed * dt; e.anim += dt * 2.2; }
@@ -1327,9 +1334,10 @@ function updateEnemy(e, dt) {
     let tx, ty;
     if (useHeli) { tx = h.x + h.vx * hd / E.bulletSpeed * 0.6; ty = h.y + h.vy * hd / E.bulletSpeed * 0.6; }
     else if (ally && ad < 450) { const m = boxMid(allyBox(ally)); tx = m.x; ty = m.y; }
-    else return;
     let vsP = 0; // 내린 조종사가 가까우면 조종사를 노린다
-    if (S.pilot && S.pilot.hp > 0 && Math.abs(S.pilot.x - e.x) < 420 && Math.random() < 0.6) { const m = boxMid(pilotBox(S.pilot)); tx = m.x; ty = m.y; vsP = E.dmgAlly * 0.6; }
+    const pNear = S.pilot && S.pilot.hp > 0 && Math.abs(S.pilot.x - e.x) < 420;
+    if (pNear && (tx === undefined || Math.random() < 0.6)) { const m = boxMid(pilotBox(S.pilot)); tx = m.x; ty = m.y; vsP = E.dmgAlly * 0.6; }
+    if (tx === undefined) return;
     e.face = Math.sign(tx - e.x) || e.face;
     const s = SPR[11], mx = e.x + (e.face < 0 ? s.mx : -s.mx) * D, my = e.y + s.my * D;
     const sp = inSmoke(tx, ty) ? CONFIG.smoke.spread : 0.07;

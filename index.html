@@ -29,7 +29,7 @@ body{font:16px/1.4 Galmuri11,'Galmuri9',monospace}
 canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:auto;background:#111}
 .top{position:absolute;top:1.2%;right:1%;display:flex;gap:6px;z-index:5}
 .btn{font:inherit;font-size:clamp(11px,1.5vw,15px);color:var(--ink);background:#1d2330cc;border:2px solid #5d6577;padding:6px 10px;cursor:pointer;min-height:32px}
-.top .btn{font-size:clamp(8px,2.7cqh,15px);padding:.35em .7em;min-height:0;border-width:1px}
+.top .btn{white-space:nowrap;font-size:clamp(8px,2.7cqh,15px);padding:.35em .7em;min-height:0;border-width:1px}
 .btn:hover,.btn:focus-visible{border-color:var(--acc);outline:none}
 .ov{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2.2%;text-align:center;background:#07090fd0;z-index:8;padding:4%}
 .ov.on{display:flex}
@@ -58,7 +58,15 @@ canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:auto;bac
 #stickKnob{position:absolute;left:50%;top:50%;width:44%;aspect-ratio:1;border-radius:50%;background:#ffffff66;transform:translate(-50%,-50%)}
 #stickHint{position:absolute;left:4%;bottom:8%;width:18%;aspect-ratio:1;border-radius:50%;border:2px dashed #ffffff33;pointer-events:none;display:grid;place-items:center;color:#ffffff55;font-size:clamp(10px,1.6vw,14px)}
 #rot{position:fixed;inset:0;background:#0c0f16;display:none;place-items:center;text-align:center;z-index:20;padding:20px}
-@media (orientation:portrait) and (max-width:700px){#rot.need{display:grid}}
+/* 세로 화면: 위는 전장, 아래는 조작 패드 */
+body.portrait #wrap{place-items:start center;background:linear-gradient(#0c0f16,#151a24 60%,#0c0f16)}
+body.portrait #touch{position:fixed;inset:0}
+body.portrait .ov{position:fixed;padding:calc(env(safe-area-inset-top) + 4%) 5% 5%}
+body.portrait #oResult.art{padding-top:env(safe-area-inset-top)}
+body.portrait #stickHint{position:fixed;width:38vw;left:50%;bottom:auto;transform:translate(-50%,-50%);font-size:15px;border-width:3px}
+body.portrait #stickBase{width:34vw}
+body.portrait .top{position:fixed;top:auto;right:auto;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 18px);gap:10px}
+body.portrait .top .btn{font-size:15px;padding:10px 14px;min-height:44px;border-width:2px;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.blink{animation:none}}
 </style>
 </head>
@@ -146,7 +154,7 @@ const IMG = {};
 for (const k in SPR) { const im = new Image(); im.src = SPR[k].src; IMG[k] = im; }
 SPR[8].mx = 46; SPR[8].my = -61; SPR[9].mx = 48; SPR[9].my = -63; // 권총 총구 위치 보정 (8·9는 다리 펴고 앉은 자세, 발끝이 바닥)
 
-let W = CONFIG.view.w; const H = CONFIG.view.h, TOP = CONFIG.view.planeTop, BOT = CONFIG.view.planeBottom, D = CONFIG.spriteScale;
+let W = CONFIG.view.w, portrait = false; const H = CONFIG.view.h, TOP = CONFIG.view.planeTop, BOT = CONFIG.view.planeBottom, D = CONFIG.spriteScale;
 const MID = (TOP + BOT) / 2;
 const K = D / 0.6; // 직접 그린 물체(보스·상자·드론) 크기 배율
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
@@ -258,11 +266,11 @@ addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (game.mode === 'play') togglePause(); });
 const touch = { id: null, ox: 0, oy: 0, h: 0, v: 0 };
 const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-if (isTouch) { $('touch').style.display = 'block'; $('rot').classList.add('need'); }
+if (isTouch) $('touch').style.display = 'block';
 const tEl = $('touch'), sb = $('stickBase'), sk = $('stickKnob');
 tEl.addEventListener('pointerdown', e => {
   const r = tEl.getBoundingClientRect();
-  if (e.clientX - r.left > r.width * 0.55 || touch.id !== null) return;
+  if ((!portrait && e.clientX - r.left > r.width * 0.55) || touch.id !== null) return;
   touch.id = e.pointerId; touch.ox = e.clientX; touch.oy = e.clientY;
   sb.style.display = 'block'; sb.style.left = (e.clientX - r.left) + 'px'; sb.style.top = (e.clientY - r.top) + 'px';
   sk.style.transform = 'translate(-50%,-50%)'; tEl.setPointerCapture(e.pointerId); e.preventDefault();
@@ -782,8 +790,8 @@ function drawBoss(b) {
   ctx.drawImage(IMG[id], x - s.ax * g.k, b.y - s.ay * g.k + (b.dead ? b.deadT * 6 : 0), s.w * g.k, s.h * g.k);
   ctx.restore();
   if (!b.dead) {
-    const w = 300; ctx.fillStyle = '#000a'; ctx.fillRect(W / 2 - w / 2 - 3, 66, w + 6, 14);
-    ctx.fillStyle = '#e8453c'; ctx.fillRect(W / 2 - w / 2, 69, w * Math.max(0, b.hp / b.maxHp), 8);
+    const w = 300; ctx.fillStyle = '#000a'; ctx.fillRect(W / 2 - w / 2 - 3, W < 820 ? 92 : 66, w + 6, 14);
+    ctx.fillStyle = '#e8453c'; ctx.fillRect(W / 2 - w / 2, W < 820 ? 95 : 69, w * Math.max(0, b.hp / b.maxHp), 8);
    
   }
 }
@@ -845,11 +853,12 @@ function drawHUD() {
   for (let i = 0; i < P.magSize; i++) { ctx.fillStyle = i < p.mag && p.reloadT <= 0 ? '#ffd166' : '#3a3528'; ctx.fillRect(76 + i * 12, 38, 8, 12); }
   ctx.fillStyle = '#f3e6c8'; ctx.fillText('아군', 18, 57);
   for (let i = 0; i < S.allies.length; i++) { ctx.fillStyle = S.allies[i].state === 'dead' ? '#5a2a26' : '#9fb87a'; ctx.fillRect(76 + i * 18, 58, 12, 14); }
-  ctx.textAlign = 'center'; ctx.fillStyle = '#000a'; ctx.fillRect(W / 2 - 124, 34, 248, 26);
-  ctx.fillStyle = '#ffd166'; ctx.font = `18px ${FONT}`; ctx.fillText(String(game.totalScore + (S.banked ? 0 : S.score)).padStart(7, '0'), W / 2 - (S.combo > 1 ? 30 : 0), 37);
-  if (S.combo > 1) { ctx.fillStyle = '#ff9f43'; ctx.font = `13px ${FONT}`; ctx.fillText(S.combo + ' 콤보', W / 2 + 80, 41); }
+  const narrow = W < 820, cxs = narrow ? W - 136 : W / 2;
+  ctx.textAlign = 'center'; ctx.fillStyle = '#000a'; ctx.fillRect(cxs - 124, 34, 248, 26);
+  ctx.fillStyle = '#ffd166'; ctx.font = `18px ${FONT}`; ctx.fillText(String(game.totalScore + (S.banked ? 0 : S.score)).padStart(7, '0'), cxs - (S.combo > 1 ? 30 : 0), 37);
+  if (S.combo > 1) { ctx.fillStyle = '#ff9f43'; ctx.font = `13px ${FONT}`; ctx.fillText(S.combo + ' 콤보', cxs + 80, 41); }
   ctx.textAlign = 'left';
-  const pw = 240, px = W / 2 - pw / 2, prog = clamp(p.x / S.st.length, 0, 1);
+  const pw = 240, px = narrow ? W - pw - 16 : W / 2 - pw / 2, prog = clamp(p.x / S.st.length, 0, 1);
   ctx.fillStyle = '#000a'; ctx.fillRect(px - 4, 14, pw + 8, 18);
   ctx.fillStyle = '#3a3a48'; ctx.fillRect(px, 22, pw, 3);
   for (const w of S.st.waves) { ctx.fillStyle = '#e8453c'; ctx.fillRect(px + pw * w.at / S.st.length - 1, 18, 3, 10); }
@@ -948,10 +957,17 @@ function drawTitleBG(t) {
 // 화면 맞춤: 보이는 영역을 꽉 채우도록 가로 폭(W)을 넓힌다. 세로 해상도 540은 고정
 function fit() {
   const vv = window.visualViewport, vw = vv ? vv.width : innerWidth, vh = vv ? vv.height : innerHeight;
-  const a = clamp(vw / vh, 16 / 9, 2.4), nw = Math.round(H * a);
+  portrait = vh > vw * 1.15;
+  document.body.classList.toggle('portrait', portrait);
+  // 세로: 화면 폭을 꽉 채우고 높이의 절반 정도를 전장으로. 가로: 화면 비율에 맞춰 넓힘
+  const nw = portrait ? Math.round(clamp(H * vw / (vh * 0.5), 540, 760)) : Math.round(H * clamp(vw / vh, 16 / 9, 2.4));
   if (nw !== W) { W = nw; cv.width = W; if (S) S.snow.forEach(s => s.x = Math.random() * W); }
-  const sc = Math.min(vw / W, vh / H), st = $('stage');
+  const sc = portrait ? vw / W : Math.min(vw / W, vh / H), st = $('stage');
   st.style.width = Math.floor(W * sc) + 'px'; st.style.height = Math.floor(H * sc) + 'px';
+  if (portrait) { // 조작 패드 영역 가운데에 스틱 안내
+    const top = st.getBoundingClientRect().bottom, padH = vh - top - 90;
+    $('stickHint').style.top = (top + padH / 2) + 'px';
+  } else $('stickHint').style.top = '';
 }
 addEventListener('resize', fit); if (window.visualViewport) visualViewport.addEventListener('resize', fit);
 addEventListener('orientationchange', () => setTimeout(fit, 300));

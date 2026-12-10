@@ -165,6 +165,8 @@ const CONFIG = {
   sf: { board: 0.5, unload: 0.4, range: 200, run: 95, score: 1500, done: 2500, fireMin: 0.9, fireMax: 1.8, dmg: 20, range2: 480 },
   mission: { max: 2, bonus: 1000 },   // 동시에 진행할 수 있는 임무 수, 임무 완료 보너스
   outpost: { x: 620, n: 4, dmg: 14 },  // 기지 앞 방어 초소: 위치, 병력 수, 한 발 피해
+  // 바람: 작전별 최대 세기(px/초), 바뀌는 간격(초), 돌풍 비율, 이 고도(땅 위)부터 최대 세기
+  wind: { max: [55, 85], change: [7, 14], gust: 0.35, altFull: 420 },
   smoke: { life: 14, radius: 120, spread: 0.45 },  // 연막 안의 목표는 적 조준이 크게 흐트러진다
   enemy: { hp: 45, speed: 40, fireMin: 1.2, fireMax: 2.5, dmgHeli: 5, dmgAlly: 18, bulletSpeed: 430, aimHeli: 0.65, score: 100 },
   boss: {
@@ -434,7 +436,7 @@ function newStage() {
   const st = CONFIG.stages[game.stageIdx];
   S = {
     st, t: 0, camX: 0,
-    camY: 0, zoom: 1, zone: null, strikeSpots: [], missions: [], doneMissions: 0, heli: { x: BASE_X, y: LANDY, vx: 0, vy: 0, face: 1, hp: HC.hp, pax: [], rockets: HC.rockets, ammo: HC.ammoCrates, smoke: HC.smokes, pitch: 0, job: null, fireT: 0, rocketCd: 0, dropCd: 0, hurtT: 0, landed: true, dead: false, deadT: 0, spin: 0, unloadT: 0, rotorT: 0 },
+    camY: 0, zoom: 1, wind: { v: 0, target: 0, t: 4, cur: 0, streaks: [] }, zone: null, strikeSpots: [], missions: [], doneMissions: 0, heli: { x: BASE_X, y: LANDY, vx: 0, vy: 0, face: 1, hp: HC.hp, pax: [], rockets: HC.rockets, ammo: HC.ammoCrates, smoke: HC.smokes, pitch: 0, job: null, fireT: 0, rocketCd: 0, dropCd: 0, hurtT: 0, landed: true, dead: false, deadT: 0, spin: 0, unloadT: 0, rotorT: 0 },
     groups: [], allies: [], enemies: [], sfTeam: [], sfLoadT: 0, bullets: [], rockets: [], eRockets: [], fx: [], walkers: [], drops: [], shells: [], clouds: [], crates: [],
     waveIdx: 0, queue: [], spawnT: 0, ambientT: 2, boss: null, bossSpawned: false,
     barrages: 0, score: 0, kills: 0, rescued: 0, lost: 0, total: 0, delivered: 0, banner: null, ended: false, endT: 0, hint: '',
@@ -600,6 +602,7 @@ function findTarget(range) {
 // ---------------- 업데이트 ----------------
 function update(dt) {
   S.t += dt; const h = S.heli, st = S.st;
+  updateWind(dt);
   if (S.banner) { S.banner.t += dt; if (S.banner.t > S.banner.dur) S.banner = null; }
 
   // 헬기 비행
@@ -616,6 +619,8 @@ function update(dt) {
     h.vy += (inp.v * HC.climb + sink - h.vy) * Math.min(1, HC.accel * 1.4 * dt);
     if (Math.abs(h.pitch) > 0.25 && Math.sign(h.pitch) !== h.face && Math.abs(h.vx) > 40) h.face = Math.sign(h.pitch);
     h.x += h.vx * dt; h.y += h.vy * dt;
+    // 바람: 떠 있을 때 옆으로 밀리고, 셀수록 조금씩 흔들린다
+    if (!h.landed) { const wa = gy(h.x) - LAND_OFF - h.y, wv = windAt(wa); h.x += wv * dt; h.y += Math.sin(S.t * 5.3) * Math.abs(wv) * 0.25 * dt; h.windLean = wv / windMax(); } else h.windLean = 0;
     h.x = clamp(h.x, 60, st.length + 250); h.y = Math.max(h.y, ceilingY());
     h.bumpCd = (h.bumpCd || 0) - dt;
     terrainCollide(h);
@@ -785,7 +790,7 @@ function update(dt) {
   const zHigh = S.zoom < (1 + CONFIG.zoom.out) / 2;
   if (S.wasHigh !== undefined && zHigh !== S.wasHigh) zHigh ? FX2.zoomOut() : FX2.zoomIn();
   S.wasHigh = zHigh;
-  for (const s of S.snow) { s.y += (30 + s.s * 30) * dt; s.x += Math.sin(S.t + s.s * 9) * 12 * dt - h.vx * 0.04 * dt; if (s.y > H) { s.y = -5; s.x = Math.random() * W; } if (s.x < 0) s.x += W; if (s.x > W) s.x -= W; }
+  for (const s of S.snow) { s.y += (30 + s.s * 30) * dt; s.x += Math.sin(S.t + s.s * 9) * 12 * dt - h.vx * 0.04 * dt + S.wind.cur * (0.6 + s.s * 0.4) * dt; if (s.y > H) { s.y = -5; s.x = Math.random() * W; } if (s.x < 0) s.x += W; if (s.x > W) s.x -= W; }
 
   // 안내 문구
   S.hint = '';
@@ -936,7 +941,9 @@ function drawOutpost() {
   ctx.fillStyle = '#4a4030'; ctx.fillRect(x - 78, g - 92, 5, 92); ctx.fillRect(x - 52, g - 92, 5, 92);
   ctx.strokeStyle = '#4a4030'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 76, g - 10); ctx.lineTo(x - 50, g - 60); ctx.moveTo(x - 50, g - 10); ctx.lineTo(x - 76, g - 60); ctx.stroke();
   ctx.fillStyle = '#5d5240'; ctx.fillRect(x - 84, g - 104, 42, 14); ctx.fillStyle = '#3a3226'; ctx.fillRect(x - 88, g - 112, 50, 8);
-  ctx.fillStyle = '#e8453c'; ctx.fillRect(x - 64, g - 140, 2, 28); ctx.fillStyle = '#e8d9a6'; ctx.fillRect(x - 62, g - 140, 16, 10);
+  ctx.fillStyle = '#e8453c'; ctx.fillRect(x - 64, g - 140, 2, 28);
+  { const wk = S.wind.cur / windMax(), fd = Math.sign(wk) || 1, fl = 10 + Math.abs(wk) * 18, wv = Math.sin(S.t * (5 + Math.abs(wk) * 8)) * 2; // 풍향 깃발
+    ctx.fillStyle = '#e8d9a6'; ctx.beginPath(); ctx.moveTo(x - 63, g - 140); ctx.lineTo(x - 63 + fd * fl, g - 136 + wv + (1 - Math.abs(wk)) * 6); ctx.lineTo(x - 63, g - 130); ctx.fill(); }
   // 모래주머니 방벽 (적 쪽)
   for (let r = 0; r < 3; r++) for (let i = 0; i < 4 - r; i++) {
     ctx.fillStyle = (i + r) % 2 ? '#a89466' : '#9a8658'; ctx.beginPath(); ctx.ellipse(x + 62 + i * 16 + r * 8, g - 5 - r * 9, 9, 5.5, 0, 0, 7); ctx.fill();
@@ -1007,6 +1014,52 @@ function updateRequests(dt) {
 // 관측 영역: 교신한 자리를 중심으로 생긴다. 같은 곳 근처를 다시 포격할수록 관측이 길어진다
 const zoneNeed = x => CONFIG.recon.need * (1 + S.strikeSpots.filter(v => Math.abs(v - x) < 400).length * 0.5);
 const bossAlive = () => S.boss && !S.boss.dead;
+// ---------------- 바람 ----------------
+const windMax = () => CONFIG.wind.max[Math.min(game.stageIdx, CONFIG.wind.max.length - 1)];
+// 고도가 높을수록 바람을 세게 받는다
+const windAt = alt => S.wind.cur * (0.35 + 0.65 * Math.min(1, Math.max(0, alt) / CONFIG.wind.altFull));
+function updateWind(dt) {
+  const w = S.wind, C = CONFIG.wind, M = windMax();
+  w.t -= dt;
+  if (w.t <= 0) {
+    w.t = rnd(C.change[0], C.change[1]);
+    const old = w.target; w.target = Math.random() < 0.15 ? rnd(-0.2, 0.2) * M : (Math.random() < 0.5 ? -1 : 1) * rnd(0.35, 1) * M;
+    if (Math.abs(w.target - old) > M * 0.6) FX2.hiss();
+  }
+  w.v += (w.target - w.v) * Math.min(1, dt * 0.45);
+  const gust = Math.sin(S.t * 1.7) * Math.sin(S.t * 0.53 + 1) * C.gust * M;
+  w.cur = w.v + (Math.abs(w.v) > 5 ? gust * Math.sign(w.v) : gust * 0.3);
+  // 바람 줄기 (화면 좌표)
+  const k = Math.abs(w.cur) / M;
+  w.spawn = (w.spawn || 0) + dt * (2 + k * 26);
+  while (w.spawn >= 1 && w.streaks.length < 60) {
+    w.spawn--;
+    const dir = Math.sign(w.cur) || 1;
+    w.streaks.push({ x: dir > 0 ? rnd(-120, W * 0.7) : rnd(W * 0.3, W + 120), y: rnd(10, H * 0.88), life: rnd(0.9, 1.8), t: 0, len: rnd(30, 70), ph: rnd(0, 6) });
+  }
+  for (const s of w.streaks) { s.t += dt; s.x += w.cur * 4.5 * dt; s.y += Math.sin(s.ph + s.t * 3) * 10 * dt; }
+  w.streaks = w.streaks.filter(s => s.t < s.life);
+}
+function drawWindStreaks() {
+  const w = S.wind, M = windMax(), k = Math.min(1, Math.abs(w.cur) / M); if (k < 0.08) return;
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = 1.6;
+  for (const s of w.streaks) {
+    const a = Math.sin(Math.PI * s.t / s.life) * (0.12 + 0.3 * k), L = s.len * (0.5 + k), dir = Math.sign(w.cur) || 1;
+    ctx.strokeStyle = `rgba(235,240,255,${a})`;
+    ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.quadraticCurveTo(s.x - dir * L * 0.5, s.y - 4 * Math.sin(s.ph + s.t * 4), s.x - dir * L, s.y + 2); ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawWindHUD(cx, y) {
+  const w = S.wind, M = windMax(), k = Math.min(1, Math.abs(w.cur) / M), dir = Math.sign(w.cur) || 1;
+  const ms = Math.round(Math.abs(w.cur) / 5), n = k < 0.1 ? 0 : k < 0.45 ? 1 : k < 0.8 ? 2 : 3;
+  ctx.fillStyle = '#000a'; ctx.fillRect(cx - 90, y, 180, 22);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.font = `13px ${FONT}`;
+  const arr = n ? (dir > 0 ? '▶'.repeat(n) : '◀'.repeat(n)) : '·';
+  ctx.fillStyle = n === 3 ? '#ff9f43' : n === 2 ? '#ffd166' : '#cfd6e4';
+  ctx.fillText(`바람 ${dir < 0 && n ? arr + ' ' : ''}${ms} m/s${dir > 0 && n ? ' ' + arr : ''}`, cx, y + 4);
+  ctx.textAlign = 'left';
+}
 const obsRate = alt => CONFIG.recon.rateTop + (CONFIG.recon.rateLow - CONFIG.recon.rateTop) * (1 - alt / CONFIG.recon.maxAlt); // 높이별 관측 속도 배율
 const heliAlt = x => gy(x) - (S.heli.y + LAND_OFF);
 function updateRecon(dt) {
@@ -1133,7 +1186,7 @@ function updateDrops(dt) {
     d.t += dt; d.vx *= Math.pow(0.4, dt);
     if (d.kind === 'ammo' && d.t > 0.35 && !d.chute) { d.chute = true; FX2.chute(); }
     d.vy = d.chute ? Math.min(d.vy + 300 * dt, 110) : d.vy + 700 * dt;
-    d.x += d.vx * dt; d.y += d.vy * dt;
+    d.x += (d.vx + windAt(gy(d.x) - d.y) * (d.chute ? 1 : 0.4)) * dt; d.y += d.vy * dt;
     if (d.y >= gy(d.x) - 6) {
       d.dead = true; d.y = gy(d.x) - 6;
       const g = S.groups.find(g => groupLeft(g).length && Math.abs(g.x - d.x) < Q.dropRange);
@@ -1147,7 +1200,7 @@ function updateDrops(dt) {
     }
   }
   S.drops = S.drops.filter(d => !d.dead);
-  for (const c of S.clouds) c.t += dt;
+  for (const c of S.clouds) { c.t += dt; c.x += S.wind.cur * 0.15 * dt; }
   S.clouds = S.clouds.filter(c => c.t < CONFIG.smoke.life);
   for (const c of S.crates) c.t += dt;
   S.crates = S.crates.filter(c => c.t < 20);
@@ -1328,7 +1381,7 @@ function drawBase() {
   const tx = x - 120; ctx.fillStyle = '#4b5a3a'; ctx.beginPath(); ctx.moveTo(tx - 70, GROUND - 22); ctx.lineTo(tx - 50, GROUND - 80); ctx.lineTo(tx + 40, GROUND - 80); ctx.lineTo(tx + 60, GROUND - 22); ctx.fill();
   ctx.fillStyle = '#2c3424'; ctx.fillRect(tx - 12, GROUND - 60, 22, 38);
   ctx.fillStyle = '#1a1820'; ctx.fillRect(x + 160, GROUND - 150, 4, 130);
-  const wave = Math.sin(S.t * 4) * 4; ctx.fillStyle = '#e8453c'; ctx.beginPath(); ctx.moveTo(x + 164, GROUND - 150); ctx.lineTo(x + 210, GROUND - 142 + wave); ctx.lineTo(x + 164, GROUND - 132); ctx.fill();
+  const wk = S.wind.cur / windMax(), wave = Math.sin(S.t * (4 + Math.abs(wk) * 8)) * (2 + Math.abs(wk) * 4), fl = 18 + Math.abs(wk) * 34, fd = Math.sign(wk) || 1, droop = (1 - Math.min(1, Math.abs(wk))) * 16; ctx.fillStyle = '#e8453c'; ctx.beginPath(); ctx.moveTo(x + 164, GROUND - 150); ctx.lineTo(x + 164 + fd * fl, GROUND - 142 + wave + droop); ctx.lineTo(x + 164, GROUND - 132); ctx.fill();
   ctx.fillStyle = '#6e6450'; for (let k = 0; k < 6; k++) { ctx.beginPath(); ctx.roundRect(x + 140 + k * 15, GROUND - 14, 16, 10, 4); ctx.fill(); }
   for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.roundRect(x + 147 + k * 15, GROUND - 23, 16, 10, 4); ctx.fill(); }
   ctx.fillStyle = '#ffd166'; ctx.font = `13px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('기지', x, GROUND + 50); ctx.textAlign = 'left';
@@ -1484,7 +1537,7 @@ function drawHeli() {
   if (alt < 1) shadow(x, g0 + 3, 45 * (1 - alt * 0.5), 0.35 * (1 - alt));
   if (h.landed && Math.random() < 0.3) { const dx = h.x + rnd(-70, 70); addFx('dust', dx, gy(dx) + 2, { r: 10, life: 0.4 }); }
   const id = Math.floor(S.t / 0.045) % 2 ? 18 : 17;
-  const tilt = h.dead ? h.spin : HELI_LEVEL + h.pitch * h.face * HC.leanAngle;
+  const tilt = h.dead ? h.spin : HELI_LEVEL + h.pitch * h.face * HC.leanAngle + (h.windLean ? Math.sin(S.t * 6.1) * 0.06 * Math.abs(h.windLean) : 0); // 바람에 흔들림
   ctx.save();
   if (h.hurtT > 0) ctx.filter = 'brightness(1.8)';
   spr(id, x, h.y + (h.landed ? 0 : Math.sin(S.t * 3) * 2), h.face < 0, 1, HS, tilt);
@@ -1537,6 +1590,7 @@ function drawHUD() {
   ctx.textAlign = 'center'; ctx.fillStyle = '#000a'; ctx.fillRect(sx - 90, 40, 180, 26);
   ctx.fillStyle = '#ffd166'; ctx.font = `18px ${FONT}`; ctx.fillText(String(game.totalScore + (S.ended ? 0 : S.score)).padStart(7, '0'), sx, 43);
   ctx.textAlign = 'left';
+  drawWindHUD(sx, 68);
   // 작전 지도
   const pw = narrow ? Math.min(260, W - 300) : 260, px = narrow ? W - pw - 20 : W / 2 - pw / 2, L = S.st.length + 250;
   ctx.fillStyle = '#000a'; ctx.fillRect(px - 6, 12, pw + 12, 22);
@@ -1609,6 +1663,7 @@ function draw() {
   ctx.restore(); W = SW; // 월드 좌표 끝
   ctx.fillStyle = S.st.night ? '#dfe4f5aa' : '#f3eef8cc';
   for (const s of S.snow) ctx.fillRect(s.x, s.y, s.s * 2, s.s * 2);
+  drawWindStreaks();
   if (S.heli.hp < 30 && !S.heli.dead) { ctx.fillStyle = `rgba(232,69,60,${0.12 + 0.1 * Math.sin(S.t * 8)})`; ctx.fillRect(0, 0, W, H); }
   if (game.mode !== 'title') { drawHUD(); drawBanner(); drawAimHUD(); }
 }

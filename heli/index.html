@@ -53,8 +53,18 @@ canvas{position:absolute;inset:0;width:100%;height:100%;background:#111}
 #rk button{width:clamp(56px,16cqh,92px);aspect-ratio:1;border-radius:50%;border:3px solid #6b1d14;background:#7a2a22;color:#f3d6c8;font:inherit;font-size:clamp(10px,2.8cqh,15px);line-height:1.15;opacity:.45;cursor:pointer}
 #rk button.ready{opacity:1;background:#e8302a;border-color:#ffd1c4;color:#fff}
 #rk #amBtn,#rk #smBtn{width:clamp(48px,13cqh,74px)}
-#rk #rpBtn{width:clamp(48px,13cqh,74px)}
-#rk #rpBtn.ready{background:#2f6a3a;border-color:#c8f5c8}
+#rk button{position:relative}
+#rk button i{position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);font-style:normal;font-size:10px;color:#cfd6e4;background:#000a;padding:0 4px;border-radius:3px;white-space:nowrap}
+/* 무전 말풍선: 보고 · 포격 요청 */
+#radio{display:flex;flex-direction:column;gap:16px;align-items:flex-start;margin-bottom:10px}
+#rk .bub{width:auto;aspect-ratio:auto;min-width:clamp(58px,15cqh,86px);padding:7px 12px;border-radius:16px;background:#d9e2d0;border:3px solid #8fa680;color:#1d2a1d;font-size:clamp(11px,2.6cqh,15px);font-weight:bold;white-space:nowrap}
+#rk .bub::after{content:'';position:absolute;left:12px;bottom:-12px;border-style:solid;border-width:12px 12px 0 0;border-color:#8fa680 transparent transparent transparent}
+#rk .bub i{left:auto;right:-8px;bottom:auto;top:-9px;transform:none}
+#rk #rpBtn.ready{background:#eaf7e2;border-color:#5fbf6a;color:#173a1c}
+#rk #rpBtn.ready::after{border-top-color:#5fbf6a}
+#rk #stBtn.ready{background:#ffe7c2;border-color:#ff8a3a;color:#5a2408;animation:bubPulse .8s ease-in-out infinite alternate}
+#rk #stBtn.ready::after{border-top-color:#ff8a3a}
+@keyframes bubPulse{from{transform:scale(1)}to{transform:scale(1.08)}}
 #rk #amBtn.ready{background:#8a6a2a;border-color:#ffe4a8}
 #rk #smBtn.ready{background:#5a6270;border-color:#dfe4f5}
 /* 세로 화면: 위는 전장, 아래는 조작 패드 */
@@ -74,7 +84,9 @@ body.portrait .top{position:fixed;top:calc(var(--padTop,60vh) + 10px);right:auto
 body.portrait .top .btn{font-size:13px;padding:8px 10px;min-height:40px;border-width:2px}
 body.portrait #rk{position:fixed;right:5vw;bottom:calc(env(safe-area-inset-bottom) + 28px);display:none;flex-direction:column;align-items:center;gap:12px}
 body.portrait #rk #rkBtn{width:clamp(80px,24vw,112px);font-size:16px;order:3}
-body.portrait #rk #amBtn,body.portrait #rk #smBtn,body.portrait #rk #rpBtn{width:clamp(60px,17vw,80px);font-size:13px}
+body.portrait #rk #amBtn,body.portrait #rk #smBtn{width:clamp(60px,17vw,80px);font-size:13px}
+body.portrait #radio{flex-direction:row;gap:10px;margin:0 0 12px}
+body.portrait #rk .bub{font-size:14px}
 #rkRow{display:contents}
 body.portrait:not(.ingame) .top,body.portrait:not(.ingame) #stickHint{display:none}
 body.portrait .ov:not(#oTitle){background:#07090ff0}
@@ -86,13 +98,13 @@ body.portrait #rkRow{display:flex;gap:12px}
 <div id="wrap"><div id="stage">
 <canvas id="cv" width="960" height="540"></canvas>
 <div id="touch"><div id="stickHint">비행</div><div id="stickBase"><div id="stickKnob"></div></div></div>
-<div id="rk"><div id="rkRow"><button id="amBtn" aria-label="탄약 투하">탄약<br><span id="amN">2</span></button><button id="smBtn" aria-label="연막 투하">연막<br><span id="smN">2</span></button></div><button id="rpBtn" aria-label="정찰 보고">보고</button><button id="rkBtn" aria-label="로켓 발사">로켓<br><span id="rkN">6</span></button></div>
+<div id="rk"><div id="rkRow"><button id="amBtn" aria-label="탄약 투하">탄약<br><span id="amN">2</span><i class="pc">Q</i></button><button id="smBtn" aria-label="연막 투하">연막<br><span id="smN">2</span><i class="pc">R</i></button></div><div id="radio"><button id="rpBtn" class="bub" aria-label="무전 보고">보고<i class="pc">F</i></button><button id="stBtn" class="bub" aria-label="무전 포격 요청">포격 요청<i class="pc">G</i></button></div><button id="rkBtn" aria-label="로켓 발사">로켓<br><span id="rkN">6</span><i class="pc">Space</i></button></div>
 <div class="top"><button class="btn" id="bFull" style="display:none">전체화면</button><button class="btn" id="bQuit" style="display:none">타이틀</button><button class="btn" id="bPause" style="display:none">일시정지</button><button class="btn" id="bSound">소리 켬</button></div>
 <div class="ov on" id="oTitle">
   <h1>헬기작전</h1>
   <p>적진에 고립된 아군 분대를 구출하라. 착륙하면 아군이 달려와 탑승하고, 기지 헬기장에 내려 주면 구출 완료.</p>
   <button class="btn big" id="bStart" aria-label="시작"><span class="tri"></span></button>
-  <p class="keys"><span class="pc">PC: WASD 또는 방향키로 비행 · 기관총은 앞쪽 적을 자동 조준 · 끝까지 내려가면 착륙 · 스페이스/E 로켓 · Q 탄약 투하 · R 연막 투하 · F 보고 · P 일시정지 · M 소리<br></span>모바일: 왼쪽 가상 스틱으로 비행 · 오른쪽 버튼으로 로켓·탄약·연막·보고<br>앞으로 기울면 빨라지지만 고도가 조금씩 내려가요 · 보급품은 기지에 착륙해 있는 동안 하나씩 채워져요<br>높이 오르면 화면이 넓게 축소되고, 낮게 내려오면 다시 확대돼요<br>정찰: 화면 안에 포격할 적이 있을 때 보고(F)를 누르고, 고립 진지 위를 낮게(확대되는 고도) 맴돌면 관측이 쌓여 아군 포격이 쏟아져요. 잠시 피했다 돌아와도 이어서 관측</p>
+  <p class="keys"><span class="pc">PC: WASD 또는 방향키로 비행 · 기관총은 앞쪽 적을 자동 조준 · 끝까지 내려가면 착륙 · 스페이스/E 로켓 · Q 탄약 투하 · R 연막 투하 · F 보고 · G 포격 요청 · P 일시정지 (화면 버튼도 함께 사용 가능) · M 소리<br></span>모바일: 왼쪽 가상 스틱으로 비행 · 오른쪽 버튼으로 로켓·탄약·연막·무전(보고·포격 요청)<br>앞으로 기울면 빨라지지만 고도가 조금씩 내려가요 · 보급품은 기지에 착륙해 있는 동안 하나씩 채워져요<br>높이 오르면 화면이 넓게 축소되고, 낮게 내려오면 다시 확대돼요<br>정찰: 보고(F)를 누른 자리를 중심으로 관측 영역이 생겨요. 그 영역 위를 낮게(확대되는 고도) 날아 관측을 채우면 포격 요청(G)이 켜지고, 누르면 그 지역에 아군 포격이 쏟아져요. 잠시 피했다 돌아와도 이어서 관측</p>
 </div>
 <div class="ov" id="oPause"><h2>일시정지</h2><div class="row"><button class="btn big" id="bResume">계속</button><button class="btn big" id="bTitle1">타이틀로</button></div></div>
 <div class="ov" id="oQuit"><h2>타이틀로 나갈까요?</h2><p>진행 중인 작전은 저장되지 않아요.</p><div class="row"><button class="btn big" id="bQuitYes">타이틀로</button><button class="btn big" id="bQuitNo">계속 비행</button></div></div>
@@ -340,6 +352,7 @@ addEventListener('keydown', e => {
   if (k === 'q' && !e.repeat) dropSupply('ammo');
   if (k === 'r' && !e.repeat) dropSupply('smoke');
   if (k === 'f' && !e.repeat) report();
+  if (k === 'g' && !e.repeat) callStrike();
 });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (game.mode === 'play') togglePause(); });
@@ -383,7 +396,7 @@ function newStage() {
   const st = CONFIG.stages[game.stageIdx];
   S = {
     st, t: 0, camX: 0,
-    camY: 0, zoom: 1, bossSite: { boss: true, x: 0, obs: 0, reported: false, barrages: 0 }, heli: { x: BASE_X, y: LANDY, vx: 0, vy: 0, face: 1, hp: HC.hp, pax: [], rockets: HC.rockets, ammo: HC.ammoCrates, smoke: HC.smokes, pitch: 0, job: null, fireT: 0, rocketCd: 0, dropCd: 0, hurtT: 0, landed: true, dead: false, deadT: 0, spin: 0, unloadT: 0, rotorT: 0 },
+    camY: 0, zoom: 1, zone: null, strikeSpots: [], heli: { x: BASE_X, y: LANDY, vx: 0, vy: 0, face: 1, hp: HC.hp, pax: [], rockets: HC.rockets, ammo: HC.ammoCrates, smoke: HC.smokes, pitch: 0, job: null, fireT: 0, rocketCd: 0, dropCd: 0, hurtT: 0, landed: true, dead: false, deadT: 0, spin: 0, unloadT: 0, rotorT: 0 },
     groups: [], allies: [], enemies: [], sfTeam: [], sfLoadT: 0, bullets: [], rockets: [], eRockets: [], fx: [], walkers: [], drops: [], shells: [], clouds: [], crates: [],
     waveIdx: 0, queue: [], spawnT: 0, ambientT: 2, boss: null, bossSpawned: false,
     barrages: 0, score: 0, kills: 0, rescued: 0, lost: 0, total: 0, delivered: 0, banner: null, ended: false, endT: 0, hint: '',
@@ -426,7 +439,7 @@ function setMode(m) {
   const inGame = m === 'play' || m === 'pause' || m === 'quit';
   $('bQuit').style.display = inGame ? '' : 'none';
   $('bPause').style.display = m === 'title' ? 'none' : '';
-  $('rk').style.display = inGame && isTouch ? 'flex' : 'none';
+  $('rk').style.display = inGame ? 'flex' : 'none'; // 가로·세로, 키보드든 터치든 버튼 표시
   $('bPause').textContent = m === 'pause' ? '계속' : '일시정지';
   if (m === 'play' && soundOn) snd.startMusic(); else snd.stopMusic();
 }
@@ -437,6 +450,7 @@ $('rkBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopProp
 $('amBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); dropSupply('ammo'); });
 $('smBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); dropSupply('smoke'); });
 $('rpBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); report(); });
+$('stBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); callStrike(); });
 let quitFrom = 'play';
 $('bQuit').onclick = () => { if (game.mode === 'play' || game.mode === 'pause') { quitFrom = game.mode; setMode('quit'); } };
 $('bQuitYes').onclick = () => { S = null; setMode('title'); };
@@ -722,11 +736,13 @@ function update(dt) {
 
   // 안내 문구
   S.hint = '';
-  const ss = sites();
-  let og = ss.find(g => g.obsOn || g.firing);
-  if (og) S.hint = og.firing ? '포격 중!' : `관측 중 ${Math.floor(og.obs / obsNeed(og) * 100)}% · 포격 요청`;
-  else if ((og = ss.find(g => g.reported && g.tooHigh))) S.hint = '고도를 낮춰야 관측할 수 있어요';
-  else if ((og = ss.find(g => g.reported && siteLive(g)))) S.hint = og.boss ? '정찰 중 · 장갑차 근처 저고도로' : '정찰 중 · 진지 상공 저고도로';
+  const z = S.zone; let og = null;
+  if (S.shells.length) og = '포격 중!';
+  else if (z && z.ready) og = '정찰 완료 · 포격 요청 가능 (G)';
+  else if (z && z.obsOn) og = `관측 중 ${Math.floor(z.obs / z.need * 100)}%`;
+  else if (z && z.tooHigh) og = '고도를 낮춰야 관측할 수 있어요';
+  else if (z) og = '관측 영역 위를 저고도로 비행';
+  if (og) S.hint = og;
   if (!h.dead && !og) {
     const rp = rescuedPax(), sp = sfPax();
     if (h.pax.length >= HC.seats && rp) S.hint = '만석 · 기지로 귀환';
@@ -839,22 +855,21 @@ function updateRequests(dt) {
   }
 }
 // ---------------- 정찰 → 아군 포격 ----------------
-const obsNeed = g => CONFIG.recon.need * (1 + g.barrages * 0.5); // 같은 진지에서 다시 요청할수록 관측이 길어진다
-// 관측 대상: 고립 진지들 + 적 장갑차(살아 있을 때)
+// 관측 영역: 보고한 자리를 중심으로 생긴다. 같은 곳 근처를 다시 포격할수록 관측이 길어진다
+const zoneNeed = x => CONFIG.recon.need * (1 + S.strikeSpots.filter(v => Math.abs(v - x) < 400).length * 0.5);
 const bossAlive = () => S.boss && !S.boss.dead;
-const siteLive = g => g.boss ? bossAlive() : groupLeft(g).length > 0;
-const siteRange = g => g.boss ? CONFIG.recon.bossRange : CONFIG.recon.range;
-function sites() { if (bossAlive()) S.bossSite.x = S.boss.x; return bossAlive() ? [...S.groups, S.bossSite] : S.groups; }
+const heliAlt = x => gy(x) - (S.heli.y + LAND_OFF);
 function updateRecon(dt) {
-  const C = CONFIG.recon, h = S.heli;
-  for (const g of sites()) {
-    g.obsOn = false; g.tooHigh = false;
-    if (!siteLive(g) || h.dead || h.landed || !g.reported) continue;
-    const alt = gy(g.x) - (h.y + LAND_OFF), rg = siteRange(g);
-    g.tooHigh = Math.abs(h.x - g.x) < rg && alt >= CONFIG.zoom.alt;
-    if (Math.abs(h.x - g.x) < rg && alt > C.minAlt && alt < CONFIG.zoom.alt) {
-      g.obsOn = true; if (!g.firing) { g.obs += dt; g.beepT = (g.beepT || 0) - dt; if (g.beepT <= 0) { g.beepT = 0.8; FX2.beep(); } }
-      if (g.obs >= obsNeed(g)) { g.obs = 0; g.barrages++; S.barrages++; g.reported = false; callBarrage(g); }
+  const C = CONFIG.recon, h = S.heli, z = S.zone;
+  if (z) {
+    z.obsOn = false; z.tooHigh = false;
+    if (!z.ready && !h.dead && !h.landed) {
+      const alt = heliAlt(h.x), inside = Math.abs(h.x - z.x) < C.range;
+      z.tooHigh = inside && alt >= CONFIG.zoom.alt;
+      if (inside && alt > C.minAlt && alt < CONFIG.zoom.alt) {
+        z.obsOn = true; z.obs += dt; z.beepT = (z.beepT || 0) - dt; if (z.beepT <= 0) { z.beepT = 0.8; FX2.beep(); }
+        if (z.obs >= z.need) { z.obs = z.need; z.ready = true; FX2.radio(); banner('정찰 완료', '포격 요청(G) 무전을 보낼 수 있어요', 2.2); }
+      }
     }
   }
   for (const sh of S.shells) {
@@ -862,47 +877,44 @@ function updateRecon(dt) {
     if (!sh.whistled && sh.t > -0.7) { sh.whistled = true; FX2.whistle(); }
     if (sh.t >= 0) {
       sh.dead = true;
-      let x = sh.x; // 떨어질 때 근처 적을 다시 노린다
-      if (sh.g && sh.g.boss && bossAlive()) x = S.boss.x + rnd(-60, 60);
+      let x = sh.x; // 떨어질 때 근처 목표를 다시 노린다
+      if (bossAlive() && Math.abs(S.boss.x - x) < 130) x = S.boss.x + rnd(-60, 60);
       else { const e = aliveEnemies().filter(e => Math.abs(e.x - x) < 90).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0]; if (e) x = e.x + rnd(-15, 15); }
       explode(x, gy(x) - 4, C.radius, C.dmg, false, C.bossDmg);
     }
   }
   S.shells = S.shells.filter(sh => !sh.dead);
-  for (const g of [...S.groups, S.bossSite]) g.firing = S.shells.some(sh => sh.g === g);
 }
-// 보고: 화면 안의 고립 진지 + 포격할 목표가 있어야 정찰이 시작된다
+// 보고(무전): 지금 헬기 위치를 중심으로 관측 영역을 정한다
 function report() {
   if (game.mode !== 'play' || !S || S.heli.dead) return;
-  const C = CONFIG.recon, h = S.heli, x0 = S.camX, x1 = S.camX + VW();
-  // 적 장갑차가 화면 안에 있으면 장갑차 포격 정찰부터
-  if (bossAlive() && S.boss.x > x0 - 60 && S.boss.x < x1 + 60 && !S.bossSite.reported) {
-    S.bossSite.reported = true; FX2.radio();
-    banner('보고 완료 · 장갑차 포격 정찰', '장갑차 근처를 저고도로 날며 관측하세요', 2.2); return;
-  }
-  const gs = S.groups.filter(g => groupLeft(g).length && g.x > x0 && g.x < x1).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x));
-  if (!gs.length) { if (S.bossSite.reported && bossAlive()) banner('이미 보고했어요', '장갑차 근처 저고도에서 관측하세요', 1.4); else { banner('보고 불가', '화면 안에 고립 진지나 적 장갑차가 없어요', 1.6); FX2.radioNo(); } return; }
-  const g = gs[0];
-  if (g.reported) { banner('이미 보고했어요', '진지 상공 저고도에서 관측하세요', 1.4); return; }
-  const targets = aliveEnemies().filter(e => e.x > x0 && e.x < x1 && Math.abs(e.x - g.x) < C.search).length + (S.boss && !S.boss.dead && S.boss.x > x0 && S.boss.x < x1 ? 1 : 0);
-  if (!targets) { banner('보고 불가', '화면 안에 포격할 목표가 없어요', 1.6); FX2.radioNo(); return; }
-  g.reported = true; FX2.radio();
-  banner('보고 완료 · 정찰 시작', `포격 목표 ${targets} · 진지 상공 저고도에서 관측하세요`, 2.2);
+  const h = S.heli;
+  if (h.landed) { banner('보고 불가', '비행 중에만 보고할 수 있어요', 1.4); FX2.radioNo(); return; }
+  if (S.shells.length) { banner('포격 중', '포격이 끝난 뒤 다시 보고하세요', 1.4); FX2.radioNo(); return; }
+  const x = clamp(h.x, BASE_ZONE + 200, S.st.length + 200);
+  const redo = S.zone && Math.abs(S.zone.x - x) > 10;
+  S.zone = { x, obs: 0, need: zoneNeed(x), ready: false, t: 0 };
+  FX2.radio();
+  banner(redo ? '관측 영역 변경' : '보고 완료 · 관측 영역 지정', '표시된 영역 위를 낮게 날며 관측하세요', 2.0);
 }
-function callBarrage(g) {
+// 포격 요청(무전): 정찰이 끝난 관측 영역에 포격
+function callStrike() {
+  if (game.mode !== 'play' || !S || S.heli.dead) return;
+  const z = S.zone;
+  if (!z || !z.ready) { banner('포격 요청 불가', z ? '관측 영역 정찰을 먼저 끝내세요' : '먼저 보고로 관측 영역을 지정하세요', 1.5); FX2.radioNo(); return; }
+  S.zone = null; S.strikeSpots.push(z.x); S.barrages++; callBarrage(z.x);
+}
+function callBarrage(cx) {
   const C = CONFIG.recon;
-  if (g.boss) {
-    banner('관측 완료 · 장갑차에 포격!', '포탄이 적 장갑차에 쏟아집니다', 2.2); FX2.radio(); SFX.approach(); addScore(C.bonus);
-    for (let i = 0; i < C.shells; i++) S.shells.push({ x: g.x + rnd(-60, 60), g, t: -1.0 - (i / C.shells) * C.duration - rnd(0, 0.3) });
-    return;
-  }
-  banner('관측 완료 · 아군 포격 요청!', '포탄이 적에게 쏟아집니다', 2.2); FX2.radio(); SFX.approach(); addScore(C.bonus);
-  let targets = aliveEnemies().filter(e => Math.abs(e.x - g.x) < C.search).map(e => e.x);
-  if (S.boss && !S.boss.dead && Math.abs(S.boss.x - g.x) < C.search + 200) targets.push(S.boss.x, S.boss.x);
+  const boss = bossAlive() && Math.abs(S.boss.x - cx) < C.search + 200;
+  banner(boss ? '포격 요청 · 장갑차 포함!' : '포격 요청 승인!', '포탄이 관측 지역에 쏟아집니다', 2.2); FX2.radio(); SFX.approach(); addScore(C.bonus);
+  const targets = aliveEnemies().filter(e => Math.abs(e.x - cx) < C.search).map(e => e.x);
+  if (boss) for (let i = 0; i < 4; i++) targets.push(S.boss.x);
+  const friends = S.groups.filter(g => groupLeft(g).length).map(g => g.x).concat(S.sfTeam.map(m => m.x));
   for (let i = 0; i < C.shells; i++) {
-    let x = targets.length ? targets[i % targets.length] + rnd(-30, 30) : g.x + (Math.random() < 0.5 ? -1 : 1) * rnd(180, C.search);
-    if (Math.abs(x - g.x) < 110) x = g.x + Math.sign(x - g.x || 1) * 110; // 아군 진지는 피한다
-    S.shells.push({ x, g, t: -1.0 - (i / C.shells) * C.duration - rnd(0, 0.3) });
+    let x = targets.length ? targets[i % targets.length] + rnd(-30, 30) : cx + rnd(-C.range, C.range);
+    for (const f of friends) if (Math.abs(x - f) < 110) x = f + Math.sign(x - f || 1) * 110; // 아군은 피한다
+    S.shells.push({ x, t: -1.0 - (i / C.shells) * C.duration - rnd(0, 0.3) });
   }
 }
 function dropSupply(kind) {
@@ -1177,18 +1189,26 @@ function drawCloud(c) {
     ctx.beginPath(); ctx.arc(x + ox, gy(c.x) + oy, (22 + r * 28) * (0.4 + grow * 0.6), 0, 7); ctx.fill();
   }
 }
-function drawRecon(g) {
-  if (!siteLive(g) || (!g.obs && !g.reported)) return;
-  const x = g.x - S.camX, C = CONFIG.recon, rg = siteRange(g); if (x < -rg || x > W + rg) return;
-  const y = gy(g.x) - (g.boss ? 170 : 150), p = g.obs / obsNeed(g);
-  ctx.lineWidth = 4; ctx.strokeStyle = '#0008'; ctx.beginPath(); ctx.arc(x, y, 13, 0, 7); ctx.stroke();
-  ctx.strokeStyle = g.obsOn ? '#7ee081' : '#7ee08188'; ctx.beginPath(); ctx.arc(x, y, 13, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = g.obsOn ? '#7ee081' : '#9fa7b8'; ctx.font = `10px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('관측', x, y + 4); ctx.textAlign = 'left';
-  if (g.reported) { // 관측 구역 표시
-    ctx.strokeStyle = '#7ee08155'; ctx.lineWidth = 1; ctx.setLineDash([6, 6]);
-    const top = gy(g.x) - CONFIG.zoom.alt, bot = gy(g.x) - C.minAlt;
-    ctx.strokeRect(x - rg, top, rg * 2, bot - top); ctx.setLineDash([]);
+function drawZone() {
+  const z = S.zone; if (!z) return;
+  const C = CONFIG.recon, x = z.x - S.camX, rg = C.range; if (x < -rg - 40 || x > W + rg + 40) return;
+  const g0 = gy(z.x), top = g0 - CONFIG.zoom.alt, bot = g0 - C.minAlt, p = z.obs / z.need;
+  ctx.fillStyle = z.ready ? 'rgba(255,138,58,0.08)' : z.obsOn ? 'rgba(126,224,129,0.1)' : 'rgba(126,224,129,0.04)';
+  ctx.fillRect(x - rg, top, rg * 2, bot - top);
+  ctx.strokeStyle = z.ready ? '#ff8a3aaa' : '#7ee08188'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 6]);
+  ctx.strokeRect(x - rg, top, rg * 2, bot - top); ctx.setLineDash([]);
+  const y = top - 22;
+  ctx.lineWidth = 4; ctx.strokeStyle = '#0008'; ctx.beginPath(); ctx.arc(x, y, 14, 0, 7); ctx.stroke();
+  ctx.strokeStyle = z.ready ? '#ff8a3a' : z.obsOn ? '#7ee081' : '#7ee08188'; ctx.beginPath(); ctx.arc(x, y, 14, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); ctx.stroke();
+  ctx.font = `11px ${FONT}`; ctx.textAlign = 'center';
+  ctx.fillStyle = z.ready ? '#ffb070' : z.obsOn ? '#7ee081' : '#cfd6e4';
+  ctx.fillText(z.ready ? '포격 대기' : '관측 영역', x, y - 22);
+  ctx.fillText(Math.floor(p * 100) + '%', x, y + 4);
+  if (z.ready) { // 조준 표시
+    const r = 22 + Math.sin(S.t * 6) * 4; ctx.strokeStyle = '#ff8a3a'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, g0 - 4, r, 0, 7); ctx.moveTo(x - r - 8, g0 - 4); ctx.lineTo(x + r + 8, g0 - 4); ctx.moveTo(x, g0 - 4 - r - 8); ctx.lineTo(x, g0 + 4 + r); ctx.stroke();
   }
+  ctx.textAlign = 'left';
 }
 function drawShell(sh) {
   if (sh.t < -0.6) return;
@@ -1268,7 +1288,7 @@ function drawHUD() {
   for (let i = 0; i < HC.ammoCrates; i++) { ctx.fillStyle = i < h.ammo ? '#c9a45a' : '#3a3528'; ctx.fillRect(70 + i * 22, 60, 17, 13); }
   const sx0 = 70 + HC.ammoCrates * 22 + 14;
   for (let i = 0; i < HC.smokes; i++) { ctx.fillStyle = i < h.smoke ? '#b8bfcc' : '#3a3528'; ctx.fillRect(sx0 + i * 16, 59, 9, 15); }
-  if (!isTouch) { ctx.fillStyle = '#9fa7b8'; ctx.font = `11px ${FONT}`; ctx.fillText('탄약 Q · 연막 R · 보고 F', sx0 + HC.smokes * 16 + 6, 61); ctx.font = `14px ${FONT}`; }
+  if (!isTouch) { ctx.fillStyle = '#9fa7b8'; ctx.font = `11px ${FONT}`; ctx.fillText('탄약 Q · 연막 R · 보고 F · 포격 G', sx0 + HC.smokes * 16 + 6, 61); ctx.font = `14px ${FONT}`; }
   ctx.fillStyle = '#f3e6c8'; ctx.fillText('탑승', 18, 80);
   for (let i = 0; i < HC.seats; i++) { const p = h.pax[i]; ctx.fillStyle = p ? (p.sf ? '#4f9dff' : p.leader ? '#ffd166' : p.wounded ? '#e8453c' : '#9fb87a') : '#2c3028'; ctx.fillRect(70 + i * 23, 81, 17, 15); }
   if (S.sfTotal) { ctx.fillStyle = '#9fd0ff'; ctx.font = `12px ${FONT}`; ctx.fillText(`특수부대 기지 대기 ${S.sfBase} · 투입 ${S.inserts.reduce((n, p) => n + p.done, 0)}/${S.sfTotal}`, 70 + HC.seats * 23 + 8, 83); ctx.font = `14px ${FONT}`; }
@@ -1335,7 +1355,7 @@ function draw() {
   people.sort((a, b) => a.y - b.y).forEach(p => p.d());
   for (const c of S.clouds) drawCloud(c);
   for (const g of S.groups) drawRequest(g);
-  for (const g of sites()) drawRecon(g);
+  drawZone();
   for (const sh of S.shells) drawShell(sh);
   for (const d of S.drops) drawDrop(d);
   drawHeli();
@@ -1397,7 +1417,7 @@ for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEve
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.033, (now - last) / 1000); last = now;
-  if (game.mode === 'play') { update(dt); draw(); const hh = S.heli; $('rkBtn').classList.toggle('ready', hh.rockets > 0); $('rkN').textContent = hh.rockets; $('amBtn').classList.toggle('ready', hh.ammo > 0 && !hh.landed); $('amN').textContent = hh.ammo; $('smBtn').classList.toggle('ready', hh.smoke > 0 && !hh.landed); $('smN').textContent = hh.smoke; $('rpBtn').classList.toggle('ready', !hh.dead && sites().some(g => siteLive(g) && g.x > S.camX && g.x < S.camX + VW() && !g.reported)); }
+  if (game.mode === 'play') { update(dt); draw(); const hh = S.heli; $('rkBtn').classList.toggle('ready', hh.rockets > 0); $('rkN').textContent = hh.rockets; $('amBtn').classList.toggle('ready', hh.ammo > 0 && !hh.landed); $('amN').textContent = hh.ammo; $('smBtn').classList.toggle('ready', hh.smoke > 0 && !hh.landed); $('smN').textContent = hh.smoke; $('rpBtn').classList.toggle('ready', !hh.dead && !hh.landed); $('stBtn').classList.toggle('ready', !!(S.zone && S.zone.ready)); }
   else if (game.mode === 'title') drawTitleBG(now / 1000);
   else if (S) draw();
   requestAnimationFrame(loop);

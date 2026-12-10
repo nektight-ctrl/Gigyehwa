@@ -715,10 +715,12 @@ function update(dt) {
   S.camX += (want - S.camX) * Math.min(1, dt * 3);
   // 세로 카메라: 헬기가 산을 넘을 만큼 오르면 화면도 위로 따라간다
   // 헬기를 화면 세로 가운데보다 조금 아래(위쪽 HUD를 피해서)에 둔다. 땅 가까이에서는 땅이 화면 아래 끝에 맞춰진다
-  const wantY = Math.min(h.y - vh * 0.42, H - vh);
+  // 조종사가 내려 있으면 조종사(몸 가운데)를 따라간다: 언덕을 오르거나 뒤쪽으로 가도 HUD에 가리지 않게
+  const fy = P ? P.y - 45 : h.y, fk = P ? 0.55 : 0.42;
+  const wantY = Math.min(fy - vh * fk, H - vh + (P ? Math.max(0, P.y - (H - 20)) : 0));
   S.camY += (wantY - S.camY) * Math.min(1, dt * 4);
-  // 빠르게 오를 때도 헬기가 HUD 밑으로 숨지 않게: 화면 위에서 30% 아래로는 항상 보이도록
-  S.camY = Math.min(S.camY, h.y - vh * 0.3); S.camY = Math.max(S.camY, h.y - vh * 0.85);
+  // 빠르게 움직일 때도 HUD 밑으로 숨지 않게: 화면 위에서 30% 아래로는 항상 보이도록
+  S.camY = Math.min(S.camY, fy - vh * 0.3); S.camY = Math.max(S.camY, fy - vh * 0.85);
 
   // 적 증원: 진행 웨이브
   if (S.waveIdx < st.waves.length && h.x > st.waves[S.waveIdx].at) { const w = st.waves[S.waveIdx++]; for (let i = 0; i < w.n; i++) S.queue.push(0.55 * i + rnd(0, 0.3)); SFX.approach(); }

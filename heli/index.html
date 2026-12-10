@@ -121,7 +121,7 @@ body.portrait #rkRow{display:flex;gap:12px}
   <h1>헬기작전</h1>
   <p>전장을 날아다니며 아군과 무전으로 교신해 임무를 찾아라. 구조·보급·특수부대 투입 임무를 골라(동시에 최대 2개) 수행하고, 적 장갑차를 격파한 뒤 기지로 돌아오면 작전 완료.</p>
   <button class="btn big" id="bStart" aria-label="시작"><span class="tri"></span></button>
-  <p class="keys"><span class="pc">PC: WASD 또는 방향키로 비행 · 기관총은 앞쪽 적을 자동 조준 · 끝까지 내려가면 착륙 · 스페이스/E 로켓 · Q 탄약 투하 · R 연막 투하 · F 교신 · G 포격 요청(지점 지정) · T 임무 · P 일시정지 (화면 버튼도 함께 사용 가능) · M 소리<br></span>모바일: 왼쪽 가상 스틱으로 비행 · 오른쪽 버튼으로 로켓·탄약·연막·무전(교신·포격 요청)<br>앞으로 기울면 빨라지지만 고도가 조금씩 내려가요 · 보급품은 기지에 착륙해 있는 동안 하나씩 채워져요<br>높이 오르면 화면이 넓게 축소되고, 낮게 내려오면 다시 확대돼요<br>정찰: 교신(F)을 누른 자리를 중심으로 관측 영역이 생겨요. 그 영역(점선 상자 높이 안)을 날아 제한시간 안에 관측을 채우면 포격 요청(G)이 켜지고, 누르면 그 지역에 아군 포격이 쏟아져요. 잠시 피했다 돌아와도 이어서 관측 · 관측 영역은 한 번에 하나만</p>
+  <p class="keys"><span class="pc">PC: WASD 또는 방향키로 비행 · 기관총은 앞쪽 적을 자동 조준 · 끝까지 내려가면 착륙 · 스페이스/E 로켓 · Q 탄약 투하 · R 연막 투하 · F 교신 · G 포격 요청(지점 지정) · T 임무 · P 일시정지 (화면 버튼도 함께 사용 가능) · M 소리<br></span>모바일: 왼쪽 가상 스틱으로 비행 · 오른쪽 버튼으로 로켓·탄약·연막·무전(교신·포격 요청)<br>앞으로 기울면 빨라지지만 고도가 조금씩 내려가요 · 보급품은 기지에 착륙해 있는 동안 하나씩 채워져요<br>높이 오르면 화면이 넓게 축소되고, 낮게 내려오면 다시 확대돼요<br>정찰: 교신(F)을 누른 자리를 중심으로 관측 영역이 생겨요. 그 영역(땅에서 점선 위까지) 안을 날며 제한시간 안에 관측을 채우면(낮게 날수록 빨리 차요) 포격 요청(G)이 켜지고, 누르면 그 지역에 아군 포격이 쏟아져요. 잠시 피했다 돌아와도 이어서 관측 · 관측 영역은 한 번에 하나만</p>
 </div>
 <div class="ov" id="oMission"><div class="mpanel"><h2 id="msTitle">임무</h2><div id="msBody"></div><div class="row"><button class="btn big" id="msClose">닫기</button></div></div></div>
 <div class="ov" id="oPause"><h2>일시정지</h2><div class="row"><button class="btn big" id="bResume">계속</button><button class="btn big" id="bTitle1">타이틀로</button></div></div>
@@ -159,7 +159,7 @@ const CONFIG = {
   // 줌: 땅에서 alt보다 높이 오르면 화면이 out 배율로 축소, 그 아래로 내려오면 다시 확대. 정찰도 이 고도 아래에서만
   zoom: { alt: 200, out: 0.6, speed: 2.2 },
   recon: { need: 6, range: 160, minAlt: 45, shells: 12, duration: 4.5, radius: 70, dmg: 240,
-           bossRange: 320, bossDmg: 95, aimTime: 6, aimSpread: 120, maxAlt: 380, zoneLife: 45, // maxAlt: 관측 가능한 최고 고도(땅 위), zoneLife: 관측 영역 제한시간(초) // aimTime: 포격 지점 지정 제한시간(초, 그동안 시간 정지)     // 적 장갑차 관측: 장갑차에서 좌우 bossRange 안 저고도. 포탄 한 발당 장갑차 피해
+           bossRange: 320, bossDmg: 95, aimTime: 6, aimSpread: 120, maxAlt: 380, zoneLife: 45, rateLow: 2.2, rateTop: 0.5, // 관측 속도 배율: 땅 가까이 rateLow, 영역 꼭대기 rateTop // maxAlt: 관측 가능한 최고 고도(땅 위), zoneLife: 관측 영역 제한시간(초) // aimTime: 포격 지점 지정 제한시간(초, 그동안 시간 정지)     // 적 장갑차 관측: 장갑차에서 좌우 bossRange 안 저고도. 포탄 한 발당 장갑차 피해
            search: 650, bonus: 400 },
   // 특수부대 투입: 기지에서 태워 투입 지점(range 안)에 착륙하면 한 명씩 내린다. board/unload: 한 명당 걸리는 시간(초)
   sf: { board: 0.5, unload: 0.4, range: 200, run: 95, score: 1500, done: 2500, fireMin: 0.9, fireMax: 1.8, dmg: 20, range2: 480 },
@@ -789,9 +789,9 @@ function update(dt) {
   const z = S.zone; let og = null;
   if (S.shells.length) og = '포격 중!';
   else if (z && z.ready) og = '정찰 완료 · 포격 요청 가능 (G)';
-  else if (z && z.obsOn) og = `관측 중 ${Math.floor(z.obs / z.need * 100)}% · 남은 ${Math.ceil(z.life)}초`;
-  else if (z && z.tooHigh) og = '고도를 낮춰야 관측할 수 있어요';
-  else if (z) og = `관측 영역(점선 상자) 안으로 비행 · 남은 ${Math.ceil(z.life)}초`;
+  else if (z && z.obsOn) og = `관측 중 ${Math.floor(z.obs / z.need * 100)}% · 속도 ×${z.rate.toFixed(1)} · 남은 ${Math.ceil(z.life)}초`;
+  else if (z && z.tooHigh) og = '관측 영역보다 높아요 · 고도를 낮추세요';
+  else if (z) og = `관측 영역 안으로 비행 · 남은 ${Math.ceil(z.life)}초`;
   if (og) S.hint = og;
   if (!h.dead && !og) {
     const rp = rescuedPax(), sp = sfPax(), near = S.groups.find(g => groupLeft(g).length && Math.abs(g.x - h.x) < 260);
@@ -1004,6 +1004,7 @@ function updateRequests(dt) {
 // 관측 영역: 교신한 자리를 중심으로 생긴다. 같은 곳 근처를 다시 포격할수록 관측이 길어진다
 const zoneNeed = x => CONFIG.recon.need * (1 + S.strikeSpots.filter(v => Math.abs(v - x) < 400).length * 0.5);
 const bossAlive = () => S.boss && !S.boss.dead;
+const obsRate = alt => CONFIG.recon.rateTop + (CONFIG.recon.rateLow - CONFIG.recon.rateTop) * (1 - alt / CONFIG.recon.maxAlt); // 높이별 관측 속도 배율
 const heliAlt = x => gy(x) - (S.heli.y + LAND_OFF);
 function updateRecon(dt) {
   const C = CONFIG.recon, h = S.heli, z = S.zone;
@@ -1012,11 +1013,13 @@ function updateRecon(dt) {
     if (z.life <= 0) { S.zone = null; FX2.radioNo(); banner('관측 영역 만료', '제한시간이 지나 관측 영역이 사라졌어요', 1.8); }
   }
   if (S.zone) {
-    if (!z.ready && !h.dead && !h.landed) {
-      const alt = heliAlt(h.x), inside = Math.abs(h.x - z.x) < C.range;
+    if (!z.ready && !h.dead) {
+      // 관측 영역은 땅에서 maxAlt 높이까지. 낮게 날수록 관측 게이지가 빨리 찬다
+      const alt = Math.max(0, heliAlt(h.x)), inside = Math.abs(h.x - z.x) < C.range;
       z.tooHigh = inside && alt >= C.maxAlt;
-      if (inside && alt > C.minAlt && alt < C.maxAlt) {
-        z.obsOn = true; z.obs += dt; z.beepT = (z.beepT || 0) - dt; if (z.beepT <= 0) { z.beepT = 0.8; FX2.beep(); }
+      z.rate = inside && alt < C.maxAlt ? obsRate(alt) : 0;
+      if (z.rate) {
+        z.obsOn = true; z.obs += dt * z.rate; z.beepT = (z.beepT || 0) - dt; if (z.beepT <= 0) { z.beepT = 0.8; FX2.beep(); }
         if (z.obs >= z.need) { z.obs = z.need; z.ready = true; FX2.radio(); banner('정찰 완료', '포격 요청(G) 무전을 보낼 수 있어요', 2.2); }
       }
     }
@@ -1388,11 +1391,15 @@ function drawCloud(c) {
 function drawZone() {
   const z = S.zone; if (!z) return;
   const C = CONFIG.recon, x = z.x - S.camX, rg = C.range; if (x < -rg - 40 || x > W + rg + 40) return;
-  const g0 = gy(z.x), top = g0 - C.maxAlt, bot = g0 - C.minAlt, p = z.obs / z.need;
-  ctx.fillStyle = z.ready ? 'rgba(255,138,58,0.08)' : z.obsOn ? 'rgba(126,224,129,0.1)' : 'rgba(126,224,129,0.04)';
-  ctx.fillRect(x - rg, top, rg * 2, bot - top);
-  ctx.strokeStyle = z.ready ? '#ff8a3aaa' : '#7ee08188'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 6]);
-  ctx.strokeRect(x - rg, top, rg * 2, bot - top); ctx.setLineDash([]);
+  const g0 = gy(z.x), p = z.obs / z.need;
+  // 땅에서 maxAlt 높이까지: 아래 경계는 지형, 위 경계는 지형에서 maxAlt 위. 땅에 가까울수록 진하게(관측이 빠름)
+  let top = 1e9;
+  const path = () => { ctx.beginPath(); for (let i = -rg; i <= rg; i += 10) { const yy = gy(z.x + i) - C.maxAlt; top = Math.min(top, yy); ctx.lineTo(x + i, yy); } for (let i = rg; i >= -rg; i -= 10) ctx.lineTo(x + i, gy(z.x + i)); ctx.closePath(); };
+  path();
+  const col = z.ready ? '255,138,58' : '126,224,129', grd = ctx.createLinearGradient(0, g0 - C.maxAlt, 0, g0);
+  grd.addColorStop(0, `rgba(${col},0.02)`); grd.addColorStop(1, `rgba(${col},${z.obsOn ? 0.3 : 0.18})`);
+  ctx.fillStyle = grd; ctx.fill();
+  ctx.strokeStyle = z.ready ? '#ff8a3aaa' : '#7ee08188'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 6]); ctx.stroke(); ctx.setLineDash([]);
   const y = top - 22;
   ctx.lineWidth = 4; ctx.strokeStyle = '#0008'; ctx.beginPath(); ctx.arc(x, y, 14, 0, 7); ctx.stroke();
   ctx.strokeStyle = z.ready ? '#ff8a3a' : z.obsOn ? '#7ee081' : '#7ee08188'; ctx.beginPath(); ctx.arc(x, y, 14, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); ctx.stroke();

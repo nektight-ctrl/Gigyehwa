@@ -53,6 +53,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;background:#111}
 #rk button{width:clamp(56px,16cqh,92px);aspect-ratio:1;border-radius:50%;border:3px solid #6b1d14;background:#7a2a22;color:#f3d6c8;font:inherit;font-size:clamp(10px,2.8cqh,15px);line-height:1.15;opacity:.45;cursor:pointer}
 #rk button.ready{opacity:1;background:#e8302a;border-color:#ffd1c4;color:#fff}
 #rk #amBtn,#rk #smBtn{width:clamp(48px,13cqh,74px)}
+#rk #rpBtn{width:clamp(48px,13cqh,74px)}
+#rk #rpBtn.ready{background:#2f6a3a;border-color:#c8f5c8}
 #rk #amBtn.ready{background:#8a6a2a;border-color:#ffe4a8}
 #rk #smBtn.ready{background:#5a6270;border-color:#dfe4f5}
 /* 세로 화면: 위는 전장, 아래는 조작 패드 */
@@ -72,7 +74,7 @@ body.portrait .top{position:fixed;top:calc(var(--padTop,60vh) + 10px);right:auto
 body.portrait .top .btn{font-size:13px;padding:8px 10px;min-height:40px;border-width:2px}
 body.portrait #rk{position:fixed;right:5vw;bottom:calc(env(safe-area-inset-bottom) + 28px);display:none;flex-direction:column;align-items:center;gap:12px}
 body.portrait #rk #rkBtn{width:clamp(80px,24vw,112px);font-size:16px;order:3}
-body.portrait #rk #amBtn,body.portrait #rk #smBtn{width:clamp(60px,17vw,80px);font-size:13px}
+body.portrait #rk #amBtn,body.portrait #rk #smBtn,body.portrait #rk #rpBtn{width:clamp(60px,17vw,80px);font-size:13px}
 #rkRow{display:contents}
 body.portrait:not(.ingame) .top,body.portrait:not(.ingame) #stickHint{display:none}
 body.portrait .ov:not(#oTitle){background:#07090ff0}
@@ -84,13 +86,13 @@ body.portrait #rkRow{display:flex;gap:12px}
 <div id="wrap"><div id="stage">
 <canvas id="cv" width="960" height="540"></canvas>
 <div id="touch"><div id="stickHint">비행</div><div id="stickBase"><div id="stickKnob"></div></div></div>
-<div id="rk"><div id="rkRow"><button id="amBtn" aria-label="탄약 투하">탄약<br><span id="amN">2</span></button><button id="smBtn" aria-label="연막 투하">연막<br><span id="smN">2</span></button></div><button id="rkBtn" aria-label="로켓 발사">로켓<br><span id="rkN">6</span></button></div>
+<div id="rk"><div id="rkRow"><button id="amBtn" aria-label="탄약 투하">탄약<br><span id="amN">2</span></button><button id="smBtn" aria-label="연막 투하">연막<br><span id="smN">2</span></button></div><button id="rpBtn" aria-label="정찰 보고">보고</button><button id="rkBtn" aria-label="로켓 발사">로켓<br><span id="rkN">6</span></button></div>
 <div class="top"><button class="btn" id="bFull" style="display:none">전체화면</button><button class="btn" id="bQuit" style="display:none">타이틀</button><button class="btn" id="bPause" style="display:none">일시정지</button><button class="btn" id="bSound">소리 켬</button></div>
 <div class="ov on" id="oTitle">
   <h1>헬기작전</h1>
   <p>적진에 고립된 아군 분대를 구출하라. 착륙하면 아군이 달려와 탑승하고, 기지 헬기장에 내려 주면 구출 완료.</p>
   <button class="btn big" id="bStart" aria-label="시작"><span class="tri"></span></button>
-  <p class="keys"><span class="pc">PC: WASD 또는 방향키로 비행 · 기관총은 앞쪽 적을 자동 조준 · 끝까지 내려가면 착륙 · 스페이스/E 로켓 · Q 탄약 투하 · R 연막 투하 · P 일시정지 · M 소리<br></span>모바일: 왼쪽 가상 스틱으로 비행 · 오른쪽 버튼으로 로켓·탄약·연막<br>앞으로 기울면 빨라지지만 고도가 조금씩 내려가요 · 보급품은 기지에 착륙해 있는 동안 하나씩 채워져요<br>정찰: 고립 진지 바로 위 상공에 머물면 관측이 쌓이고, 다 차면 아군 포격이 적에게 쏟아져요 (잠시 피했다 돌아와도 이어서 관측)</p>
+  <p class="keys"><span class="pc">PC: WASD 또는 방향키로 비행 · 기관총은 앞쪽 적을 자동 조준 · 끝까지 내려가면 착륙 · 스페이스/E 로켓 · Q 탄약 투하 · R 연막 투하 · F 보고 · P 일시정지 · M 소리<br></span>모바일: 왼쪽 가상 스틱으로 비행 · 오른쪽 버튼으로 로켓·탄약·연막·보고<br>앞으로 기울면 빨라지지만 고도가 조금씩 내려가요 · 보급품은 기지에 착륙해 있는 동안 하나씩 채워져요<br>높이 오르면 화면이 넓게 축소되고, 낮게 내려오면 다시 확대돼요<br>정찰: 화면 안에 포격할 적이 있을 때 보고(F)를 누르고, 고립 진지 위를 낮게(확대되는 고도) 맴돌면 관측이 쌓여 아군 포격이 쏟아져요. 잠시 피했다 돌아와도 이어서 관측</p>
 </div>
 <div class="ov" id="oPause"><h2>일시정지</h2><div class="row"><button class="btn big" id="bResume">계속</button><button class="btn big" id="bTitle1">타이틀로</button></div></div>
 <div class="ov" id="oQuit"><h2>타이틀로 나갈까요?</h2><p>진행 중인 작전은 저장되지 않아요.</p><div class="row"><button class="btn big" id="bQuitYes">타이틀로</button><button class="btn big" id="bQuitNo">계속 비행</button></div></div>
@@ -122,7 +124,9 @@ const CONFIG = {
   ally: { hp: 50, run: 85, woundedRun: 32, woundedHp: 30, ammo: 7, leaderAmmo: 12, fireMin: 1.4, fireMax: 3.0, dmg: 16, range: 440 },
   request: { ammoAt: 1.2, smokeEnemies: 3, smokeRange: 520, cooldown: 7, bonus: 300, dropRange: 130 },
   // 정찰: 고립 진지 상공(range 안, 땅 위 minAlt~maxAlt)에 need초 머물면 아군 포격. 떠나도 진행도는 남는다
-  recon: { need: 6, range: 140, minAlt: 45, maxAlt: 420, shells: 12, duration: 4.5, radius: 70, dmg: 240, search: 650, bonus: 400 },
+  // 줌: 땅에서 alt보다 높이 오르면 화면이 out 배율로 축소, 그 아래로 내려오면 다시 확대. 정찰도 이 고도 아래에서만
+  zoom: { alt: 200, out: 0.6, speed: 2.2 },
+  recon: { need: 6, range: 160, minAlt: 45, shells: 12, duration: 4.5, radius: 70, dmg: 240, search: 650, bonus: 400 },
   smoke: { life: 14, radius: 120, spread: 0.45 },  // 연막 안의 목표는 적 조준이 크게 흐트러진다
   enemy: { hp: 45, speed: 40, fireMin: 1.2, fireMax: 2.5, dmgHeli: 5, dmgAlly: 18, bulletSpeed: 430, aimHeli: 0.65, score: 100 },
   boss: {
@@ -178,7 +182,8 @@ const gy = x => GROUND - hillH(x);
 const ceilingY = () => GROUND - Math.max(0, ...(S.st.hills || []).map(m => m.h)) - 240; // 비행 상한 (가장 높은 산 위 여유)
 const HELI_LEVEL = 0.24; // 원본 그림이 기수를 든 자세라 이만큼 돌려서 수평으로 그린다
 const BASE_X = 170, BASE_ZONE = 340;
-let W = 960, portrait = false;
+let W = 960, SW = 960, VB = 540, portrait = false; // W: 지금 그리는 폭(월드 그릴 땐 줌 반영), SW: 화면 폭
+const VW = () => SW / (S ? S.zoom || 1 : 1); // 줌을 반영한 화면에 보이는 월드 폭
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const $ = id => document.getElementById(id);
 const FONT = "Galmuri11, Galmuri9, monospace";
@@ -199,6 +204,7 @@ addEventListener('keydown', e => {
   }
   if (k === 'q' && !e.repeat) dropSupply('ammo');
   if (k === 'r' && !e.repeat) dropSupply('smoke');
+  if (k === 'f' && !e.repeat) report();
 });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (game.mode === 'play') togglePause(); });
@@ -242,7 +248,7 @@ function newStage() {
   const st = CONFIG.stages[game.stageIdx];
   S = {
     st, t: 0, camX: 0,
-    camY: 0, heli: { x: BASE_X, y: LANDY, vx: 0, vy: 0, face: 1, hp: HC.hp, pax: [], rockets: HC.rockets, ammo: HC.ammoCrates, smoke: HC.smokes, pitch: 0, job: null, fireT: 0, rocketCd: 0, dropCd: 0, hurtT: 0, landed: true, dead: false, deadT: 0, spin: 0, unloadT: 0, rotorT: 0 },
+    camY: 0, zoom: 1, heli: { x: BASE_X, y: LANDY, vx: 0, vy: 0, face: 1, hp: HC.hp, pax: [], rockets: HC.rockets, ammo: HC.ammoCrates, smoke: HC.smokes, pitch: 0, job: null, fireT: 0, rocketCd: 0, dropCd: 0, hurtT: 0, landed: true, dead: false, deadT: 0, spin: 0, unloadT: 0, rotorT: 0 },
     groups: [], allies: [], enemies: [], bullets: [], rockets: [], eRockets: [], fx: [], walkers: [], drops: [], shells: [], clouds: [], crates: [],
     waveIdx: 0, queue: [], spawnT: 0, ambientT: 2, boss: null, bossSpawned: false,
     barrages: 0, score: 0, kills: 0, rescued: 0, lost: 0, total: 0, delivered: 0, banner: null, ended: false, endT: 0, hint: '',
@@ -293,6 +299,7 @@ $('bStart').onclick = startGame;
 $('rkBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); fireRocket(); });
 $('amBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); dropSupply('ammo'); });
 $('smBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); dropSupply('smoke'); });
+$('rpBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); report(); });
 let quitFrom = 'play';
 $('bQuit').onclick = () => { if (game.mode === 'play' || game.mode === 'pause') { quitFrom = game.mode; setMode('quit'); } };
 $('bQuitYes').onclick = () => { S = null; setMode('title'); };
@@ -361,7 +368,7 @@ function spawnEnemy(x) {
 }
 function spawnOffscreen(nearX) {
   const left = S.camX > 900 && Math.random() < 0.3;
-  let x = left ? S.camX - rnd(60, 160) : S.camX + W + rnd(60, 180);
+  let x = left ? S.camX - rnd(60, 160) : S.camX + VW() + rnd(60, 180);
   if (nearX !== undefined && Math.abs(nearX - x) > 900) x = nearX + (left ? -1 : 1) * rnd(500, 700);
   spawnEnemy(Math.max(BASE_ZONE + 400, x));
 }
@@ -382,7 +389,7 @@ function findTarget(range) {
     const d = Math.hypot(dx, y - g.y); if (d < bd) { bd = d; best = { x, y, ref }; }
   };
   for (const e of aliveEnemies()) { const m = boxMid(enemyBox(e)); consider(m.x, m.y, e); }
-  if (S.boss && !S.boss.dead && S.boss.x < S.camX + W + 40) { const m = boxMid(bossBox(S.boss)); consider(m.x, m.y, S.boss); }
+  if (S.boss && !S.boss.dead && S.boss.x < S.camX + VW() + 40) { const m = boxMid(bossBox(S.boss)); consider(m.x, m.y, S.boss); }
   return best;
 }
 
@@ -455,10 +462,14 @@ function update(dt) {
   }
 
   // 카메라
-  const want = clamp(h.x - W * 0.42 - h.face * 60 + h.vx * 0.25, 0, st.length + 500 - W);
+  // 줌: 높이 오르면 축소, 낮게 내려오면 확대
+  const altNow = gy(h.x) - LAND_OFF - h.y, Z = CONFIG.zoom;
+  S.zoom += ((h.dead ? S.zoom : altNow > Z.alt ? Z.out : 1) - S.zoom) * Math.min(1, dt * Z.speed);
+  const vw = VW(), vh = H / S.zoom;
+  const want = clamp(h.x - vw * 0.42 - h.face * 60 + h.vx * 0.25, 0, st.length + 500 - vw);
   S.camX += (want - S.camX) * Math.min(1, dt * 3);
   // 세로 카메라: 헬기가 산을 넘을 만큼 오르면 화면도 위로 따라간다
-  const wantY = clamp(h.y - H * 0.45, ceilingY() - 70, 0);
+  const wantY = clamp(h.y - vh * 0.45, ceilingY() - 70, GROUND + (H - GROUND) - vh);
   S.camY += (wantY - S.camY) * Math.min(1, dt * 3);
 
   // 적 증원: 진행 웨이브
@@ -472,9 +483,9 @@ function update(dt) {
     if (S.ambientT <= 0) { S.ambientT = rnd(st.ambient[0], st.ambient[1]); if (aliveEnemies().length < st.cap) spawnOffscreen(near.x); }
   }
   // 보스
-  if (!S.bossSpawned && h.x > st.boss.at - W * 0.75) {
+  if (!S.bossSpawned && h.x > st.boss.at - VW() * 0.75) {
     S.bossSpawned = true; const B = CONFIG.boss[st.boss.kind];
-    S.boss = { kind: st.boss.kind, name: st.boss.name, x: st.boss.at + W * 0.7, y: GROUND + 14, stopX: st.boss.at + 280, hp: B.hp, maxHp: B.hp, mgT: 2, rkT: 3.5, burst: 0, burstT: 0, dead: false, deadT: 0, hurtT: 0, engT: 0, anim: 0, sumT: 8 };
+    S.boss = { kind: st.boss.kind, name: st.boss.name, x: st.boss.at + VW() * 0.7, y: GROUND + 14, stopX: st.boss.at + 280, hp: B.hp, maxHp: B.hp, mgT: 2, rkT: 3.5, burst: 0, burstT: 0, dead: false, deadT: 0, hurtT: 0, engT: 0, anim: 0, sumT: 8 };
     banner(st.boss.name + ' 출현!', '로켓으로 공격하세요', 2.6); SFX.alarm();
   }
   if (S.boss) updateBoss(S.boss, dt);
@@ -541,8 +552,10 @@ function update(dt) {
 
   // 안내 문구
   S.hint = '';
-  const og = S.groups.find(g => g.obsOn);
+  let og = S.groups.find(g => g.obsOn || g.firing);
   if (og) S.hint = og.firing ? '포격 중!' : `관측 중 ${Math.floor(og.obs / obsNeed(og) * 100)}% · 포격 요청`;
+  else if ((og = S.groups.find(g => g.reported && g.tooHigh))) S.hint = '고도를 낮춰야 관측할 수 있어요';
+  else if ((og = S.groups.find(g => g.reported && groupLeft(g).length))) S.hint = '정찰 중 · 진지 상공 저고도로';
   if (!h.dead && !og) {
     if (h.pax.length >= HC.seats) S.hint = '만석 · 기지로 귀환';
     else if (h.pax.length && !remainingWaiting()) S.hint = '기지로 귀환';
@@ -609,11 +622,12 @@ function updateRecon(dt) {
   const C = CONFIG.recon, h = S.heli;
   for (const g of S.groups) {
     g.obsOn = false;
-    if (!groupLeft(g).length || h.dead || h.landed) continue;
+    if (!groupLeft(g).length || h.dead || h.landed || !g.reported) continue;
     const alt = gy(g.x) - (h.y + LAND_OFF);
-    if (Math.abs(h.x - g.x) < C.range && alt > C.minAlt && alt < C.maxAlt) {
+    g.tooHigh = Math.abs(h.x - g.x) < C.range && alt >= CONFIG.zoom.alt;
+    if (Math.abs(h.x - g.x) < C.range && alt > C.minAlt && alt < CONFIG.zoom.alt) {
       g.obsOn = true; if (!g.firing) g.obs += dt;
-      if (g.obs >= obsNeed(g)) { g.obs = 0; g.barrages++; S.barrages++; callBarrage(g); }
+      if (g.obs >= obsNeed(g)) { g.obs = 0; g.barrages++; S.barrages++; g.reported = false; callBarrage(g); }
     }
   }
   for (const sh of S.shells) {
@@ -629,6 +643,19 @@ function updateRecon(dt) {
   }
   S.shells = S.shells.filter(sh => !sh.dead);
   for (const g of S.groups) g.firing = S.shells.some(sh => sh.g === g);
+}
+// 보고: 화면 안의 고립 진지 + 포격할 목표가 있어야 정찰이 시작된다
+function report() {
+  if (game.mode !== 'play' || !S || S.heli.dead) return;
+  const C = CONFIG.recon, h = S.heli, x0 = S.camX, x1 = S.camX + VW();
+  const gs = S.groups.filter(g => groupLeft(g).length && g.x > x0 && g.x < x1).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x));
+  if (!gs.length) { banner('보고 불가', '화면 안에 고립된 아군 진지가 없어요', 1.6); SFX.tink(); return; }
+  const g = gs[0];
+  if (g.reported) { banner('이미 보고했어요', '진지 상공 저고도에서 관측하세요', 1.4); return; }
+  const targets = aliveEnemies().filter(e => e.x > x0 && e.x < x1 && Math.abs(e.x - g.x) < C.search).length + (S.boss && !S.boss.dead && S.boss.x > x0 && S.boss.x < x1 ? 1 : 0);
+  if (!targets) { banner('보고 불가', '화면 안에 포격할 목표가 없어요', 1.6); SFX.tink(); return; }
+  g.reported = true; SFX.reloadIn();
+  banner('보고 완료 · 정찰 시작', `포격 목표 ${targets} · 진지 상공 저고도에서 관측하세요`, 2.2);
 }
 function callBarrage(g) {
   const C = CONFIG.recon;
@@ -715,7 +742,7 @@ function updateEnemy(e, dt) {
   if (Math.abs(dx) > e.stand) { e.x += Math.sign(dx) * E.speed * dt; e.anim += dt * 2.2; }
   e.x = Math.max(BASE_ZONE + 120, e.x);
   e.fireT -= dt;
-  if (e.fireT <= 0 && e.x > S.camX - 40 && e.x < S.camX + W + 40) {
+  if (e.fireT <= 0 && e.x > S.camX - 40 && e.x < S.camX + VW() + 40) {
     e.fireT = rnd(E.fireMin, E.fireMax);
     const hd = Math.hypot(h.x - e.x, h.y - e.y), useHeli = !h.dead && hd < 620 && (Math.random() < E.aimHeli || !ally || ad > 450);
     let tx, ty;
@@ -818,13 +845,14 @@ function drawBG() {
       ctx.fillStyle = night ? '#0d0e18' : '#211f2c';
     } }
   // 여기부터 월드 좌표 (세로 카메라 적용). draw()에서 restore
-  ctx.save(); ctx.translate(0, -S.camY);
+  ctx.save(); ctx.scale(S.zoom, S.zoom); ctx.translate(0, -S.camY);
+  W = VW(); VB = S.camY + H / S.zoom + 20; // 월드 그리기 동안의 보이는 폭·아래 끝
   // 땅 (산 포함 지형): 높은 곳일수록 눈이 많다
   const gg = ctx.createLinearGradient(0, GROUND - 620, 0, H);
   gg.addColorStop(0, night ? '#9aa0b8' : '#d8d4dc'); gg.addColorStop(0.3, night ? '#4a4a5e' : '#6a605a'); gg.addColorStop(0.55, night ? '#34343f' : '#554d4a'); gg.addColorStop(0.75, night ? '#2c2c38' : '#4a4442'); gg.addColorStop(1, night ? '#1a1a22' : '#2e2a2c');
-  ctx.fillStyle = gg; ctx.beginPath(); ctx.moveTo(0, H);
+  ctx.fillStyle = gg; ctx.beginPath(); ctx.moveTo(0, VB);
   for (let sx = -8; sx <= W + 8; sx += 6) ctx.lineTo(sx, gy(sx + cx) - 30);
-  ctx.lineTo(W, H); ctx.fill();
+  ctx.lineTo(W, VB); ctx.fill();
   ctx.strokeStyle = night ? '#d4d8e866' : '#e9e4ef88'; ctx.lineWidth = 4; ctx.beginPath();
   for (let sx = -8; sx <= W + 8; sx += 6) ctx.lineTo(sx, gy(sx + cx) - 29);
   ctx.stroke();
@@ -913,15 +941,15 @@ function drawCloud(c) {
   }
 }
 function drawRecon(g) {
-  if (!groupLeft(g).length || (!g.obs && !g.obsOn)) return;
+  if (!groupLeft(g).length || (!g.obs && !g.reported)) return;
   const x = g.x - S.camX, C = CONFIG.recon; if (x < -100 || x > W + 100) return;
   const y = gy(g.x) - 150, p = g.obs / obsNeed(g);
   ctx.lineWidth = 4; ctx.strokeStyle = '#0008'; ctx.beginPath(); ctx.arc(x, y, 13, 0, 7); ctx.stroke();
   ctx.strokeStyle = g.obsOn ? '#7ee081' : '#7ee08188'; ctx.beginPath(); ctx.arc(x, y, 13, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); ctx.stroke();
   ctx.fillStyle = g.obsOn ? '#7ee081' : '#9fa7b8'; ctx.font = `10px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('관측', x, y + 4); ctx.textAlign = 'left';
-  if (g.obsOn) { // 관측 구역 표시
+  if (g.reported) { // 관측 구역 표시
     ctx.strokeStyle = '#7ee08155'; ctx.lineWidth = 1; ctx.setLineDash([6, 6]);
-    const top = gy(g.x) - C.maxAlt, bot = gy(g.x) - C.minAlt;
+    const top = gy(g.x) - CONFIG.zoom.alt, bot = gy(g.x) - C.minAlt;
     ctx.strokeRect(x - C.range, top, C.range * 2, bot - top); ctx.setLineDash([]);
   }
 }
@@ -993,7 +1021,7 @@ function drawFx(f) {
 function drawHUD() {
   const h = S.heli;
   ctx.font = `14px ${FONT}`; ctx.textBaseline = 'top';
-  ctx.fillStyle = '#000a'; ctx.fillRect(10, 10, 262, 94 + (h.job ? 24 : 0));
+  ctx.fillStyle = '#000a'; ctx.fillRect(10, 10, isTouch ? 262 : 318, 94 + (h.job ? 24 : 0));
   ctx.fillStyle = '#f3e6c8'; ctx.fillText('기체', 18, 16);
   ctx.fillStyle = '#331'; ctx.fillRect(70, 18, 190, 12);
   ctx.fillStyle = h.hp > 35 ? '#7ee081' : '#ff6b5b'; ctx.fillRect(70, 18, 190 * Math.max(0, h.hp / HC.hp), 12);
@@ -1003,7 +1031,7 @@ function drawHUD() {
   for (let i = 0; i < HC.ammoCrates; i++) { ctx.fillStyle = i < h.ammo ? '#c9a45a' : '#3a3528'; ctx.fillRect(70 + i * 22, 60, 17, 13); }
   const sx0 = 70 + HC.ammoCrates * 22 + 14;
   for (let i = 0; i < HC.smokes; i++) { ctx.fillStyle = i < h.smoke ? '#b8bfcc' : '#3a3528'; ctx.fillRect(sx0 + i * 16, 59, 9, 15); }
-  if (!isTouch) { ctx.fillStyle = '#9fa7b8'; ctx.font = `11px ${FONT}`; ctx.fillText('탄약 Q · 연막 R', sx0 + HC.smokes * 16 + 6, 61); ctx.font = `14px ${FONT}`; }
+  if (!isTouch) { ctx.fillStyle = '#9fa7b8'; ctx.font = `11px ${FONT}`; ctx.fillText('탄약 Q · 연막 R · 보고 F', sx0 + HC.smokes * 16 + 6, 61); ctx.font = `14px ${FONT}`; }
   ctx.fillStyle = '#f3e6c8'; ctx.fillText('탑승', 18, 80);
   for (let i = 0; i < HC.seats; i++) { const p = h.pax[i]; ctx.fillStyle = p ? (p.leader ? '#ffd166' : p.wounded ? '#e8453c' : '#9fb87a') : '#2c3028'; ctx.fillRect(70 + i * 23, 81, 17, 15); }
   if (h.job) {
@@ -1038,7 +1066,7 @@ function drawHUD() {
   const g = S.groups.find(g => g.members.some(a => a.state === 'wait') && Math.abs(g.x - h.x) < 380);
   if (g && !h.landed && !h.dead && h.pax.length < HC.seats) {
     const x = h.x - S.camX; ctx.fillStyle = '#7ee081'; ctx.font = `14px ${FONT}`; ctx.textAlign = 'center';
-    ctx.fillText('▼ 착륙', x, Math.min(gy(h.x) - LAND_OFF + 40, h.y + 60) - S.camY); ctx.textAlign = 'left';
+    ctx.fillText('▼ 착륙', x * S.zoom, (Math.min(gy(h.x) - LAND_OFF + 40, h.y + 60) - S.camY) * S.zoom); ctx.textAlign = 'left';
   }
 }
 function drawBanner() {
@@ -1051,7 +1079,7 @@ function drawBanner() {
   ctx.restore();
 }
 function draw() {
-  ctx.clearRect(0, 0, W, H);
+  W = SW; ctx.clearRect(0, 0, W, H);
   drawBG();
   for (const g of S.groups) drawFlare(g);
   if (S.boss) drawBoss(S.boss);
@@ -1077,7 +1105,7 @@ function draw() {
     ctx.restore();
   }
   for (const f of S.fx) drawFx(f);
-  ctx.restore(); // 월드 좌표 끝
+  ctx.restore(); W = SW; // 월드 좌표 끝
   ctx.fillStyle = S.st.night ? '#dfe4f5aa' : '#f3eef8cc';
   for (const s of S.snow) ctx.fillRect(s.x, s.y, s.s * 2, s.s * 2);
   if (S.heli.hp < 30 && !S.heli.dead) { ctx.fillStyle = `rgba(232,69,60,${0.12 + 0.1 * Math.sin(S.t * 8)})`; ctx.fillRect(0, 0, W, H); }
@@ -1088,7 +1116,7 @@ function drawTitleBG(t) {
   if (!titleS) { game.stageIdx = 0; newStage(); titleS = S; }
   S = titleS; S.t = t; S.banner = null;
   const h = S.heli; h.landed = false; h.face = 1; h.vx = 200; h.pitch = 0.6;
-  h.x = 600 + (t * 120) % 3800; h.y = Math.min(gy(h.x) - 200, 250) + Math.sin(t) * 20; S.camX = h.x - W * 0.45; S.camY = clamp(h.y - H * 0.45, -600, 0);
+  h.x = 600 + (t * 120) % 3800; h.y = Math.min(gy(h.x) - 200, 250) + Math.sin(t) * 20; S.zoom = 1; S.camX = h.x - W * 0.45; S.camY = clamp(h.y - H * 0.45, -600, 0);
   draw();
 }
 function fit() {
@@ -1097,7 +1125,7 @@ function fit() {
   document.body.classList.toggle('portrait', portrait);
   // 세로: 화면 폭을 꽉 채우고 높이의 절반 남짓을 전장으로. 가로: 화면 비율에 맞춰 넓힌다
   const nw = portrait ? Math.round(clamp(H * vw / (vh * 0.64), 540, 760)) : Math.round(H * clamp(vw / vh, 16 / 9, 2.4));
-  if (nw !== W) { W = nw; cv.width = W; }
+  if (nw !== SW) { W = SW = nw; cv.width = SW; }
   const sc = portrait ? vw / W : Math.min(vw / W, vh / H), st = $('stage');
   st.style.width = Math.floor(W * sc) + 'px'; st.style.height = Math.floor(H * sc) + 'px';
   if (portrait) {
@@ -1123,7 +1151,7 @@ for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEve
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.033, (now - last) / 1000); last = now;
-  if (game.mode === 'play') { update(dt); draw(); const hh = S.heli; $('rkBtn').classList.toggle('ready', hh.rockets > 0); $('rkN').textContent = hh.rockets; $('amBtn').classList.toggle('ready', hh.ammo > 0 && !hh.landed); $('amN').textContent = hh.ammo; $('smBtn').classList.toggle('ready', hh.smoke > 0 && !hh.landed); $('smN').textContent = hh.smoke; }
+  if (game.mode === 'play') { update(dt); draw(); const hh = S.heli; $('rkBtn').classList.toggle('ready', hh.rockets > 0); $('rkN').textContent = hh.rockets; $('amBtn').classList.toggle('ready', hh.ammo > 0 && !hh.landed); $('amN').textContent = hh.ammo; $('smBtn').classList.toggle('ready', hh.smoke > 0 && !hh.landed); $('smN').textContent = hh.smoke; $('rpBtn').classList.toggle('ready', !hh.dead && S.groups.some(g => groupLeft(g).length && g.x > S.camX && g.x < S.camX + VW() && !g.reported)); }
   else if (game.mode === 'title') drawTitleBG(now / 1000);
   else if (S) draw();
   requestAnimationFrame(loop);

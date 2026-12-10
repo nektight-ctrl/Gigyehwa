@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="헬기작전">
+<meta name="theme-color" content="#0c0f16">
+<meta name="asset-base" content="../assets/">
+<title>헬기작전</title>
+<meta name="claude:search" content="헬기작전은 브라우저에서 바로 하는 1980년대 아케이드풍 횡스크롤 헬기 구출 게임입니다. 아군 헬기를 몰고 전장 위를 날며 기관총과 로켓으로 적을 막고, 착륙해서 고립된 아군 분대를 태워 기지로 데려옵니다. 손그림 스프라이트, 칩튠 효과음, 모바일 가상 스틱 지원.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
+<style>
+:root{color-scheme:dark;--bg:#0c0f16;--ink:#f3e6c8;--acc:#ffb347;--red:#e8453c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overscroll-behavior:none;-webkit-text-size-adjust:100%;background:var(--bg);color:var(--ink);overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{font:16px/1.4 Galmuri11,'Galmuri9',monospace}
+#wrap{position:fixed;inset:0;display:grid;place-items:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#stage{position:relative;width:100vw;height:56.25vw;container-type:size;box-shadow:0 0 0 2px #2a2f3a,0 0 60px #000}
+canvas{position:absolute;inset:0;width:100%;height:100%;background:#111}
+.top{position:absolute;top:1.2%;right:1%;display:flex;gap:6px;z-index:5}
+.btn{font:inherit;color:var(--ink);background:#1d2330cc;border:2px solid #5d6577;padding:6px 10px;cursor:pointer;min-height:32px}
+.top .btn{white-space:nowrap;font-size:clamp(8px,2.7cqh,15px);padding:.35em .7em;min-height:0;border-width:1px}
+.btn:hover,.btn:focus-visible{border-color:var(--acc);outline:none}
+.ov{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2.2%;text-align:center;background:#07090fd0;z-index:8;padding:4%}
+.ov.on{display:flex}
+#oTitle{background:linear-gradient(#07090f99,#07090fd8)}
+.ov h1{font-size:clamp(30px,7vw,78px);margin:0;color:var(--acc);text-shadow:4px 4px 0 #6b1d14,0 0 24px #ff7a2a66;letter-spacing:2px;line-height:1.05}
+.ov h2{font-size:clamp(20px,3.6vw,40px);margin:0;color:var(--acc);text-shadow:3px 3px 0 #6b1d14}
+.ov p{margin:0;font-size:clamp(11px,1.7vw,17px);max-width:64ch;color:#d9cfb8}
+.ov .big{font-size:clamp(15px,2.4vw,24px);padding:10px 26px;border-color:var(--acc);background:#3a1f12;min-height:44px}
+.ov table{border-collapse:collapse;font-size:clamp(12px,1.9vw,19px)}
+.ov td{padding:3px 14px;text-align:left}.ov td+td{text-align:right;color:var(--acc)}
+.rpanel{display:flex;flex-direction:column;align-items:center;gap:10px}
+#rArt{display:none}
+#oResult.art{justify-content:flex-start;padding:0;gap:0;background:#120c08}
+#oResult.art .rpanel{width:100%;flex:none;background:#120c08;padding:1.4% 3% 1.2%;gap:5px;border-bottom:2px solid #ffb34766}
+#oResult.art #rArt{display:block;flex:1 1 0;min-height:0;width:100%;object-fit:contain;padding:1.5% 0 2%;background:#120c08}
+#oResult.art h2{font-size:clamp(16px,2.8vw,30px)}
+#oResult.art tbody{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 22px}
+#oResult.art tr{display:flex;gap:8px}#oResult.art td{padding:0;font-size:clamp(10px,1.45vw,15px)}
+#oResult.art .btn.big{font-size:clamp(12px,1.8vw,18px);padding:8px 16px;box-shadow:0 4px 14px #0008}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.tri{display:block;width:0;height:0;border-style:solid;border-width:12px 0 12px 20px;border-color:transparent transparent transparent var(--acc);margin:2px 4px}
+.keys{font-size:clamp(10px,1.4vw,14px)!important;color:#9fa7b8!important;line-height:1.7}
+#touch{position:absolute;inset:0;z-index:4;display:none}
+#stickBase{position:absolute;width:18%;aspect-ratio:1;border-radius:50%;border:3px solid #ffffff55;background:#ffffff14;display:none;transform:translate(-50%,-50%);pointer-events:none}
+#stickKnob{position:absolute;left:50%;top:50%;width:44%;aspect-ratio:1;border-radius:50%;background:#ffffff66;transform:translate(-50%,-50%)}
+#stickHint{position:absolute;left:4%;bottom:8%;width:18%;aspect-ratio:1;border-radius:50%;border:2px dashed #ffffff33;pointer-events:none;display:grid;place-items:center;color:#ffffff55;font-size:clamp(10px,1.6vw,14px)}
+#rk{position:absolute;right:2%;bottom:4%;z-index:6;display:none}
+#rkBtn{width:clamp(56px,16cqh,92px);aspect-ratio:1;border-radius:50%;border:3px solid #6b1d14;background:#7a2a22;color:#f3d6c8;font:inherit;font-size:clamp(10px,2.8cqh,15px);line-height:1.15;opacity:.45;cursor:pointer}
+#rkBtn.ready{opacity:1;background:#e8302a;border-color:#ffd1c4;color:#fff}
+#rot{position:fixed;inset:0;background:#0c0f16;display:none;place-items:center;text-align:center;z-index:20;padding:20px}
+body.portrait #rot{display:grid}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+<canvas id="cv" width="960" height="540"></canvas>
+<div id="touch"><div id="stickHint">비행</div><div id="stickBase"><div id="stickKnob"></div></div></div>
+<div id="rk"><button id="rkBtn" aria-label="로켓 발사">로켓<br><span id="rkN">4</span></button></div>
+<div class="top"><button class="btn" id="bFull" style="display:none">전체화면</button><button class="btn" id="bQuit" style="display:none">타이틀</button><button class="btn" id="bPause" style="display:none">일시정지</button><button class="btn" id="bSound">소리 켬</button></div>
+<div class="ov on" id="oTitle">
+  <h1>헬기작전</h1>
+  <p>적진에 고립된 아군 분대를 구출하라. 착륙하면 아군이 달려와 탑승하고, 기지 헬기장에 내려 주면 구출 완료.</p>
+  <button class="btn big" id="bStart" aria-label="시작"><span class="tri"></span></button>
+  <p class="keys">PC: WASD 또는 방향키로 비행 · 기관총은 앞쪽 적을 자동 조준 · 끝까지 내려가면 착륙 · 스페이스/E 로켓 · P 일시정지 · M 소리<br>모바일: 왼쪽 가상 스틱으로 비행 · 오른쪽 빨간 버튼으로 로켓</p>
+</div>
+<div class="ov" id="oPause"><h2>일시정지</h2><div class="row"><button class="btn big" id="bResume">계속</button><button class="btn big" id="bTitle1">타이틀로</button></div></div>
+<div class="ov" id="oQuit"><h2>타이틀로 나갈까요?</h2><p>진행 중인 작전은 저장되지 않아요.</p><div class="row"><button class="btn big" id="bQuitYes">타이틀로</button><button class="btn big" id="bQuitNo">계속 비행</button></div></div>
+<div class="ov" id="oResult"><div class="rpanel"><h2 id="rTitle">작전 완료</h2><table id="rTable"></table><div class="row"><button class="btn big" id="bNext">다음 작전</button><button class="btn big" id="bTitle2">타이틀로</button></div></div><img id="rArt" alt=""></div>
+</div></div>
+<div id="rot"><p>가로 화면으로 돌려 주세요<br><small>헬기작전은 가로 모드에서 플레이합니다</small></p></div>
+<script type="module">
+// =====================================================================
+//  밸런스 설정 — 여기 값만 고치면 게임 전체가 바뀝니다
+// =====================================================================
+const CONFIG = {
+  view: { h: 540, ground: 474 },     // 화면 높이, 땅(발 위치) 높이
+  spriteScale: 0.9,                   // 사람·장갑차 표시 배율
+  heli: {
+    scale: 0.78, hp: 100, speed: 340, climb: 230, accel: 2.6, ceiling: 70,
+    seats: 8,                         // 한 번에 태울 수 있는 인원
+    mgInterval: 0.085, mgDmg: 14, mgRange: 560, mgSpeed: 1300,
+    rockets: 4, rocketMax: 8, rocketPerKills: 6, rocketDmg: 260, rocketRadius: 95, rocketCd: 0.45,
+    boardRange: 330,                  // 착륙 지점에서 이 거리 안 아군이 달려온다
+    repair: 18,                       // 기지 착륙 중 초당 수리량
+  },
+  ally: { hp: 50, run: 150, fireMin: 1.4, fireMax: 3.0, dmg: 16, range: 440 },
+  enemy: { hp: 45, speed: 62, fireMin: 1.2, fireMax: 2.5, dmgHeli: 5, dmgAlly: 18, bulletSpeed: 430, aimHeli: 0.65, score: 100 },
+  boss: {
+    apc:  { hp: 1500, speed: 55, burst: 6, mgDmg: 5, mgEvery: 3.0, rocketEvery: 5.0, rocketDmg: 22, summon: 2, score: 3000 },
+    apc2: { hp: 2300, speed: 50, burst: 8, mgDmg: 6, mgEvery: 2.4, rocketEvery: 3.8, rocketDmg: 24, summon: 3, score: 5000 },
+  },
+  rescueScore: 500, leaderScore: 2000,
+  stages: [
+    { name: '제1작전 · 강변 고립 분대', length: 5200, night: false, cap: 7, ambient: [3.0, 5.0],
+      groups: [ { x: 1500, n: 3 }, { x: 2950, n: 4 }, { x: 4450, n: 4, leader: true } ],
+      waves: [ { at: 900, n: 4 }, { at: 2200, n: 6 }, { at: 3600, n: 7 } ],
+      boss: { at: 4950, kind: 'apc', name: '적 장갑차' } },
+    { name: '제2작전 · 야간 산악 구출', length: 7000, night: true, cap: 9, ambient: [2.4, 4.0],
+      groups: [ { x: 1600, n: 4 }, { x: 3000, n: 3 }, { x: 4400, n: 5 }, { x: 6050, n: 5, leader: true } ],
+      waves: [ { at: 900, n: 6 }, { at: 2300, n: 7 }, { at: 3700, n: 8 }, { at: 5200, n: 9 } ],
+      boss: { at: 6600, kind: 'apc2', name: '적 중장갑차' } },
+  ],
+};
+// =====================================================================
+
+const ASSET = (document.querySelector('meta[name=asset-base]') || {}).content || '../assets/';
+const SPR = {"1":{"w":106,"h":114,"ax":33.8,"ay":112,"mx":70.2,"my":-48},"2":{"w":106,"h":114,"ax":33.8,"ay":112,"mx":69.2,"my":-50},"3":{"w":106,"h":114,"ax":33.8,"ay":112,"mx":51.2,"my":-18},"4":{"w":107,"h":60,"ax":53.5,"ay":59},"5":{"w":120,"h":127,"ax":42.0,"ay":124,"mx":54.0,"my":-69},"6":{"w":120,"h":127,"ax":42.0,"ay":124,"mx":55.0,"my":-59},"7":{"w":120,"h":127,"ax":42.0,"ay":124,"mx":76.0,"my":-61},"8":{"w":120,"h":127,"ax":42.0,"ay":113,"mx":46,"my":-61},"9":{"w":120,"h":127,"ax":42.0,"ay":113,"mx":48,"my":-63},"10":{"w":152,"h":102,"ax":88.0,"ay":100,"mx":-80.0,"my":-33},"11":{"w":152,"h":102,"ax":88.0,"ay":100,"mx":-87.0,"my":-35},"12":{"w":152,"h":102,"ax":88.0,"ay":100,"mx":-47.0,"my":-59},"13":{"w":45,"h":64,"ax":22.5,"ay":32.0},"14":{"w":14,"h":29,"ax":7.0,"ay":14.5},"15":{"w":356,"h":292,"ax":178.0,"ay":290,"mx":-178.0,"my":-133},"16":{"w":356,"h":292,"ax":178.0,"ay":290,"mx":-178.0,"my":-125},"17":{"w":271,"h":194,"ax":141.4,"ay":95.55},"18":{"w":271,"h":194,"ax":141.4,"ay":95.55}};
+const IMG = {};
+for (const k in SPR) { const im = new Image(); im.src = ASSET + 'sprites/' + String(k).padStart(2, '0') + '.png'; IMG[k] = im; }
+const CLEAR_ART = [ASSET + 'illustrations/clear_stage1.png', ASSET + 'illustrations/clear_stage2.png'];
+
+// ---------------- 사운드 (assets/sfx.js) ----------------
+const noop = () => {};
+let SFX = new Proxy({}, { get: () => noop }), snd = { startMusic: noop, stopMusic: noop, setSoundOn: noop, unlockAudio: noop };
+import(ASSET + 'sfx.js').then(m => { snd = m; SFX = m.SFX; m.autoUnlock(); }).catch(e => console.warn('sfx.js', e));
+let soundOn = true;
+
+const H = CONFIG.view.h, GROUND = CONFIG.view.ground, D = CONFIG.spriteScale, HC = CONFIG.heli, HS = HC.scale;
+const LANDY = GROUND - (SPR[17].h - SPR[17].ay) * HS + 30; // 착륙 시 헬기 기준점 높이
+const HELI_LEVEL = 0.24; // 원본 그림이 기수를 든 자세라 이만큼 돌려서 수평으로 그린다
+const BASE_X = 170, BASE_ZONE = 340;
+let W = 960, portrait = false;
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+const FONT = "Galmuri11, Galmuri9, monospace";
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+function hash(n) { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
+
+// ---------------- 입력 ----------------
+const keys = {};
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if ([' ', 'arrowup', 'arrowleft', 'arrowright', 'arrowdown'].includes(k)) e.preventDefault();
+  keys[k] = true;
+  if (k === 'p' || k === 'escape') togglePause();
+  if (k === 'm') toggleSound();
+  if ((k === ' ' || k === 'e' || k === 'j' || k === 'enter') && !e.repeat) {
+    if (game.mode === 'play') fireRocket(); else if (game.mode === 'title' && k !== 'e') startGame();
+  }
+});
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (game.mode === 'play') togglePause(); });
+const touch = { id: null, ox: 0, oy: 0, h: 0, v: 0 };
+const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+if (isTouch) $('touch').style.display = 'block';
+const tEl = $('touch'), sb = $('stickBase'), sk = $('stickKnob');
+tEl.addEventListener('pointerdown', e => {
+  const r = tEl.getBoundingClientRect();
+  if (e.clientX - r.left > r.width * 0.6 || touch.id !== null) return;
+  touch.id = e.pointerId; touch.ox = e.clientX; touch.oy = e.clientY;
+  sb.style.display = 'block'; sb.style.left = (e.clientX - r.left) + 'px'; sb.style.top = (e.clientY - r.top) + 'px';
+  sk.style.transform = 'translate(-50%,-50%)'; tEl.setPointerCapture(e.pointerId); e.preventDefault();
+});
+tEl.addEventListener('pointermove', e => {
+  if (e.pointerId !== touch.id) return;
+  const R = sb.offsetWidth * 0.5;
+  let dx = e.clientX - touch.ox, dy = e.clientY - touch.oy; const L = Math.hypot(dx, dy);
+  if (L > R) { dx *= R / L; dy *= R / L; }
+  sk.style.transform = `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`;
+  const m = Math.hypot(dx, dy) / R;
+  touch.h = m < 0.2 ? 0 : dx / R; touch.v = m < 0.2 ? 0 : dy / R;
+});
+const endStick = e => { if (e.pointerId !== touch.id) return; touch.id = null; touch.h = touch.v = 0; sb.style.display = 'none'; };
+tEl.addEventListener('pointerup', endStick); tEl.addEventListener('pointercancel', endStick);
+function readInput() {
+  let h = 0, v = 0;
+  if (keys['a'] || keys['arrowleft']) h -= 1;
+  if (keys['d'] || keys['arrowright']) h += 1;
+  if (keys['w'] || keys['arrowup']) v -= 1;
+  if (keys['s'] || keys['arrowdown']) v += 1;
+  if (touch.id !== null && (touch.h || touch.v)) { h = touch.h; v = touch.v; }
+  return { h, v };
+}
+
+// ---------------- 게임 상태 ----------------
+const game = { mode: 'title', stageIdx: 0, totalScore: 0 };
+let S = null;
+
+function newStage() {
+  const st = CONFIG.stages[game.stageIdx];
+  S = {
+    st, t: 0, camX: 0,
+    heli: { x: BASE_X, y: LANDY, vx: 0, vy: 0, face: 1, hp: HC.hp, pax: [], rockets: HC.rockets, fireT: 0, rocketCd: 0, hurtT: 0, landed: true, dead: false, deadT: 0, spin: 0, unloadT: 0, rotorT: 0, killsToRocket: HC.rocketPerKills },
+    groups: [], allies: [], enemies: [], bullets: [], rockets: [], eRockets: [], fx: [], walkers: [],
+    waveIdx: 0, queue: [], spawnT: 0, ambientT: 2, boss: null, bossSpawned: false,
+    score: 0, kills: 0, rescued: 0, lost: 0, total: 0, banner: null, ended: false, endT: 0, hint: '',
+    snow: Array.from({ length: 70 }, () => ({ x: Math.random() * 2400, y: Math.random() * H, s: rnd(0.6, 1.6) })),
+  };
+  for (const g of st.groups) {
+    const grp = { x: g.x, members: [], flareT: 0, alerted: false };
+    for (let i = 0; i < g.n; i++) {
+      const leader = g.leader && i === 0;
+      const a = { x: g.x + (i - (g.n - 1) / 2) * 46 + rnd(-8, 8), y: GROUND + rnd(-6, 14), hp: CONFIG.ally.hp * (leader ? 2 : 1), state: 'wait', face: Math.random() < 0.5 ? 1 : -1, anim: rnd(0, 1), fireT: rnd(0.5, 2.5), hurtT: 0, shotT: 0, leader, group: grp, deadT: 0 };
+      grp.members.push(a); S.allies.push(a);
+    }
+    S.groups.push(grp); S.total += g.n;
+  }
+  banner('출격 · ' + st.name, '구출 지점(연막)으로 날아가 착륙하세요', 3.2);
+}
+function startGame() {
+  snd.unlockAudio && snd.unlockAudio();
+  game.stageIdx = 0; game.totalScore = 0;
+  newStage(); setMode('play'); SFX.heliIn();
+}
+function setMode(m) {
+  game.mode = m;
+  $('oTitle').classList.toggle('on', m === 'title');
+  $('oPause').classList.toggle('on', m === 'pause');
+  $('oResult').classList.toggle('on', m === 'result' || m === 'over' || m === 'win');
+  $('oQuit').classList.toggle('on', m === 'quit');
+  const inGame = m === 'play' || m === 'pause' || m === 'quit';
+  $('bQuit').style.display = inGame ? '' : 'none';
+  $('bPause').style.display = m === 'title' ? 'none' : '';
+  $('rk').style.display = inGame && isTouch ? 'block' : 'none';
+  $('bPause').textContent = m === 'pause' ? '계속' : '일시정지';
+  if (m === 'play' && soundOn) snd.startMusic(); else snd.stopMusic();
+}
+function togglePause() { if (game.mode === 'play') setMode('pause'); else if (game.mode === 'pause') setMode('play'); }
+function toggleSound() { soundOn = !soundOn; snd.setSoundOn(soundOn); $('bSound').textContent = soundOn ? '소리 켬' : '소리 끔'; if (!soundOn) snd.stopMusic(); else if (game.mode === 'play') snd.startMusic(); }
+$('bStart').onclick = startGame;
+$('rkBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); fireRocket(); });
+let quitFrom = 'play';
+$('bQuit').onclick = () => { if (game.mode === 'play' || game.mode === 'pause') { quitFrom = game.mode; setMode('quit'); } };
+$('bQuitYes').onclick = () => { S = null; setMode('title'); };
+$('bQuitNo').onclick = () => setMode(quitFrom);
+$('bPause').onclick = () => { if (game.mode === 'play' || game.mode === 'pause') togglePause(); };
+$('bSound').onclick = toggleSound;
+$('bResume').onclick = togglePause;
+$('bTitle1').onclick = $('bTitle2').onclick = () => { S = null; setMode('title'); };
+$('bNext').onclick = () => {
+  if (game.mode === 'result') { game.stageIdx++; newStage(); setMode('play'); SFX.heliIn(); }
+  else startGame();
+};
+
+// ---------------- 헬퍼 ----------------
+function banner(text, sub = '', dur = 2.6) { S.banner = { text, sub, t: 0, dur }; }
+function addFx(kind, x, y, extra = {}) { S.fx.push(Object.assign({ kind, x, y, t: 0 }, extra)); }
+const aliveEnemies = () => S.enemies.filter(e => !e.dead);
+const bossBox = b => ({ x0: b.x - 150 * D, x1: b.x + 150 * D, y0: b.y - 210 * D, y1: b.y - 10 });
+const enemyBox = e => ({ x0: e.x - 34 * D, x1: e.x + 30 * D, y0: e.y - 88 * D, y1: e.y });
+const allyBox = a => ({ x0: a.x - 24 * D, x1: a.x + 34 * D, y0: a.y - 100 * D, y1: a.y });
+const inBox = (b, x, y) => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1;
+const boxMid = b => ({ x: (b.x0 + b.x1) / 2, y: b.y0 + (b.y1 - b.y0) * 0.4 });
+function heliHit(x, y) { const h = S.heli, dx = (x - h.x) / (95 * HS), dy = (y - (h.y + 4)) / (44 * HS); return dx * dx + dy * dy <= 1; }
+function heliGun() { const h = S.heli; return { x: h.x + h.face * 92 * HS, y: h.y + 40 * HS }; }
+function addScore(n) { S.score += n; }
+
+function damageEnemy(e, dmg) {
+  if (e.dead) return;
+  e.hp -= dmg; e.hurtT = 0.12;
+  if (e.hp <= 0) {
+    e.dead = true; e.deadT = 0; S.kills++; addScore(CONFIG.enemy.score); SFX.enemyDie();
+    const h = S.heli;
+    if (--h.killsToRocket <= 0) { h.killsToRocket = HC.rocketPerKills; if (h.rockets < HC.rocketMax) { h.rockets++; SFX.reloadIn(); } }
+  }
+}
+function damageBoss(b, dmg) {
+  if (b.dead) return;
+  b.hp -= dmg; b.hurtT = 0.1;
+  if (b.hp <= 0) {
+    b.dead = true; b.deadT = 0; addScore(CONFIG.boss[b.kind].score); SFX.boom(true);
+    for (let i = 0; i < 7; i++) setTimeout(() => { if (S && S.boss === b) { addFx('boom', b.x + rnd(-120, 120), b.y - rnd(20, 180), { r: rnd(50, 90) }); SFX.boom(i % 2 === 0); } }, i * 170);
+    banner(b.name + ' 격파!', '', 2.2);
+  }
+}
+function hurtAlly(a, dmg) {
+  if (a.state === 'dead' || a.state === 'onboard') return;
+  a.hp -= dmg; a.hurtT = 0.3; SFX.allyHit();
+  if (a.hp <= 0) { a.state = 'dead'; a.deadT = 0; S.lost++; SFX.allyDie(); }
+}
+function hurtHeli(dmg) {
+  const h = S.heli; if (h.dead) return;
+  h.hp -= dmg; h.hurtT = 0.15; SFX.hit();
+  if (h.hp <= 0) {
+    h.hp = 0; h.dead = true; h.deadT = 0; SFX.alarm(); SFX.boom(true); addFx('boom', h.x, h.y, { r: 80 });
+    S.lost += h.pax.length; h.pax = [];
+  }
+}
+function explode(x, y, r, dmg, friendly = true) {
+  addFx('boom', x, y, { r }); SFX.boom(r > 80);
+  for (const e of aliveEnemies()) { const m = boxMid(enemyBox(e)), d = Math.hypot(m.x - x, m.y - y); if (d < r + 20) damageEnemy(e, dmg * (1 - d / (r + 40))); }
+  if (S.boss && !S.boss.dead) { const b = bossBox(S.boss); const cx = clamp(x, b.x0, b.x1), cy = clamp(y, b.y0, b.y1); if (Math.hypot(cx - x, cy - y) < r) damageBoss(S.boss, dmg); }
+  if (friendly) for (const a of S.allies) { if (a.state === 'dead' || a.state === 'onboard') continue; const m = boxMid(allyBox(a)), d = Math.hypot(m.x - x, m.y - y); if (d < r * 0.8) hurtAlly(a, 30); }
+}
+
+function spawnEnemy(x) {
+  const e = { type: 'grunt', x, y: GROUND + rnd(-4, 16), hp: CONFIG.enemy.hp, face: -1, anim: rnd(0, 1), fireT: rnd(1, 2.4), stand: rnd(200, 360), dead: false, deadT: 0, hurtT: 0, shotT: 0 };
+  S.enemies.push(e); return e;
+}
+function spawnOffscreen(nearX) {
+  const left = S.camX > 900 && Math.random() < 0.3;
+  let x = left ? S.camX - rnd(60, 160) : S.camX + W + rnd(60, 180);
+  if (nearX !== undefined && Math.abs(nearX - x) > 900) x = nearX + (left ? -1 : 1) * rnd(500, 700);
+  spawnEnemy(Math.max(BASE_ZONE + 400, x));
+}
+function fireRocket() {
+  if (game.mode !== 'play' || !S) return;
+  const h = S.heli; if (h.dead || h.rockets <= 0 || h.rocketCd > 0) return;
+  h.rockets--; h.rocketCd = HC.rocketCd;
+  const tg = findTarget(900);
+  const x = h.x + h.face * 30 * HS, y = h.y + 32 * HS;
+  let ang = tg ? Math.atan2(tg.y - y, tg.x - x) : Math.atan2(0.35, h.face);
+  S.rockets.push({ x, y, vx: Math.cos(ang) * 260 + h.vx * 0.5, vy: Math.sin(ang) * 260, tg, t: 0 });
+  SFX.rocket();
+}
+function findTarget(range) {
+  const h = S.heli, g = heliGun(); let best = null, bd = 1e9;
+  const consider = (x, y, ref) => {
+    const dx = x - g.x; if (dx * h.face < 10 || Math.abs(dx) > range || y < g.y - 30) return;
+    const d = Math.hypot(dx, y - g.y); if (d < bd) { bd = d; best = { x, y, ref }; }
+  };
+  for (const e of aliveEnemies()) { const m = boxMid(enemyBox(e)); consider(m.x, m.y, e); }
+  if (S.boss && !S.boss.dead && S.boss.x < S.camX + W + 40) { const m = boxMid(bossBox(S.boss)); consider(m.x, m.y, S.boss); }
+  return best;
+}
+
+// ---------------- 업데이트 ----------------
+function update(dt) {
+  S.t += dt; const h = S.heli, st = S.st;
+  if (S.banner) { S.banner.t += dt; if (S.banner.t > S.banner.dur) S.banner = null; }
+
+  // 헬기 비행
+  if (!h.dead) {
+    const inp = readInput();
+    h.vx += (inp.h * HC.speed - h.vx) * Math.min(1, HC.accel * dt);
+    h.vy += (inp.v * HC.climb - h.vy) * Math.min(1, HC.accel * 1.4 * dt);
+    if (Math.abs(inp.h) > 0.3 && Math.abs(h.vx) > 30) h.face = Math.sign(inp.h);
+    h.x += h.vx * dt; h.y += h.vy * dt;
+    h.x = clamp(h.x, 60, st.length + 250); h.y = clamp(h.y, HC.ceiling, LANDY);
+    const wasLanded = h.landed;
+    h.landed = h.y >= LANDY - 0.5;
+    if (h.landed) { h.vx *= Math.pow(0.02, dt); h.vy = Math.min(h.vy, 0); if (!wasLanded) { addFx('dust', h.x, GROUND, { r: 120 }); SFX.step(); } }
+    h.fireT -= dt; h.rocketCd -= dt; h.hurtT -= dt;
+    // 기관총 자동 사격
+    const tg = findTarget(HC.mgRange);
+    if (tg && h.fireT <= 0) {
+      h.fireT = HC.mgInterval; const g = heliGun(), a = Math.atan2(tg.y - g.y, tg.x - g.x) + rnd(-0.045, 0.045);
+      S.bullets.push({ team: 'heli', x: g.x, y: g.y, vx: Math.cos(a) * HC.mgSpeed, vy: Math.sin(a) * HC.mgSpeed, dmg: HC.mgDmg, t: 0 });
+      addFx('flash', g.x, g.y, { a, life: 0.05 }); SFX.heliMg();
+    }
+    // 로터 소리
+    h.rotorT -= dt; if (h.rotorT <= 0) { h.rotorT = 0.1; SFX.rotor(0.35 + Math.hypot(h.vx, h.vy) / 600); }
+    // 기지: 내려 주기·수리·로켓 보급
+    if (h.landed && h.x < BASE_ZONE) {
+      if (h.pax.length) {
+        h.unloadT -= dt;
+        if (h.unloadT <= 0) {
+          h.unloadT = 0.28; const p = h.pax.shift(); S.rescued++;
+          addScore(p.leader ? CONFIG.leaderScore : CONFIG.rescueScore); SFX.pickup();
+          S.walkers.push({ x: h.x - 20, y: GROUND + rnd(0, 10), leader: p.leader, anim: 0 });
+          if (!h.pax.length) banner(`구출 ${S.rescued}명`, remainingWaiting() ? '다음 구출 지점으로' : '', 1.8);
+        }
+      }
+      if (h.hp < HC.hp) h.hp = Math.min(HC.hp, h.hp + HC.repair * dt);
+      if (h.rockets < HC.rockets) { h.rockets = HC.rockets; SFX.reloadIn(); }
+    }
+  } else {
+    h.deadT += dt; h.spin += dt * 5; h.vy += 500 * dt; h.vx *= 0.99; h.x += h.vx * dt; h.y = Math.min(LANDY + 20, h.y + h.vy * dt);
+    if (Math.random() < 0.4) addFx('smoke', h.x + rnd(-20, 20), h.y - 10, { life: 1.2 });
+    if (h.y >= LANDY + 20 && !h.crashed) { h.crashed = true; explode(h.x, GROUND - 30, 110, 0, false); }
+    if (h.deadT > 2.6 && !S.ended) { S.ended = true; showResult(false); }
+  }
+
+  // 카메라
+  const want = clamp(h.x - W * 0.42 - h.face * 60 + h.vx * 0.25, 0, st.length + 500 - W);
+  S.camX += (want - S.camX) * Math.min(1, dt * 3);
+
+  // 적 증원: 진행 웨이브
+  if (S.waveIdx < st.waves.length && h.x > st.waves[S.waveIdx].at) { const w = st.waves[S.waveIdx++]; for (let i = 0; i < w.n; i++) S.queue.push(0.55 * i + rnd(0, 0.3)); SFX.approach(); }
+  for (let i = S.queue.length - 1; i >= 0; i--) { S.queue[i] -= dt; if (S.queue[i] <= 0) { S.queue.splice(i, 1); spawnOffscreen(); } }
+  // 구출 지점 근처에서 계속 적이 몰려온다
+  const near = S.groups.find(g => g.members.some(a => a.state === 'wait' || a.state === 'run') && Math.abs(g.x - h.x) < 760);
+  if (near && !h.dead) {
+    if (!near.alerted) { near.alerted = true; banner('고립 분대 발견', '적을 쓸어내고 근처에 착륙', 2.4); }
+    S.ambientT -= dt;
+    if (S.ambientT <= 0) { S.ambientT = rnd(st.ambient[0], st.ambient[1]); if (aliveEnemies().length < st.cap) spawnOffscreen(near.x); }
+  }
+  // 보스
+  if (!S.bossSpawned && h.x > st.boss.at - W * 0.75) {
+    S.bossSpawned = true; const B = CONFIG.boss[st.boss.kind];
+    S.boss = { kind: st.boss.kind, name: st.boss.name, x: st.boss.at + W * 0.7, y: GROUND + 14, stopX: st.boss.at + 280, hp: B.hp, maxHp: B.hp, mgT: 2, rkT: 3.5, burst: 0, burstT: 0, dead: false, deadT: 0, hurtT: 0, engT: 0, anim: 0, sumT: 8 };
+    banner(st.boss.name + ' 출현!', '로켓으로 공격하세요', 2.6); SFX.alarm();
+  }
+  if (S.boss) updateBoss(S.boss, dt);
+
+  // 아군
+  for (const a of S.allies) updateAlly(a, dt);
+  for (const w of S.walkers) { w.x -= 90 * dt; w.anim += dt; }
+  S.walkers = S.walkers.filter(w => w.x > -80);
+  // 적
+  for (const e of S.enemies) updateEnemy(e, dt);
+  S.enemies = S.enemies.filter(e => !e.dead || e.deadT < 1.4);
+
+  // 총알
+  for (const b of S.bullets) {
+    b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt;
+    if (b.team === 'heli' || b.team === 'ally') {
+      for (const e of aliveEnemies()) if (inBox(enemyBox(e), b.x, b.y)) { damageEnemy(e, b.dmg); addFx('spark', b.x, b.y, { life: 0.12 }); SFX.hit(); b.dead = true; break; }
+      if (!b.dead && S.boss && !S.boss.dead && inBox(bossBox(S.boss), b.x, b.y)) { damageBoss(S.boss, b.dmg * (b.team === 'heli' ? 0.4 : 0.2)); addFx('spark', b.x, b.y, { life: 0.1 }); if (Math.random() < 0.3) SFX.ping(); b.dead = true; }
+    } else {
+      if (!h.dead && heliHit(b.x, b.y)) { hurtHeli(b.dmg); addFx('spark', b.x, b.y, { life: 0.12 }); b.dead = true; }
+      else if (b.vsAlly) for (const a of S.allies) if ((a.state === 'wait' || a.state === 'run') && inBox(allyBox(a), b.x, b.y)) { hurtAlly(a, b.vsAlly); addFx('spark', b.x, b.y, { life: 0.12 }); b.dead = true; break; }
+    }
+    if (b.y > GROUND + 26) { b.dead = true; addFx('dust', b.x, GROUND + 10, { r: 14, life: 0.3 }); }
+    if (b.t > 1.6 || b.y < -40) b.dead = true;
+  }
+  S.bullets = S.bullets.filter(b => !b.dead);
+  // 로켓 (아군)
+  for (const r of S.rockets) {
+    r.t += dt; const sp = Math.min(900, 260 + r.t * 1600);
+    if (r.tg && r.tg.ref && !r.tg.ref.dead && r.t < 0.8) {
+      const m = r.tg.ref.type === 'grunt' ? boxMid(enemyBox(r.tg.ref)) : boxMid(bossBox(r.tg.ref));
+      const want = Math.atan2(m.y - r.y, m.x - r.x), cur = Math.atan2(r.vy, r.vx);
+      let d = want - cur; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+      const na = cur + clamp(d, -4 * dt, 4 * dt); r.vx = Math.cos(na) * sp; r.vy = Math.sin(na) * sp;
+    } else { const L = Math.hypot(r.vx, r.vy) || 1; r.vx = r.vx / L * sp; r.vy = r.vy / L * sp + 120 * dt; }
+    r.x += r.vx * dt; r.y += r.vy * dt;
+    if (Math.random() < 0.7) addFx('smoke', r.x - r.vx * 0.02, r.y - r.vy * 0.02, { life: 0.5, small: true });
+    let hit = r.y >= GROUND + 4 || r.t > 3;
+    if (!hit) for (const e of aliveEnemies()) if (inBox(enemyBox(e), r.x, r.y)) { hit = true; break; }
+    if (!hit && S.boss && !S.boss.dead && inBox(bossBox(S.boss), r.x, r.y)) hit = true;
+    if (hit) { r.dead = true; explode(r.x, Math.min(r.y, GROUND), HC.rocketRadius, HC.rocketDmg); }
+  }
+  S.rockets = S.rockets.filter(r => !r.dead);
+  // 로켓 (적 장갑차)
+  for (const r of S.eRockets) {
+    r.t += dt;
+    if (!h.dead && r.t < 2.2) {
+      const want = Math.atan2(h.y - r.y, h.x - r.x), cur = Math.atan2(r.vy, r.vx);
+      let d = want - cur; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+      const na = cur + clamp(d, -1.6 * dt, 1.6 * dt), sp = 230 + r.t * 60; r.vx = Math.cos(na) * sp; r.vy = Math.sin(na) * sp;
+    }
+    r.x += r.vx * dt; r.y += r.vy * dt;
+    if (Math.random() < 0.6) addFx('smoke', r.x, r.y, { life: 0.6, small: true });
+    if (!h.dead && heliHit(r.x, r.y)) { r.dead = true; addFx('boom', r.x, r.y, { r: 50 }); SFX.boom(false); hurtHeli(r.dmg); }
+    else if (r.t > 5 || r.y > GROUND) { r.dead = true; addFx('boom', r.x, Math.min(r.y, GROUND), { r: 40 }); }
+  }
+  S.eRockets = S.eRockets.filter(r => !r.dead);
+
+  for (const f of S.fx) f.t += dt;
+  S.fx = S.fx.filter(f => f.t < (f.life || (f.kind === 'boom' ? 0.7 : 0.4)));
+  for (const s of S.snow) { s.y += (30 + s.s * 30) * dt; s.x += Math.sin(S.t + s.s * 9) * 12 * dt - h.vx * 0.04 * dt; if (s.y > H) { s.y = -5; s.x = Math.random() * W; } if (s.x < 0) s.x += W; if (s.x > W) s.x -= W; }
+
+  // 안내 문구
+  S.hint = '';
+  if (!h.dead) {
+    if (h.pax.length >= HC.seats) S.hint = '만석 · 기지로 귀환';
+    else if (h.pax.length && !remainingWaiting()) S.hint = '기지로 귀환';
+    else if (!h.pax.length && !remainingWaiting() && S.boss && !S.boss.dead) S.hint = '적 장갑차를 격파하라';
+    else if (!h.pax.length && !remainingWaiting() && h.x > BASE_ZONE) S.hint = '기지로 귀환';
+  }
+  // 작전 완료: 남은 아군 없음 + 장갑차 격파 + 기지에 내려 줌
+  if (!S.ended && !h.dead && !remainingWaiting() && !h.pax.length && (!S.bossSpawned ? false : S.boss.dead) && h.landed && h.x < BASE_ZONE) {
+    S.endT += dt; if (S.endT > 1.0) { S.ended = true; SFX.clear(); showResult(true); }
+  }
+  // 장갑차를 만나기 전에 모두 구출했다면 장갑차가 기지 쪽으로 출격
+  if (!S.bossSpawned && !remainingWaiting() && !h.pax.length && h.x < BASE_ZONE + 200) { S.bossSpawned = true; const B = CONFIG.boss[st.boss.kind]; S.boss = { kind: st.boss.kind, name: st.boss.name, x: Math.max(h.x + W, 1600), y: GROUND + 14, stopX: Math.max(h.x + 700, 1200), hp: B.hp, maxHp: B.hp, mgT: 2, rkT: 3.5, burst: 0, burstT: 0, dead: false, deadT: 0, hurtT: 0, engT: 0, anim: 0, sumT: 8 }; banner(st.boss.name + ' 추격!', '기지를 지켜라', 2.6); SFX.alarm(); }
+}
+const remainingWaiting = () => S.allies.some(a => a.state === 'wait' || a.state === 'run');
+
+function updateAlly(a, dt) {
+  const h = S.heli; a.hurtT -= dt; a.shotT -= dt;
+  if (a.state === 'dead') { a.deadT += dt; return; }
+  if (a.state === 'onboard') return;
+  const door = h.x - h.face * 14 * HS;
+  const canBoard = !h.dead && h.landed && h.pax.length < HC.seats && Math.abs(h.x - a.x) < HC.boardRange && h.x > BASE_ZONE;
+  if (a.state === 'wait' && canBoard) a.state = 'run';
+  if (a.state === 'run') {
+    if (!canBoard && !(h.landed && Math.abs(door - a.x) < 40)) { a.state = 'wait'; return; }
+    const dx = door - a.x; a.face = Math.sign(dx) || 1; a.anim += dt * (a.leader ? 1 : 1.3);
+    a.x += Math.sign(dx) * Math.min(Math.abs(dx), CONFIG.ally.run * dt);
+    if (Math.abs(dx) < 10 && h.pax.length < HC.seats) { a.state = 'onboard'; h.pax.push({ leader: a.leader }); SFX.reloadOut(); if (h.pax.length >= HC.seats) banner('만석!', '기지로 귀환하세요', 2); else if (a.leader) banner('소대장 탑승', '', 1.6); }
+    return;
+  }
+  // 대기 중: 가까운 적에게 응사
+  a.fireT -= dt; a.anim += dt * 0.5;
+  let tg = null, bd = CONFIG.ally.range;
+  for (const e of aliveEnemies()) { const d = Math.abs(e.x - a.x); if (d < bd) { bd = d; tg = e; } }
+  if (tg) a.face = Math.sign(tg.x - a.x) || a.face;
+  if (tg && a.fireT <= 0 && a.hurtT <= 0) {
+    a.fireT = rnd(CONFIG.ally.fireMin, CONFIG.ally.fireMax) * (a.leader ? 0.6 : 1);
+    const id = a.leader ? 8 : 1, s = SPR[id], mx = a.x + s.mx * D * a.face, my = a.y + s.my * D, m = boxMid(enemyBox(tg));
+    const ang = Math.atan2(m.y - my, m.x - mx) + rnd(-0.06, 0.06);
+    S.bullets.push({ team: 'ally', x: mx, y: my, vx: Math.cos(ang) * 900, vy: Math.sin(ang) * 900, dmg: CONFIG.ally.dmg, t: 0 });
+    addFx('flash', mx, my, { a: ang, life: 0.06 }); a.shotT = 0.12; a.leader ? SFX.pistol() : SFX.ally();
+  }
+}
+function updateEnemy(e, dt) {
+  if (e.dead) { e.deadT += dt; return; }
+  const h = S.heli, E = CONFIG.enemy; e.hurtT -= dt; e.shotT -= dt;
+  // 목표: 가장 가까운 대기 아군, 없으면 헬기 아래
+  let ally = null, ad = 1e9;
+  for (const a of S.allies) if (a.state === 'wait' || a.state === 'run') { const d = Math.abs(a.x - e.x); if (d < ad) { ad = d; ally = a; } }
+  const goalX = ally && ad < 900 ? ally.x : h.x;
+  const dx = goalX - e.x;
+  e.face = Math.sign((h.dead ? goalX : (ally && ad < 450 ? ally.x : h.x)) - e.x) || e.face;
+  if (Math.abs(dx) > e.stand) { e.x += Math.sign(dx) * E.speed * dt; e.anim += dt * 2.2; }
+  e.x = Math.max(BASE_ZONE + 120, e.x);
+  e.fireT -= dt;
+  if (e.fireT <= 0 && e.x > S.camX - 40 && e.x < S.camX + W + 40) {
+    e.fireT = rnd(E.fireMin, E.fireMax);
+    const hd = Math.hypot(h.x - e.x, h.y - e.y), useHeli = !h.dead && hd < 620 && (Math.random() < E.aimHeli || !ally || ad > 450);
+    let tx, ty;
+    if (useHeli) { tx = h.x + h.vx * hd / E.bulletSpeed * 0.6; ty = h.y + h.vy * hd / E.bulletSpeed * 0.6; }
+    else if (ally && ad < 450) { const m = boxMid(allyBox(ally)); tx = m.x; ty = m.y; }
+    else return;
+    e.face = Math.sign(tx - e.x) || e.face;
+    const s = SPR[11], mx = e.x + (e.face < 0 ? s.mx : -s.mx) * D, my = e.y + s.my * D;
+    const ang = Math.atan2(ty - my, tx - mx) + rnd(-0.07, 0.07);
+    S.bullets.push({ team: 'enemy', x: mx, y: my, vx: Math.cos(ang) * E.bulletSpeed, vy: Math.sin(ang) * E.bulletSpeed, dmg: E.dmgHeli, vsAlly: useHeli ? 0 : E.dmgAlly, t: 0 });
+    addFx('flash', mx, my, { a: ang, life: 0.06 }); e.shotT = 0.14; SFX.enemy();
+  }
+}
+function updateBoss(b, dt) {
+  const B = CONFIG.boss[b.kind], h = S.heli; b.hurtT -= dt;
+  if (b.dead) { b.deadT += dt; if (Math.random() < 0.15) addFx('smoke', b.x + rnd(-80, 80), b.y - rnd(60, 160), { life: 1.4 }); return; }
+  if (b.x > b.stopX) { b.x -= B.speed * dt; b.anim += dt; b.engT -= dt; if (b.engT <= 0) { b.engT = 0.3; SFX.engine(); } }
+  else if (h.x > b.x + 120 && !h.dead) { b.x += B.speed * 0.6 * dt; b.anim += dt; }
+  if (h.dead) return;
+  const s = SPR[15], gx = b.x - 40 * D, gy = b.y - 200 * D; // 포탑 기관총
+  b.mgT -= dt;
+  if (b.mgT <= 0 && b.burst <= 0) { b.burst = B.burst; b.mgT = B.mgEvery; }
+  if (b.burst > 0) {
+    b.burstT -= dt;
+    if (b.burstT <= 0) {
+      b.burst--; b.burstT = 0.12;
+      const ang = Math.atan2(h.y - gy, h.x - gx) + rnd(-0.08, 0.08);
+      S.bullets.push({ team: 'enemy', x: gx, y: gy, vx: Math.cos(ang) * 520, vy: Math.sin(ang) * 520, dmg: B.mgDmg, vsAlly: 0, t: 0 });
+      addFx('flash', gx, gy, { a: ang, life: 0.05 }); SFX.enemy();
+    }
+  }
+  b.rkT -= dt;
+  if (b.rkT <= 0) {
+    b.rkT = B.rocketEvery; const rx = b.x + 60 * D, ry = b.y - 230 * D;
+    for (let i = 0; i < (b.kind === 'apc2' ? 2 : 1); i++) S.eRockets.push({ x: rx + i * 20, y: ry - i * 10, vx: -80, vy: -220, t: -i * 0.15, dmg: B.rocketDmg });
+    SFX.rocket();
+  }
+  b.sumT -= dt;
+  if (b.sumT <= 0) { b.sumT = 9; if (aliveEnemies().length < S.st.cap) for (let i = 0; i < B.summon; i++) spawnEnemy(b.x + 60 + i * 50); }
+}
+
+function showResult(win) {
+  const h = S.heli;
+  const bonus = win ? Math.round(h.hp) * 10 : 0;
+  S.score += bonus; game.totalScore += S.score;
+  const last = game.stageIdx >= CONFIG.stages.length - 1;
+  const title = win ? (last ? '헬기작전 완료' : '작전 완료 · ' + S.st.name) : '헬기 격추';
+  const rows = [
+    ['구출 인원', `${S.rescued} / ${S.total}`], ['전사', S.lost], ['격파', S.kills], ['헬기 내구도', Math.round(h.hp) + '%'],
+    ['작전 시간', Math.floor(S.t / 60) + '분 ' + String(Math.floor(S.t % 60)).padStart(2, '0') + '초'],
+    ['기체 보존 보너스', '+' + bonus], ['작전 점수', S.score], ['총점', game.totalScore],
+  ];
+  $('rTitle').textContent = title;
+  $('oResult').classList.toggle('art', win);
+  if (win) $('rArt').src = CLEAR_ART[game.stageIdx % 2];
+  $('rTable').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+  if (win && !last) { $('bNext').textContent = '다음 작전'; setMode('result'); }
+  else { if (!win) SFX.over(); $('bNext').textContent = '다시 하기'; setMode(win ? 'win' : 'over'); }
+}
+
+// ---------------- 그리기 ----------------
+function spr(id, x, y, flip = false, alpha = 1, sc = D, rot = 0) {
+  const s = SPR[id], im = IMG[id]; if (!im.complete || !im.naturalWidth) return;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.translate(Math.round(x), Math.round(y)); if (flip) ctx.scale(-1, 1); if (rot) ctx.rotate(rot);
+  ctx.drawImage(im, -s.ax * sc, -s.ay * sc, s.w * sc, s.h * sc); ctx.restore();
+}
+function shadow(x, y, w, a = 0.35) { ctx.fillStyle = `rgba(0,0,0,${a})`; ctx.beginPath(); ctx.ellipse(x, y + 1, w, w * 0.22, 0, 0, 7); ctx.fill(); }
+
+function drawBG() {
+  const cx = S.camX, night = S.st.night;
+  const sky = ctx.createLinearGradient(0, 0, 0, GROUND);
+  if (night) { sky.addColorStop(0, '#05070f'); sky.addColorStop(0.6, '#141a30'); sky.addColorStop(1, '#2a2840'); }
+  else { sky.addColorStop(0, '#141a2e'); sky.addColorStop(0.45, '#40344f'); sky.addColorStop(0.8, '#a4585a'); sky.addColorStop(1, '#e88a55'); }
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, GROUND);
+  if (night) {
+    for (let i = 0; i < 60; i++) { const x = (hash(i) * 2400 - cx * 0.02) % W, y = hash(i + 50) * 260; ctx.fillStyle = `rgba(255,255,240,${0.3 + 0.5 * hash(i + 9) * (0.6 + 0.4 * Math.sin(S.t * 2 + i))})`; ctx.fillRect((x + W) % W, y, 2, 2); }
+    ctx.fillStyle = '#e8e4d0'; ctx.beginPath(); ctx.arc(W * 0.78 - cx * 0.02, 90, 26, 0, 7); ctx.fill();
+    ctx.fillStyle = '#05070f'; ctx.beginPath(); ctx.arc(W * 0.78 - cx * 0.02 + 10, 84, 24, 0, 7); ctx.fill();
+  } else {
+    const sunX = W * 0.75 - cx * 0.03;
+    ctx.fillStyle = '#ffcf8a55'; ctx.beginPath(); ctx.arc(sunX, GROUND - 170, 60, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ffd9a0'; ctx.beginPath(); ctx.arc(sunX, GROUND - 170, 34, 0, 7); ctx.fill();
+  }
+  const ridge = (par, base, amp, col, seed) => {
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, GROUND);
+    for (let sx = 0; sx <= W + 8; sx += 8) { const wx = sx + cx * par; ctx.lineTo(sx, base - amp * (0.5 + 0.3 * Math.sin(wx * 0.004 + seed) + 0.2 * Math.sin(wx * 0.011 + seed * 2) + 0.1 * Math.sin(wx * 0.031))); }
+    ctx.lineTo(W, GROUND); ctx.fill();
+  };
+  ridge(0.08, GROUND - 120, night ? 220 : 140, night ? '#1a1b2c' : '#3b3550', 1);
+  ridge(0.2, GROUND - 70, night ? 150 : 100, night ? '#121320' : '#2c2a3e', 4);
+  // 중경 소나무 숲
+  { const par = 0.5, tile = 46, off = cx * par, i0 = Math.floor(off / tile) - 1;
+    ctx.fillStyle = night ? '#0d0e18' : '#211f2c';
+    for (let i = i0; i < i0 + W / tile + 3; i++) {
+      const r = hash(i * 2.3); if (r < 0.25) continue;
+      const sx = i * tile - off + r * 20, base = GROUND - 26, th = 40 + r * 70;
+      ctx.beginPath(); ctx.moveTo(sx, base - th); ctx.lineTo(sx - 16 - r * 8, base); ctx.lineTo(sx + 16 + r * 8, base); ctx.fill();
+      ctx.fillStyle = night ? '#c9cde033' : '#e9e4ef44'; ctx.beginPath(); ctx.moveTo(sx, base - th); ctx.lineTo(sx - 5, base - th + 12); ctx.lineTo(sx + 5, base - th + 12); ctx.fill();
+      ctx.fillStyle = night ? '#0d0e18' : '#211f2c';
+    } }
+  // 땅
+  const gg = ctx.createLinearGradient(0, GROUND - 30, 0, H);
+  gg.addColorStop(0, night ? '#3a3a4a' : '#5a524d'); gg.addColorStop(0.25, night ? '#2c2c38' : '#4a4442'); gg.addColorStop(1, night ? '#1a1a22' : '#2e2a2c');
+  ctx.fillStyle = gg; ctx.fillRect(0, GROUND - 30, W, H - GROUND + 30);
+  ctx.fillStyle = night ? '#d4d8e855' : '#e9e4ef66'; ctx.fillRect(0, GROUND - 30, W, 3);
+  for (let i = Math.floor(cx / 70) - 2; i < cx / 70 + W / 70 + 2; i++) {
+    const r = hash(i * 7.3), r2 = hash(i * 3.9), sx = i * 70 - cx, sy = GROUND - 20 + r2 * (H - GROUND + 10);
+    if (r > 0.55) { ctx.fillStyle = night ? 'rgba(200,205,230,.25)' : 'rgba(233,228,239,.4)'; ctx.beginPath(); ctx.ellipse(sx, sy, 26 + r * 30, 5 + r * 3, 0, 0, 7); ctx.fill(); }
+    else if (r < 0.1) { ctx.fillStyle = '#1e1b1e'; ctx.beginPath(); ctx.ellipse(sx, sy, 24, 6, 0, 0, 7); ctx.fill(); }
+  }
+  drawBase();
+}
+function drawBase() {
+  const x = BASE_X - S.camX; if (x < -400 || x > W + 300) return;
+  // 헬기장
+  ctx.fillStyle = '#3a3c40'; ctx.beginPath(); ctx.ellipse(x, GROUND + 8, 130, 22, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#f3e6c8aa'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, GROUND + 8, 110, 17, 0, 0, 7); ctx.stroke();
+  ctx.fillStyle = '#f3e6c8cc'; ctx.font = `bold 22px ${FONT}`; ctx.textAlign = 'center'; ctx.save(); ctx.translate(x, GROUND + 9); ctx.scale(1.6, 0.5); ctx.fillText('H', 0, 8); ctx.restore(); ctx.textAlign = 'left';
+  // 막사와 깃발
+  const tx = x - 120; ctx.fillStyle = '#4b5a3a'; ctx.beginPath(); ctx.moveTo(tx - 70, GROUND - 22); ctx.lineTo(tx - 50, GROUND - 80); ctx.lineTo(tx + 40, GROUND - 80); ctx.lineTo(tx + 60, GROUND - 22); ctx.fill();
+  ctx.fillStyle = '#2c3424'; ctx.fillRect(tx - 12, GROUND - 60, 22, 38);
+  ctx.fillStyle = '#1a1820'; ctx.fillRect(x + 160, GROUND - 150, 4, 130);
+  const wave = Math.sin(S.t * 4) * 4; ctx.fillStyle = '#e8453c'; ctx.beginPath(); ctx.moveTo(x + 164, GROUND - 150); ctx.lineTo(x + 210, GROUND - 142 + wave); ctx.lineTo(x + 164, GROUND - 132); ctx.fill();
+  ctx.fillStyle = '#6e6450'; for (let k = 0; k < 6; k++) { ctx.beginPath(); ctx.roundRect(x + 140 + k * 15, GROUND - 14, 16, 10, 4); ctx.fill(); }
+  for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.roundRect(x + 147 + k * 15, GROUND - 23, 16, 10, 4); ctx.fill(); }
+  ctx.fillStyle = '#ffd166'; ctx.font = `13px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('기지', x, GROUND + 50); ctx.textAlign = 'left';
+}
+function drawFlare(g) {
+  if (!g.members.some(a => a.state === 'wait' || a.state === 'run')) return;
+  const x = g.x - S.camX - 60; if (x < -200 || x > W + 200) return;
+  ctx.fillStyle = '#ff5a3c'; ctx.fillRect(x - 3, GROUND - 6, 6, 8);
+  for (let k = 0; k < 9; k++) { const p = (S.t * 0.6 + k / 9) % 1; ctx.fillStyle = `rgba(255,${120 + k * 8},80,${0.45 * (1 - p)})`; ctx.beginPath(); ctx.arc(x + Math.sin(p * 6 + k) * 10 + p * 30, GROUND - 10 - p * 190, 8 + p * 26, 0, 7); ctx.fill(); }
+}
+function drawAlly(a) {
+  const x = a.x - S.camX; if (x < -120 || x > W + 120) return;
+  if (a.state === 'onboard') return;
+  if (a.state === 'dead') { spr(4, x, a.y, a.face < 0, Math.max(0.35, 1 - a.deadT * 0.2)); return; }
+  shadow(x + 4, a.y, 26);
+  let id;
+  if (a.leader) id = a.state === 'run' ? (Math.floor(a.anim * 6) % 2 ? 6 : 5) : (a.shotT > 0 ? 9 : 8);
+  else id = a.hurtT > 0 ? 3 : a.state === 'run' ? (Math.floor(a.anim * 6) % 2 ? 2 : 1) : 1;
+  spr(id, x, a.y, a.face < 0);
+  if (a.leader && a.state !== 'dead') { ctx.fillStyle = '#ffd166'; ctx.font = `12px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('소대장', x + 8, a.y - 122); ctx.textAlign = 'left'; }
+}
+function drawEnemy(e) {
+  const x = e.x - S.camX; if (x < -160 || x > W + 160) return;
+  if (e.dead) { spr(12, x, e.y, e.face > 0, Math.max(0, 1 - e.deadT / 1.4)); return; }
+  shadow(x - 10, e.y, 30);
+  const id = e.shotT > 0 ? 11 : Math.floor(e.anim * 3) % 2 ? 11 : 10;
+  if (e.hurtT > 0) { ctx.save(); ctx.filter = 'brightness(2)'; spr(id, x, e.y, e.face > 0); ctx.restore(); }
+  else spr(id, x, e.y, e.face > 0);
+}
+function drawBoss(b) {
+  const x = b.x - S.camX; if (x < -260 || x > W + 260) return;
+  shadow(x, b.y, 150, 0.4);
+  const id = Math.floor(b.anim * 5) % 2 ? 16 : 15;
+  ctx.save();
+  if (b.dead) ctx.filter = 'brightness(0.35) sepia(0.6)'; else if (b.hurtT > 0) ctx.filter = 'brightness(1.6)';
+  spr(id, x, b.y + Math.sin(b.anim * 18) * 1.2, false, 1, D);
+  ctx.restore();
+  if (!b.dead) {
+    const bw = 200; ctx.fillStyle = '#000a'; ctx.fillRect(x - bw / 2 - 2, b.y - 290 * D, bw + 4, 10);
+    ctx.fillStyle = '#e8453c'; ctx.fillRect(x - bw / 2, b.y - 290 * D + 2, bw * b.hp / b.maxHp, 6);
+  }
+}
+function drawHeli() {
+  const h = S.heli, x = h.x - S.camX;
+  if (h.dead && h.crashed) {
+    ctx.save(); ctx.filter = 'brightness(0.25)'; spr(17, x, LANDY + 22, h.face < 0, 1, HS, HELI_LEVEL + 0.25); ctx.restore(); return;
+  }
+  const alt = (LANDY - h.y) / (LANDY - HC.ceiling);
+  shadow(x, GROUND + 6, 90 * (1 - alt * 0.5), 0.35 * (1 - alt * 0.6));
+  if (h.landed && Math.random() < 0.3) addFx('dust', h.x + rnd(-120, 120), GROUND + 4, { r: 18, life: 0.4 });
+  const id = Math.floor(S.t / 0.045) % 2 ? 18 : 17;
+  const fwd = Math.sign(h.vx) === h.face ? 1 : -1, tilt = h.dead ? h.spin : HELI_LEVEL + fwd * Math.min(1, Math.abs(h.vx) / HC.speed) * 0.14;
+  ctx.save();
+  if (h.hurtT > 0) ctx.filter = 'brightness(1.8)';
+  spr(id, x, h.y + (h.landed ? 0 : Math.sin(S.t * 3) * 2), h.face < 0, 1, HS, tilt);
+  ctx.restore();
+}
+function drawFx(f) {
+  const x = f.x - S.camX, p = f.t / (f.life || (f.kind === 'boom' ? 0.7 : 0.4));
+  if (f.kind === 'boom') {
+    const r = f.r * (0.4 + p * 0.8);
+    ctx.fillStyle = `rgba(60,55,60,${0.6 * (1 - p)})`; ctx.beginPath(); ctx.arc(x, f.y - p * 30, r * 1.1, 0, 7); ctx.fill();
+    ctx.fillStyle = `rgba(255,${140 + 80 * (1 - p)},60,${1 - p})`; ctx.beginPath(); ctx.arc(x, f.y, r * (1 - p * 0.5), 0, 7); ctx.fill();
+    ctx.fillStyle = `rgba(255,240,180,${1 - p * 1.6})`; ctx.beginPath(); ctx.arc(x, f.y, r * 0.45 * (1 - p), 0, 7); ctx.fill();
+  } else if (f.kind === 'smoke') {
+    const r = (f.small ? 5 : 14) + p * (f.small ? 10 : 30); ctx.fillStyle = `rgba(70,66,74,${0.55 * (1 - p)})`; ctx.beginPath(); ctx.arc(x, f.y - p * 20, r, 0, 7); ctx.fill();
+  } else if (f.kind === 'dust') {
+    ctx.fillStyle = `rgba(200,190,180,${0.35 * (1 - p)})`; ctx.beginPath(); ctx.ellipse(x, f.y, f.r * (0.5 + p), f.r * 0.25 * (0.5 + p), 0, 0, 7); ctx.fill();
+  } else if (f.kind === 'spark') spr(13, x, f.y, false, 1 - p, 0.6);
+  else if (f.kind === 'flash') spr(14, x, f.y, false, 1 - p, 0.9, f.a + Math.PI / 2);
+}
+function drawHUD() {
+  const h = S.heli;
+  ctx.font = `14px ${FONT}`; ctx.textBaseline = 'top';
+  ctx.fillStyle = '#000a'; ctx.fillRect(10, 10, 262, 72);
+  ctx.fillStyle = '#f3e6c8'; ctx.fillText('기체', 18, 16);
+  ctx.fillStyle = '#331'; ctx.fillRect(70, 18, 190, 12);
+  ctx.fillStyle = h.hp > 35 ? '#7ee081' : '#ff6b5b'; ctx.fillRect(70, 18, 190 * Math.max(0, h.hp / HC.hp), 12);
+  ctx.fillStyle = '#f3e6c8'; ctx.fillText('로켓', 18, 37);
+  for (let i = 0; i < HC.rocketMax; i++) { ctx.fillStyle = i < h.rockets ? '#ff8a4a' : '#3a3528'; ctx.beginPath(); ctx.moveTo(70 + i * 20, 39); ctx.lineTo(84 + i * 20, 44); ctx.lineTo(70 + i * 20, 49); ctx.fill(); }
+  ctx.fillStyle = '#f3e6c8'; ctx.fillText('탑승', 18, 58);
+  for (let i = 0; i < HC.seats; i++) { const p = h.pax[i]; ctx.fillStyle = p ? (p.leader ? '#ffd166' : '#9fb87a') : '#2c3028'; ctx.fillRect(70 + i * 23, 59, 17, 15); }
+  // 점수
+  const narrow = W < 900, sx = narrow ? W - 150 : W / 2;
+  ctx.textAlign = 'center'; ctx.fillStyle = '#000a'; ctx.fillRect(sx - 90, 40, 180, 26);
+  ctx.fillStyle = '#ffd166'; ctx.font = `18px ${FONT}`; ctx.fillText(String(game.totalScore + (S.ended ? 0 : S.score)).padStart(7, '0'), sx, 43);
+  ctx.textAlign = 'left';
+  // 작전 지도
+  const pw = 260, px = narrow ? W - pw - 20 : W / 2 - pw / 2, L = S.st.length + 250;
+  ctx.fillStyle = '#000a'; ctx.fillRect(px - 6, 12, pw + 12, 22);
+  ctx.fillStyle = '#3a3a48'; ctx.fillRect(px, 24, pw, 3);
+  ctx.fillStyle = '#f3e6c8'; ctx.fillRect(px + pw * BASE_X / L - 4, 18, 8, 12);
+  for (const g of S.groups) { const n = g.members.filter(a => a.state === 'wait' || a.state === 'run').length; ctx.fillStyle = n ? '#7ee081' : '#555'; ctx.fillRect(px + pw * g.x / L - 3, 17, 6, 14); }
+  const bx = S.boss ? S.boss.x : S.st.boss.at; if (!S.boss || !S.boss.dead) { ctx.fillStyle = '#e8453c'; ctx.fillRect(px + pw * clamp(bx, 0, L) / L - 4, 18, 8, 12); }
+  ctx.fillStyle = '#ffd166'; ctx.beginPath(); const hx = px + pw * clamp(h.x, 0, L) / L; ctx.moveTo(hx - 6, 15); ctx.lineTo(hx + 6, 15); ctx.lineTo(hx, 23); ctx.fill();
+  ctx.textBaseline = 'alphabetic';
+  // 안내 문구 + 기지 방향 화살표
+  if (S.hint && !S.banner) {
+    ctx.textAlign = 'center'; ctx.font = `18px ${FONT}`;
+    const blink = Math.floor(S.t * 2) % 2 === 0;
+    ctx.fillStyle = '#000a'; ctx.fillRect(W / 2 - 130, 92, 260, 30);
+    ctx.fillStyle = blink ? '#ffd166' : '#ff9f43'; ctx.fillText((S.hint.includes('기지') ? '◀ ' : '') + S.hint, W / 2, 114);
+    ctx.textAlign = 'left';
+  }
+  // 착륙 안내: 구출 지점 근처에서 아직 떠 있을 때
+  const g = S.groups.find(g => g.members.some(a => a.state === 'wait') && Math.abs(g.x - h.x) < 380);
+  if (g && !h.landed && !h.dead && h.pax.length < HC.seats) {
+    const x = h.x - S.camX; ctx.fillStyle = '#7ee081'; ctx.font = `14px ${FONT}`; ctx.textAlign = 'center';
+    ctx.fillText('▼ 착륙', x, Math.min(LANDY + 60, h.y + 100)); ctx.textAlign = 'left';
+  }
+}
+function drawBanner() {
+  const b = S.banner; if (!b) return;
+  const a = Math.min(1, b.t * 4, (b.dur - b.t) * 3);
+  ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center';
+  ctx.fillStyle = '#0009'; ctx.fillRect(0, 96, W, b.sub ? 70 : 46);
+  ctx.fillStyle = '#ffb347'; ctx.font = `26px ${FONT}`; ctx.fillText(b.text, W / 2, 129);
+  if (b.sub) { ctx.fillStyle = '#d9cfb8'; ctx.font = `15px ${FONT}`; ctx.fillText(b.sub, W / 2, 155); }
+  ctx.restore();
+}
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  drawBG();
+  for (const g of S.groups) drawFlare(g);
+  if (S.boss) drawBoss(S.boss);
+  const people = [...S.allies.map(a => ({ y: a.y, d: () => drawAlly(a) })), ...S.enemies.map(e => ({ y: e.y, d: () => drawEnemy(e) })),
+    ...S.walkers.map(w => ({ y: w.y, d: () => { const x = w.x - S.camX; spr(w.leader ? (Math.floor(w.anim * 6) % 2 ? 6 : 5) : (Math.floor(w.anim * 6) % 2 ? 2 : 1), x, w.y, true); } }))];
+  people.sort((a, b) => a.y - b.y).forEach(p => p.d());
+  drawHeli();
+  for (const b of S.bullets) {
+    const x = b.x - S.camX; ctx.strokeStyle = b.team === 'enemy' ? '#ff6b5b' : '#ffe08a'; ctx.lineWidth = b.team === 'heli' ? 3 : 2;
+    ctx.beginPath(); ctx.moveTo(x, b.y); ctx.lineTo(x - b.vx * 0.018, b.y - b.vy * 0.018); ctx.stroke();
+  }
+  for (const r of [...S.rockets, ...S.eRockets]) {
+    const x = r.x - S.camX, a = Math.atan2(r.vy, r.vx);
+    ctx.save(); ctx.translate(x, r.y); ctx.rotate(a);
+    ctx.fillStyle = S.rockets.includes(r) ? '#d8d2c0' : '#7ee081'; ctx.fillRect(-12, -3, 22, 6);
+    ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.moveTo(-12, -3); ctx.lineTo(-22 - Math.random() * 8, 0); ctx.lineTo(-12, 3); ctx.fill();
+    ctx.restore();
+  }
+  for (const f of S.fx) drawFx(f);
+  ctx.fillStyle = S.st.night ? '#dfe4f5aa' : '#f3eef8cc';
+  for (const s of S.snow) ctx.fillRect(s.x, s.y, s.s * 2, s.s * 2);
+  if (S.heli.hp < 30 && !S.heli.dead) { ctx.fillStyle = `rgba(232,69,60,${0.12 + 0.1 * Math.sin(S.t * 8)})`; ctx.fillRect(0, 0, W, H); }
+  if (game.mode !== 'title') { drawHUD(); drawBanner(); }
+}
+let titleS = null;
+function drawTitleBG(t) {
+  if (!titleS) { game.stageIdx = 0; newStage(); titleS = S; }
+  S = titleS; S.t = t; S.banner = null;
+  const h = S.heli; h.landed = false; h.face = 1; h.vx = 200;
+  h.x = 600 + (t * 120) % 3800; h.y = 180 + Math.sin(t) * 30; S.camX = h.x - W * 0.45;
+  draw();
+}
+function fit() {
+  const vv = window.visualViewport, vw = vv ? vv.width : innerWidth, vh = vv ? vv.height : innerHeight;
+  portrait = vh > vw * 1.15 && isTouch;
+  document.body.classList.toggle('portrait', portrait);
+  const nw = Math.round(H * clamp(vw / vh, 16 / 9, 2.4));
+  if (nw !== W) { W = nw; cv.width = W; }
+  const sc = Math.min(vw / W, vh / H), st = $('stage');
+  st.style.width = Math.floor(W * sc) + 'px'; st.style.height = Math.floor(H * sc) + 'px';
+}
+addEventListener('resize', fit); if (window.visualViewport) visualViewport.addEventListener('resize', fit);
+addEventListener('orientationchange', () => setTimeout(fit, 300));
+fit();
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+const fsEl = document.documentElement;
+const fsReq = fsEl.requestFullscreen || fsEl.webkitRequestFullscreen, fsOn = () => document.fullscreenElement || document.webkitFullscreenElement;
+if (fsReq && (document.fullscreenEnabled || document.webkitFullscreenEnabled)) $('bFull').style.display = '';
+$('bFull').onclick = () => {
+  if (fsOn()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+  try { const r = fsReq.call(fsEl, { navigationUI: 'hide' }); if (r && r.then) r.then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }).catch(() => { $('bFull').style.display = 'none'; }); } catch (e) { $('bFull').style.display = 'none'; }
+};
+for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { $('bFull').textContent = fsOn() ? '창 모드' : '전체화면'; setTimeout(fit, 100); });
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.033, (now - last) / 1000); last = now;
+  if (game.mode === 'play') { update(dt); draw(); const b = $('rkBtn'); b.classList.toggle('ready', S.heli.rockets > 0); $('rkN').textContent = S.heli.rockets; }
+  else if (game.mode === 'title') drawTitleBG(now / 1000);
+  else if (S) draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+if (location.hash === '#dbg') window.DBG = { get S() { return S; }, game, update, setMode, startGame, CONFIG };
+if (document.fonts) document.fonts.load(`14px Galmuri11`).catch(() => {});
+</script>
+</body>
+</html>

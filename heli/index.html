@@ -55,27 +55,47 @@ canvas{position:absolute;inset:0;width:100%;height:100%;background:#111}
 #rk #amBtn,#rk #smBtn{width:clamp(48px,13cqh,74px)}
 #rk #amBtn.ready{background:#8a6a2a;border-color:#ffe4a8}
 #rk #smBtn.ready{background:#5a6270;border-color:#dfe4f5}
-#rot{position:fixed;inset:0;background:#0c0f16;display:none;place-items:center;text-align:center;z-index:20;padding:20px}
-body.portrait #rot{display:grid}
+/* 세로 화면: 위는 전장, 아래는 조작 패드 */
+body.portrait #wrap{place-items:start center;background:linear-gradient(#0c0f16,#151a24 60%,#0c0f16)}
+body.portrait #touch{position:fixed;inset:0}
+body.portrait .ov{position:fixed;padding:calc(env(safe-area-inset-top) + 4%) 5% 5%}
+body.portrait #oResult.art{padding-top:env(safe-area-inset-top)}
+body.portrait .ov p{font-size:14px}
+body.portrait .ov h1{font-size:clamp(40px,14vw,72px)}
+body.portrait .ov h2{font-size:clamp(20px,6.5vw,32px)}
+body.portrait .ov table{font-size:15px}
+body.portrait .ov .big{font-size:18px}
+body.portrait .keys{font-size:12px!important}
+body.portrait #stickHint{position:fixed;left:8vw;bottom:auto;width:40vw;font-size:15px;border-width:3px;transform:translateY(-50%)}
+body.portrait #stickBase{width:34vw}
+body.portrait .top{position:fixed;top:calc(var(--padTop,60vh) + 10px);right:auto;left:50%;transform:translateX(-50%);gap:8px}
+body.portrait .top .btn{font-size:13px;padding:8px 10px;min-height:40px;border-width:2px}
+body.portrait #rk{position:fixed;right:5vw;bottom:calc(env(safe-area-inset-bottom) + 28px);display:none;flex-direction:column;align-items:center;gap:12px}
+body.portrait #rk #rkBtn{width:clamp(80px,24vw,112px);font-size:16px;order:3}
+body.portrait #rk #amBtn,body.portrait #rk #smBtn{width:clamp(60px,17vw,80px);font-size:13px}
+#rkRow{display:contents}
+body.portrait:not(.ingame) .top,body.portrait:not(.ingame) #stickHint{display:none}
+body.portrait .ov:not(#oTitle){background:#07090ff0}
+body.touch .pc{display:none}
+body.portrait #rkRow{display:flex;gap:12px}
 </style>
 </head>
 <body>
 <div id="wrap"><div id="stage">
 <canvas id="cv" width="960" height="540"></canvas>
 <div id="touch"><div id="stickHint">비행</div><div id="stickBase"><div id="stickKnob"></div></div></div>
-<div id="rk"><button id="amBtn" aria-label="탄약 투하">탄약<br><span id="amN">2</span></button><button id="smBtn" aria-label="연막 투하">연막<br><span id="smN">2</span></button><button id="rkBtn" aria-label="로켓 발사">로켓<br><span id="rkN">6</span></button></div>
+<div id="rk"><div id="rkRow"><button id="amBtn" aria-label="탄약 투하">탄약<br><span id="amN">2</span></button><button id="smBtn" aria-label="연막 투하">연막<br><span id="smN">2</span></button></div><button id="rkBtn" aria-label="로켓 발사">로켓<br><span id="rkN">6</span></button></div>
 <div class="top"><button class="btn" id="bFull" style="display:none">전체화면</button><button class="btn" id="bQuit" style="display:none">타이틀</button><button class="btn" id="bPause" style="display:none">일시정지</button><button class="btn" id="bSound">소리 켬</button></div>
 <div class="ov on" id="oTitle">
   <h1>헬기작전</h1>
   <p>적진에 고립된 아군 분대를 구출하라. 착륙하면 아군이 달려와 탑승하고, 기지 헬기장에 내려 주면 구출 완료.</p>
   <button class="btn big" id="bStart" aria-label="시작"><span class="tri"></span></button>
-  <p class="keys">PC: WASD 또는 방향키로 비행 · 기관총은 앞쪽 적을 자동 조준 · 끝까지 내려가면 착륙 · 스페이스/E 로켓 · Q 탄약 투하 · R 연막 투하 · P 일시정지 · M 소리<br>모바일: 왼쪽 가상 스틱으로 비행 · 오른쪽 버튼으로 로켓·탄약·연막<br>앞으로 기울면 빨라지지만 고도가 조금씩 내려가요 · 보급품은 기지에 착륙해 있는 동안 하나씩 채워져요</p>
+  <p class="keys"><span class="pc">PC: WASD 또는 방향키로 비행 · 기관총은 앞쪽 적을 자동 조준 · 끝까지 내려가면 착륙 · 스페이스/E 로켓 · Q 탄약 투하 · R 연막 투하 · P 일시정지 · M 소리<br></span>모바일: 왼쪽 가상 스틱으로 비행 · 오른쪽 버튼으로 로켓·탄약·연막<br>앞으로 기울면 빨라지지만 고도가 조금씩 내려가요 · 보급품은 기지에 착륙해 있는 동안 하나씩 채워져요</p>
 </div>
 <div class="ov" id="oPause"><h2>일시정지</h2><div class="row"><button class="btn big" id="bResume">계속</button><button class="btn big" id="bTitle1">타이틀로</button></div></div>
 <div class="ov" id="oQuit"><h2>타이틀로 나갈까요?</h2><p>진행 중인 작전은 저장되지 않아요.</p><div class="row"><button class="btn big" id="bQuitYes">타이틀로</button><button class="btn big" id="bQuitNo">계속 비행</button></div></div>
 <div class="ov" id="oResult"><div class="rpanel"><h2 id="rTitle">작전 완료</h2><table id="rTable"></table><div class="row"><button class="btn big" id="bNext">다음 작전</button><button class="btn big" id="bTitle2">타이틀로</button></div></div><img id="rArt" alt=""></div>
 </div></div>
-<div id="rot"><p>가로 화면으로 돌려 주세요<br><small>헬기작전은 가로 모드에서 플레이합니다</small></p></div>
 <script type="module">
 // =====================================================================
 //  밸런스 설정 — 여기 값만 고치면 게임 전체가 바뀝니다
@@ -181,7 +201,7 @@ addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (game.mode === 'play') togglePause(); });
 const touch = { id: null, ox: 0, oy: 0, h: 0, v: 0 };
 const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-if (isTouch) $('touch').style.display = 'block';
+if (isTouch) { $('touch').style.display = 'block'; document.body.classList.add('touch'); }
 const tEl = $('touch'), sb = $('stickBase'), sk = $('stickKnob');
 tEl.addEventListener('pointerdown', e => {
   const r = tEl.getBoundingClientRect();
@@ -252,7 +272,7 @@ function startGame() {
   newStage(); setMode('play'); SFX.heliIn();
 }
 function setMode(m) {
-  game.mode = m;
+  game.mode = m; document.body.classList.toggle('ingame', m === 'play' || m === 'pause' || m === 'quit');
   $('oTitle').classList.toggle('on', m === 'title');
   $('oPause').classList.toggle('on', m === 'pause');
   $('oResult').classList.toggle('on', m === 'result' || m === 'over' || m === 'win');
@@ -912,7 +932,7 @@ function drawHUD() {
   for (let i = 0; i < HC.ammoCrates; i++) { ctx.fillStyle = i < h.ammo ? '#c9a45a' : '#3a3528'; ctx.fillRect(70 + i * 22, 60, 17, 13); }
   const sx0 = 70 + HC.ammoCrates * 22 + 14;
   for (let i = 0; i < HC.smokes; i++) { ctx.fillStyle = i < h.smoke ? '#b8bfcc' : '#3a3528'; ctx.fillRect(sx0 + i * 16, 59, 9, 15); }
-  ctx.fillStyle = '#9fa7b8'; ctx.font = `11px ${FONT}`; ctx.fillText('탄약 Q · 연막 R', sx0 + HC.smokes * 16 + 6, 61); ctx.font = `14px ${FONT}`;
+  if (!isTouch) { ctx.fillStyle = '#9fa7b8'; ctx.font = `11px ${FONT}`; ctx.fillText('탄약 Q · 연막 R', sx0 + HC.smokes * 16 + 6, 61); ctx.font = `14px ${FONT}`; }
   ctx.fillStyle = '#f3e6c8'; ctx.fillText('탑승', 18, 80);
   for (let i = 0; i < HC.seats; i++) { const p = h.pax[i]; ctx.fillStyle = p ? (p.leader ? '#ffd166' : p.wounded ? '#e8453c' : '#9fb87a') : '#2c3028'; ctx.fillRect(70 + i * 23, 81, 17, 15); }
   if (h.job) {
@@ -927,7 +947,7 @@ function drawHUD() {
   ctx.fillStyle = '#ffd166'; ctx.font = `18px ${FONT}`; ctx.fillText(String(game.totalScore + (S.ended ? 0 : S.score)).padStart(7, '0'), sx, 43);
   ctx.textAlign = 'left';
   // 작전 지도
-  const pw = 260, px = narrow ? W - pw - 20 : W / 2 - pw / 2, L = S.st.length + 250;
+  const pw = narrow ? Math.min(260, W - 300) : 260, px = narrow ? W - pw - 20 : W / 2 - pw / 2, L = S.st.length + 250;
   ctx.fillStyle = '#000a'; ctx.fillRect(px - 6, 12, pw + 12, 22);
   ctx.fillStyle = '#3a3a48'; ctx.fillRect(px, 24, pw, 3);
   ctx.fillStyle = '#f3e6c8'; ctx.fillRect(px + pw * BASE_X / L - 4, 18, 8, 12);
@@ -1000,12 +1020,18 @@ function drawTitleBG(t) {
 }
 function fit() {
   const vv = window.visualViewport, vw = vv ? vv.width : innerWidth, vh = vv ? vv.height : innerHeight;
-  portrait = vh > vw * 1.15 && isTouch;
+  portrait = vh > vw * 1.15;
   document.body.classList.toggle('portrait', portrait);
-  const nw = Math.round(H * clamp(vw / vh, 16 / 9, 2.4));
+  // 세로: 화면 폭을 꽉 채우고 높이의 절반 남짓을 전장으로. 가로: 화면 비율에 맞춰 넓힌다
+  const nw = portrait ? Math.round(clamp(H * vw / (vh * 0.56), 540, 760)) : Math.round(H * clamp(vw / vh, 16 / 9, 2.4));
   if (nw !== W) { W = nw; cv.width = W; }
-  const sc = Math.min(vw / W, vh / H), st = $('stage');
+  const sc = portrait ? vw / W : Math.min(vw / W, vh / H), st = $('stage');
   st.style.width = Math.floor(W * sc) + 'px'; st.style.height = Math.floor(H * sc) + 'px';
+  if (portrait) {
+    const top = st.getBoundingClientRect().bottom, padH = vh - top;
+    document.documentElement.style.setProperty('--padTop', top + 'px');
+    $('stickHint').style.top = (top + 60 + (padH - 60) / 2) + 'px';
+  } else $('stickHint').style.top = '';
 }
 addEventListener('resize', fit); if (window.visualViewport) visualViewport.addEventListener('resize', fit);
 addEventListener('orientationchange', () => setTimeout(fit, 300));

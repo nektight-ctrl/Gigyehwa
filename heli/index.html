@@ -111,7 +111,9 @@ const CONFIG = {
     leanAngle: 0.34,                  // 최대로 기울였을 때 각도(라디안)
     sink: 55,                         // 기울여 전진하면 고도가 내려가는 속도(px/초, 최대 기울기 기준)
     seats: 8,                         // 한 번에 태울 수 있는 인원
-    mgInterval: 0.085, mgDmg: 14, mgRange: 560, mgSpeed: 1300,
+    mgInterval: 0.085, mgDmg: 14,
+    mgRange: 560, mgSpeed: 1300,
+    mgSpread: 0.03, mgSpreadHigh: 0.15, spreadAlt: 500, // 탄착군: 땅 위 spreadAlt 높이에서 최대로 퍼진다(라디안)
     rockets: 6, rocketDmg: 260, rocketRadius: 70, rocketCd: 0.45,
     ammoCrates: 2, smokes: 2,         // 실을 수 있는 탄약 상자·연막탄 수
     // 기지 보급: 한 개당 걸리는 시간(초). 보급 도중 이륙하면 진행 중이던 한 개는 취소
@@ -162,6 +164,22 @@ const noop = () => {};
 let SFX = new Proxy({}, { get: () => noop }), snd = { startMusic: noop, stopMusic: noop, setSoundOn: noop, unlockAudio: noop };
 import(ASSET + 'sfx.js').then(m => { snd = m; SFX = m.SFX; m.autoUnlock(); }).catch(e => console.warn('sfx.js', e));
 let soundOn = true;
+// 추가 효과음: sfx.js의 tone(주파수, 길이, 파형, 볼륨, 음높이변화, 지연) / noise(길이, 볼륨, 필터주파수, 필터종류, 지연)로 합성
+const T = (...a) => snd.tone && snd.tone(...a), N = (...a) => snd.noise && snd.noise(...a);
+const FX2 = {
+  whistle() { T(1500, 0.7, 'sine', 0.05, 0.3); },                                          // 포탄 낙하
+  radio() { N(0.14, 0.12, 1800, 'bandpass'); T(1000, 0.06, 'square', 0.05, 1, 0.14); T(1400, 0.07, 'square', 0.05, 1, 0.22); }, // 무전
+  radioNo() { N(0.12, 0.1, 1800, 'bandpass'); T(300, 0.18, 'square', 0.06, 1, 0.12); },     // 무전 거절
+  beep() { T(1250, 0.04, 'square', 0.04); },                                                // 관측 진행
+  chute() { N(0.2, 0.16, 500, 'lowpass'); T(220, 0.08, 'triangle', 0.05, 1.5); },            // 낙하산 펼침
+  thud() { T(90, 0.14, 'triangle', 0.22, 0.5); N(0.08, 0.12, 400); },                        // 상자 착지
+  hiss() { N(1.4, 0.07, 3200, 'highpass'); N(0.6, 0.05, 900, 'bandpass', 0.2); },           // 연막 분출
+  crunch() { N(0.28, 0.35, 900); T(70, 0.28, 'sawtooth', 0.16, 0.5); T(1600, 0.05, 'square', 0.05, 0.4, 0.03); }, // 충돌
+  lowHp() { T(660, 0.09, 'square', 0.05); T(660, 0.09, 'square', 0.05, 1, 0.16); },          // 기체 손상 경고
+  lock() { T(1900, 0.04, 'square', 0.045); },                                               // 미사일 접근 경고
+  zoomOut() { N(0.5, 0.05, 700, 'bandpass'); T(180, 0.4, 'triangle', 0.03, 0.7); },          // 고도 상승
+  zoomIn() { N(0.4, 0.05, 900, 'bandpass'); T(130, 0.35, 'triangle', 0.03, 1.4); },          // 저고도 진입
+};
 
 const H = CONFIG.view.h, GROUND = CONFIG.view.ground, D = CONFIG.spriteScale, HC = CONFIG.heli, HS = HC.scale;
 const LANDY = GROUND - (SPR[17].h - SPR[17].ay - 38) * HS; // 평지 착륙 시 헬기 기준점 높이
@@ -378,10 +396,13 @@ function fireRocket() {
   h.rockets--; h.rocketCd = HC.rocketCd;
   const tg = findTarget(900);
   const x = h.x + h.face * 30 * HS, y = h.y + 32 * HS;
-  let ang = tg ? Math.atan2(tg.y - y, tg.x - x) : Math.atan2(0.35, h.face);
-  S.rockets.push({ x, y, vx: Math.cos(ang) * 260 + h.vx * 0.5, vy: Math.sin(ang) * 260, tg, t: 0 });
+  let ang = (tg ? Math.atan2(tg.y - y, tg.x - x) : Math.atan2(0.35, h.face)) + rnd(-1, 1) * heliSpread() * 0.6;
+  S.rockets.push({ x, y, vx: Math.cos(ang) * 260 + h.vx * 0.5, vy: Math.sin(ang) * 260, tg, t: 0, turn: 4 * (1 - 0.75 * heliAltK()) });
   SFX.rocket();
 }
+// 고도가 높을수록 사격이 흩어진다 (0~1 높이 비율도 함께 쓴다)
+function heliAltK() { const h = S.heli; return clamp((gy(h.x) - LAND_OFF - h.y) / HC.spreadAlt, 0, 1); }
+function heliSpread() { return HC.mgSpread + heliAltK() * HC.mgSpreadHigh; }
 function findTarget(range) {
   const h = S.heli, g = heliGun(); let best = null, bd = 1e9;
   const consider = (x, y, ref) => {
@@ -424,7 +445,7 @@ function update(dt) {
     // 기관총 자동 사격
     const tg = findTarget(HC.mgRange);
     if (tg && h.fireT <= 0) {
-      h.fireT = HC.mgInterval; const g = heliGun(), a = Math.atan2(tg.y - g.y, tg.x - g.x) + rnd(-0.045, 0.045);
+      const sp = heliSpread(); h.fireT = HC.mgInterval; const g = heliGun(), a = Math.atan2(tg.y - g.y, tg.x - g.x) + rnd(-sp, sp);
       S.bullets.push({ team: 'heli', x: g.x, y: g.y, vx: Math.cos(a) * HC.mgSpeed, vy: Math.sin(a) * HC.mgSpeed, dmg: HC.mgDmg, t: 0 });
       addFx('flash', g.x, g.y, { a, life: 0.05 }); SFX.heliMg();
     }
@@ -453,7 +474,7 @@ function update(dt) {
           if (it === 'rocket') h.rockets++; else if (it === 'ammo') h.ammo++; else h.smoke++;
         }
       }
-    } else if (h.job) { h.job = null; banner('보급 중단', '진행 중이던 보급이 취소됐어요', 1.4); }
+    } else if (h.job) { h.job = null; banner('보급 중단', '진행 중이던 보급이 취소됐어요', 1.4); SFX.reloadOut(); }
   } else {
     h.deadT += dt; h.spin += dt * 5; h.vy += 500 * dt; h.vx *= 0.99; h.x += h.vx * dt; h.y = Math.min(gy(h.x) - LAND_OFF + 20, h.y + h.vy * dt);
     if (Math.random() < 0.4) addFx('smoke', h.x + rnd(-20, 20), h.y - 10, { life: 1.2 });
@@ -521,7 +542,7 @@ function update(dt) {
       const m = r.tg.ref.type === 'grunt' ? boxMid(enemyBox(r.tg.ref)) : boxMid(bossBox(r.tg.ref));
       const want = Math.atan2(m.y - r.y, m.x - r.x), cur = Math.atan2(r.vy, r.vx);
       let d = want - cur; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
-      const na = cur + clamp(d, -4 * dt, 4 * dt); r.vx = Math.cos(na) * sp; r.vy = Math.sin(na) * sp;
+      const na = cur + clamp(d, -r.turn * dt, r.turn * dt); r.vx = Math.cos(na) * sp; r.vy = Math.sin(na) * sp;
     } else { const L = Math.hypot(r.vx, r.vy) || 1; r.vx = r.vx / L * sp; r.vy = r.vy / L * sp + 120 * dt; }
     r.x += r.vx * dt; r.y += r.vy * dt;
     if (Math.random() < 0.7) addFx('smoke', r.x - r.vx * 0.02, r.y - r.vy * 0.02, { life: 0.5, small: true });
@@ -548,6 +569,15 @@ function update(dt) {
 
   for (const f of S.fx) f.t += dt;
   S.fx = S.fx.filter(f => f.t < (f.life || (f.kind === 'boom' ? 0.7 : 0.4)));
+  // 주기적 효과음: 기체 손상 경고, 미사일 접근, 아군 발소리, 고도(줌) 변화
+  S.sndT = S.sndT || { hp: 0, lock: 0, step: 0 };
+  if (!h.dead && h.hp < 30) { S.sndT.hp -= dt; if (S.sndT.hp <= 0) { S.sndT.hp = 1.3; FX2.lowHp(); } }
+  const nearR = S.eRockets.reduce((m, r) => Math.min(m, Math.hypot(r.x - h.x, r.y - h.y)), 1e9);
+  if (!h.dead && nearR < 420) { S.sndT.lock -= dt; if (S.sndT.lock <= 0) { S.sndT.lock = 0.08 + nearR / 1400; FX2.lock(); } }
+  if (S.allies.some(a => a.state === 'run') || S.walkers.length) { S.sndT.step -= dt; if (S.sndT.step <= 0) { S.sndT.step = 0.28; SFX.step(); } }
+  const zHigh = S.zoom < (1 + CONFIG.zoom.out) / 2;
+  if (S.wasHigh !== undefined && zHigh !== S.wasHigh) zHigh ? FX2.zoomOut() : FX2.zoomIn();
+  S.wasHigh = zHigh;
   for (const s of S.snow) { s.y += (30 + s.s * 30) * dt; s.x += Math.sin(S.t + s.s * 9) * 12 * dt - h.vx * 0.04 * dt; if (s.y > H) { s.y = -5; s.x = Math.random() * W; } if (s.x < 0) s.x += W; if (s.x > W) s.x -= W; }
 
   // 안내 문구
@@ -585,7 +615,7 @@ function treeAt(x, y) {
 }
 function bump(h, dir, dmg, msg) {
   if (h.bumpCd > 0) { h.vy = Math.min(h.vy, -60); return; }
-  h.bumpCd = 0.8; hurtHeli(dmg); SFX.boom(false);
+  h.bumpCd = 0.8; hurtHeli(dmg); FX2.crunch();
   h.vy = -190; if (dir) { h.vx = -dir * 160; h.pitch = -dir * 0.3; }
   addFx('spark', h.x + dir * 80 * HS, h.y + 30, { life: 0.2 });
   if (msg && !S.banner) banner('충돌!', msg, 1.2);
@@ -626,13 +656,13 @@ function updateRecon(dt) {
     const alt = gy(g.x) - (h.y + LAND_OFF);
     g.tooHigh = Math.abs(h.x - g.x) < C.range && alt >= CONFIG.zoom.alt;
     if (Math.abs(h.x - g.x) < C.range && alt > C.minAlt && alt < CONFIG.zoom.alt) {
-      g.obsOn = true; if (!g.firing) g.obs += dt;
+      g.obsOn = true; if (!g.firing) { g.obs += dt; g.beepT = (g.beepT || 0) - dt; if (g.beepT <= 0) { g.beepT = 0.8; FX2.beep(); } }
       if (g.obs >= obsNeed(g)) { g.obs = 0; g.barrages++; S.barrages++; g.reported = false; callBarrage(g); }
     }
   }
   for (const sh of S.shells) {
     sh.t += dt;
-    if (!sh.whistled && sh.t > -0.7) { sh.whistled = true; SFX.throw(); }
+    if (!sh.whistled && sh.t > -0.7) { sh.whistled = true; FX2.whistle(); }
     if (sh.t >= 0) {
       sh.dead = true;
       let x = sh.x; // 떨어질 때 근처 적을 다시 노린다
@@ -649,17 +679,17 @@ function report() {
   if (game.mode !== 'play' || !S || S.heli.dead) return;
   const C = CONFIG.recon, h = S.heli, x0 = S.camX, x1 = S.camX + VW();
   const gs = S.groups.filter(g => groupLeft(g).length && g.x > x0 && g.x < x1).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x));
-  if (!gs.length) { banner('보고 불가', '화면 안에 고립된 아군 진지가 없어요', 1.6); SFX.tink(); return; }
+  if (!gs.length) { banner('보고 불가', '화면 안에 고립된 아군 진지가 없어요', 1.6); FX2.radioNo(); return; }
   const g = gs[0];
   if (g.reported) { banner('이미 보고했어요', '진지 상공 저고도에서 관측하세요', 1.4); return; }
   const targets = aliveEnemies().filter(e => e.x > x0 && e.x < x1 && Math.abs(e.x - g.x) < C.search).length + (S.boss && !S.boss.dead && S.boss.x > x0 && S.boss.x < x1 ? 1 : 0);
-  if (!targets) { banner('보고 불가', '화면 안에 포격할 목표가 없어요', 1.6); SFX.tink(); return; }
-  g.reported = true; SFX.reloadIn();
+  if (!targets) { banner('보고 불가', '화면 안에 포격할 목표가 없어요', 1.6); FX2.radioNo(); return; }
+  g.reported = true; FX2.radio();
   banner('보고 완료 · 정찰 시작', `포격 목표 ${targets} · 진지 상공 저고도에서 관측하세요`, 2.2);
 }
 function callBarrage(g) {
   const C = CONFIG.recon;
-  banner('관측 완료 · 아군 포격 요청!', '포탄이 적에게 쏟아집니다', 2.2); SFX.alarm(); addScore(C.bonus);
+  banner('관측 완료 · 아군 포격 요청!', '포탄이 적에게 쏟아집니다', 2.2); FX2.radio(); SFX.approach(); addScore(C.bonus);
   let targets = aliveEnemies().filter(e => Math.abs(e.x - g.x) < C.search).map(e => e.x);
   if (S.boss && !S.boss.dead && Math.abs(S.boss.x - g.x) < C.search + 200) targets.push(S.boss.x, S.boss.x);
   for (let i = 0; i < C.shells; i++) {
@@ -680,15 +710,15 @@ function updateDrops(dt) {
   const Q = CONFIG.request;
   for (const d of S.drops) {
     d.t += dt; d.vx *= Math.pow(0.4, dt);
-    if (d.kind === 'ammo' && d.t > 0.35) d.chute = true;
+    if (d.kind === 'ammo' && d.t > 0.35 && !d.chute) { d.chute = true; FX2.chute(); }
     d.vy = d.chute ? Math.min(d.vy + 300 * dt, 110) : d.vy + 700 * dt;
     d.x += d.vx * dt; d.y += d.vy * dt;
     if (d.y >= gy(d.x) - 6) {
       d.dead = true; d.y = gy(d.x) - 6;
       const g = S.groups.find(g => groupLeft(g).length && Math.abs(g.x - d.x) < Q.dropRange);
-      if (d.kind === 'smoke') { S.clouds.push({ x: d.x, t: 0 }); SFX.fuse(); addFx('dust', d.x, gy(d.x), { r: 35 }); }
+      if (d.kind === 'smoke') { S.clouds.push({ x: d.x, t: 0 }); SFX.fuse(); FX2.hiss(); addFx('dust', d.x, gy(d.x), { r: 35 }); }
       else {
-        S.crates.push({ x: d.x, y: gy(d.x) + 4, t: 0 }); SFX.tink();
+        S.crates.push({ x: d.x, y: gy(d.x) + 4, t: 0 }); FX2.thud();
         for (const a of S.allies) if ((a.state === 'wait' || a.state === 'run') && Math.abs(a.x - d.x) < Q.dropRange + 60) { a.ammo = a.leader ? CONFIG.ally.leaderAmmo : CONFIG.ally.ammo; }
       }
       if (g && g.req === d.kind) { g.req = null; g.reqCd = Q.cooldown; S.delivered++; addScore(Q.bonus); SFX.pickup(); banner(d.kind === 'ammo' ? '탄약 전달 완료' : '연막 전개', '', 1.4); }

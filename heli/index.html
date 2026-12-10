@@ -121,7 +121,7 @@ body.portrait #rkRow{display:flex;gap:12px}
   <h1>헬기작전</h1>
   <p>전장을 날아다니며 아군과 무전으로 교신해 임무를 찾아라. 구조·보급·특수부대 투입 임무를 골라(동시에 최대 2개) 수행하고, 적 장갑차를 격파한 뒤 기지로 돌아오면 작전 완료.</p>
   <button class="btn big" id="bStart" aria-label="시작"><span class="tri"></span></button>
-  <p class="keys"><span class="pc">PC: WASD 또는 방향키로 비행 · 기관총은 앞쪽 적을 자동 조준 · 끝까지 내려가면 착륙 · 스페이스/E 로켓 · Q 탄약 투하 · R 연막 투하 · F 교신 · G 포격 요청(지점 지정) · T 임무 · P 일시정지 (화면 버튼도 함께 사용 가능) · M 소리<br></span>모바일: 왼쪽 가상 스틱으로 비행 · 오른쪽 버튼으로 로켓·탄약·연막·무전(교신·포격 요청)<br>앞으로 기울면 빨라지지만 고도가 조금씩 내려가요 · 보급품은 기지에 착륙해 있는 동안 하나씩 채워져요<br>높이 오르면 화면이 넓게 축소되고, 낮게 내려오면 다시 확대돼요<br>정찰: 교신(F)을 누른 자리를 중심으로 관측 영역이 생겨요. 그 영역 위를 낮게(확대되는 고도) 날아 관측을 채우면 포격 요청(G)이 켜지고, 누르면 그 지역에 아군 포격이 쏟아져요. 잠시 피했다 돌아와도 이어서 관측</p>
+  <p class="keys"><span class="pc">PC: WASD 또는 방향키로 비행 · 기관총은 앞쪽 적을 자동 조준 · 끝까지 내려가면 착륙 · 스페이스/E 로켓 · Q 탄약 투하 · R 연막 투하 · F 교신 · G 포격 요청(지점 지정) · T 임무 · P 일시정지 (화면 버튼도 함께 사용 가능) · M 소리<br></span>모바일: 왼쪽 가상 스틱으로 비행 · 오른쪽 버튼으로 로켓·탄약·연막·무전(교신·포격 요청)<br>앞으로 기울면 빨라지지만 고도가 조금씩 내려가요 · 보급품은 기지에 착륙해 있는 동안 하나씩 채워져요<br>높이 오르면 화면이 넓게 축소되고, 낮게 내려오면 다시 확대돼요<br>정찰: 교신(F)을 누른 자리를 중심으로 관측 영역이 생겨요. 그 영역(점선 상자 높이 안)을 날아 제한시간 안에 관측을 채우면 포격 요청(G)이 켜지고, 누르면 그 지역에 아군 포격이 쏟아져요. 잠시 피했다 돌아와도 이어서 관측 · 관측 영역은 한 번에 하나만</p>
 </div>
 <div class="ov" id="oMission"><div class="mpanel"><h2 id="msTitle">임무</h2><div id="msBody"></div><div class="row"><button class="btn big" id="msClose">닫기</button></div></div></div>
 <div class="ov" id="oPause"><h2>일시정지</h2><div class="row"><button class="btn big" id="bResume">계속</button><button class="btn big" id="bTitle1">타이틀로</button></div></div>
@@ -159,11 +159,12 @@ const CONFIG = {
   // 줌: 땅에서 alt보다 높이 오르면 화면이 out 배율로 축소, 그 아래로 내려오면 다시 확대. 정찰도 이 고도 아래에서만
   zoom: { alt: 200, out: 0.6, speed: 2.2 },
   recon: { need: 6, range: 160, minAlt: 45, shells: 12, duration: 4.5, radius: 70, dmg: 240,
-           bossRange: 320, bossDmg: 95, aimTime: 6, aimSpread: 120, // aimTime: 포격 지점 지정 제한시간(초, 그동안 시간 정지)     // 적 장갑차 관측: 장갑차에서 좌우 bossRange 안 저고도. 포탄 한 발당 장갑차 피해
+           bossRange: 320, bossDmg: 95, aimTime: 6, aimSpread: 120, maxAlt: 380, zoneLife: 45, // maxAlt: 관측 가능한 최고 고도(땅 위), zoneLife: 관측 영역 제한시간(초) // aimTime: 포격 지점 지정 제한시간(초, 그동안 시간 정지)     // 적 장갑차 관측: 장갑차에서 좌우 bossRange 안 저고도. 포탄 한 발당 장갑차 피해
            search: 650, bonus: 400 },
   // 특수부대 투입: 기지에서 태워 투입 지점(range 안)에 착륙하면 한 명씩 내린다. board/unload: 한 명당 걸리는 시간(초)
   sf: { board: 0.5, unload: 0.4, range: 200, run: 95, score: 1500, done: 2500, fireMin: 0.9, fireMax: 1.8, dmg: 20, range2: 480 },
   mission: { max: 2, bonus: 1000 },   // 동시에 진행할 수 있는 임무 수, 임무 완료 보너스
+  outpost: { x: 620, n: 4, dmg: 14 },  // 기지 앞 방어 초소: 위치, 병력 수, 한 발 피해
   smoke: { life: 14, radius: 120, spread: 0.45 },  // 연막 안의 목표는 적 조준이 크게 흐트러진다
   enemy: { hp: 45, speed: 40, fireMin: 1.2, fireMax: 2.5, dmgHeli: 5, dmgAlly: 18, bulletSpeed: 430, aimHeli: 0.65, score: 100 },
   boss: {
@@ -449,10 +450,13 @@ function newStage() {
     S.groups.push(grp); S.total += g.n;
   }
   S.inserts = (st.inserts || []).map(p => ({ x: p.x, n: p.n, name: p.name, done: 0, sent: 0, complete: false }));
+  { const O = CONFIG.outpost; // 기지 앞 방어 초소 병력
+    for (let i = 0; i < O.n; i++) { const gx = O.x - 30 + i * 22; S.sfTeam.push({ guard: true, x: gx, tx: gx, y: 0, dep: rnd(-2, 4), state: 'post', face: 1, anim: rnd(0, 1), fireT: rnd(0.5, 2), shotT: 0 }); } }
   S.sfBase = S.inserts.reduce((n, p) => n + p.n, 0); S.sfTotal = S.sfBase;
   // 소나무 배치: 기지·구출 지점·장갑차 정지 지점은 비워 둔다
   S.trees = [];
   for (let x = 480; x < st.length + 400; x += 44) {
+    if (Math.abs(x - CONFIG.outpost.x) < 170) continue; // 방어 초소 자리
     const r = hash(x * 0.37 + game.stageIdx * 91), r2 = hash(x * 1.91 + 7);
     if (r > st.trees) continue;
     const tx = x + (r2 - 0.5) * 40;
@@ -460,7 +464,7 @@ function newStage() {
     const onHill = hillH(tx) > 90, th = onHill ? 45 + r2 * 25 : 55 + r2 * 45;
     S.trees.push({ x: tx, h: th, w: th * 0.3, base: gy(tx) + 4, snow: hash(x) });
   }
-  banner('출격 · ' + st.name, '아군 상공에서 무전(F)으로 교신해 임무를 찾으세요', 3.4);
+  banner('출격 · ' + st.name, '아군 상공에서 교신(F)해 임무를 찾으세요', 3.4);
 }
 function startGame() {
   snd.unlockAudio && snd.unlockAudio();
@@ -698,7 +702,7 @@ function update(dt) {
   // 구출 지점 근처에서 계속 적이 몰려온다
   const near = S.groups.find(g => g.members.some(a => a.state === 'wait' || a.state === 'run') && Math.abs(g.x - h.x) < 760);
   if (near && !h.dead) {
-    if (!near.alerted) { near.alerted = true; banner('아군 분대 발견 · ' + near.name, '상공에서 무전(F)으로 교신하세요', 2.4); }
+    if (!near.alerted) { near.alerted = true; banner('아군 분대 발견 · ' + near.name, '상공에서 교신(F) 버튼을 누르세요', 2.4); }
     S.ambientT -= dt;
     if (S.ambientT <= 0) { S.ambientT = rnd(st.ambient[0], st.ambient[1]); if (aliveEnemies().length < st.cap) spawnOffscreen(near.x); }
   }
@@ -785,9 +789,9 @@ function update(dt) {
   const z = S.zone; let og = null;
   if (S.shells.length) og = '포격 중!';
   else if (z && z.ready) og = '정찰 완료 · 포격 요청 가능 (G)';
-  else if (z && z.obsOn) og = `관측 중 ${Math.floor(z.obs / z.need * 100)}%`;
+  else if (z && z.obsOn) og = `관측 중 ${Math.floor(z.obs / z.need * 100)}% · 남은 ${Math.ceil(z.life)}초`;
   else if (z && z.tooHigh) og = '고도를 낮춰야 관측할 수 있어요';
-  else if (z) og = '관측 영역 위를 저고도로 비행';
+  else if (z) og = `관측 영역(점선 상자) 안으로 비행 · 남은 ${Math.ceil(z.life)}초`;
   if (og) S.hint = og;
   if (!h.dead && !og) {
     const rp = rescuedPax(), sp = sfPax(), near = S.groups.find(g => groupLeft(g).length && Math.abs(g.x - h.x) < 260);
@@ -795,10 +799,10 @@ function update(dt) {
     else if (h.pax.length >= HC.seats && rp) S.hint = '만석 · 기지로 귀환';
     else if (sp && !rp) S.hint = '특수부대 탑승 중 · 파란 깃발 투입 지점에 착륙';
     else if (rp && !S.missions.some(m => m.type === 'rescue' && groupLeft(m.o).length)) S.hint = '기지로 귀환';
-    else if (near && !hasMission('rescue', near) && (!near.known || (near.req && !near.reqKnown))) S.hint = '무전(F)으로 ' + near.name + '와 교신';
+    else if (near && !hasMission('rescue', near) && (!near.known || (near.req && !near.reqKnown))) S.hint = '교신(F)으로 ' + near.name + '와 교신';
     else if (h.landed && h.x < BASE_ZONE && !S.missions.length) S.hint = '임무(T)에서 임무를 골라 보세요';
     else if (S.boss && S.boss.dead && !rp) S.hint = h.x > BASE_ZONE ? '장갑차 격파 · 기지로 귀환' : '';
-    else if (!S.missions.length) S.hint = '아군 상공에서 무전(F)으로 임무 찾기';
+    else if (!S.missions.length) S.hint = '교신 표시가 깜빡이는 아군 상공에서 교신(F)';
   }
   // 작전 완료: 남은 아군 없음 + 장갑차 격파 + 기지에 내려 줌
   if (!S.ended && !h.dead && !rescuedPax() && !sfPax() && (!S.bossSpawned ? false : S.boss.dead) && h.landed && h.x < BASE_ZONE) {
@@ -884,7 +888,7 @@ function renderMission() {
   if (!g) {
     head('수락할 수 있는 임무');
     const os = offers();
-    if (!os.length) { const e = document.createElement('div'); e.className = 'mempty'; e.textContent = '확인된 임무가 없어요. 아군 상공에서 무전(F)으로 교신해 보세요.'; body.appendChild(e); }
+    if (!os.length) { const e = document.createElement('div'); e.className = 'mempty'; e.textContent = '확인된 임무가 없어요. 아군 상공에서 교신(F)해 보세요.'; body.appendChild(e); }
     for (const m of os) item(m, false, '수락', () => acceptMission(m), S.missions.length >= M.max);
   }
 }
@@ -909,7 +913,7 @@ function updateSF(dt) {
       m.fireT = rnd(C.fireMin, C.fireMax);
       const s = SPR[1], mx = m.x + s.mx * D * m.face, my = m.y + s.my * D, t = boxMid(enemyBox(tg));
       const ang = Math.atan2(t.y - my, t.x - mx) + rnd(-0.04, 0.04);
-      S.bullets.push({ team: 'ally', x: mx, y: my, vx: Math.cos(ang) * 950, vy: Math.sin(ang) * 950, dmg: C.dmg, t: 0 });
+      S.bullets.push({ team: 'ally', x: mx, y: my, vx: Math.cos(ang) * 950, vy: Math.sin(ang) * 950, dmg: m.guard ? CONFIG.outpost.dmg : C.dmg, t: 0 });
       addFx('flash', mx, my, { a: ang, life: 0.06 }); m.shotT = 0.12; SFX.ally();
     }
   }
@@ -918,8 +922,23 @@ function drawSF(m) {
   const x = m.x - S.camX; if (x < -120 || x > W + 120) return;
   shadow(x + 2, m.y, 13);
   const id = m.state === 'run' ? (Math.floor(m.anim * 6) % 2 ? 2 : 1) : 1;
+  if (m.guard) { spr(1, x, m.y, m.face < 0); return; }
   ctx.save(); ctx.filter = 'grayscale(0.7) brightness(0.62) contrast(1.2)'; spr(id, x, m.y, m.face < 0); ctx.restore();
   ctx.fillStyle = '#6fb6ff'; ctx.beginPath(); ctx.moveTo(x - 4, m.y - 66); ctx.lineTo(x + 4, m.y - 66); ctx.lineTo(x, m.y - 60); ctx.fill();
+}
+function drawOutpost() {
+  const O = CONFIG.outpost, x = O.x - S.camX; if (x < -200 || x > W + 200) return;
+  const g = gy(O.x);
+  // 감시탑
+  ctx.fillStyle = '#4a4030'; ctx.fillRect(x - 78, g - 92, 5, 92); ctx.fillRect(x - 52, g - 92, 5, 92);
+  ctx.strokeStyle = '#4a4030'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 76, g - 10); ctx.lineTo(x - 50, g - 60); ctx.moveTo(x - 50, g - 10); ctx.lineTo(x - 76, g - 60); ctx.stroke();
+  ctx.fillStyle = '#5d5240'; ctx.fillRect(x - 84, g - 104, 42, 14); ctx.fillStyle = '#3a3226'; ctx.fillRect(x - 88, g - 112, 50, 8);
+  ctx.fillStyle = '#e8453c'; ctx.fillRect(x - 64, g - 140, 2, 28); ctx.fillStyle = '#e8d9a6'; ctx.fillRect(x - 62, g - 140, 16, 10);
+  // 모래주머니 방벽 (적 쪽)
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 4 - r; i++) {
+    ctx.fillStyle = (i + r) % 2 ? '#a89466' : '#9a8658'; ctx.beginPath(); ctx.ellipse(x + 62 + i * 16 + r * 8, g - 5 - r * 9, 9, 5.5, 0, 0, 7); ctx.fill();
+  }
+  ctx.fillStyle = '#cfd6e4'; ctx.font = `11px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('방어 초소', x, g - 120); ctx.textAlign = 'left';
 }
 function drawInsert(p) {
   const x = p.x - S.camX; if (x < -150 || x > W + 150) return;
@@ -978,7 +997,7 @@ function updateRequests(dt) {
     const near = aliveEnemies().filter(e => Math.abs(e.x - g.x) < Q.smokeRange).length;
     if (shooters.length && ammo <= shooters.length * Q.ammoAt) g.req = 'ammo';
     else if (near >= Q.smokeEnemies && !inSmoke(g.x, gy(g.x) - 50)) g.req = 'smoke';
-    if (g.req) { g.reqT = 0; g.reqKnown = false; FX2.radio(); banner('무전 수신 · ' + g.name, '지원 요청 · 분대 상공에서 무전(F)으로 확인', 2.4); }
+    if (g.req) { g.reqT = 0; g.reqKnown = false; FX2.radio(); banner('무전 수신 · ' + g.name, '지원 요청 · 분대 상공에서 교신(F)으로 확인', 2.4); }
   }
 }
 // ---------------- 정찰 → 아군 포격 ----------------
@@ -989,11 +1008,14 @@ const heliAlt = x => gy(x) - (S.heli.y + LAND_OFF);
 function updateRecon(dt) {
   const C = CONFIG.recon, h = S.heli, z = S.zone;
   if (z) {
-    z.obsOn = false; z.tooHigh = false;
+    z.obsOn = false; z.tooHigh = false; z.life -= dt;
+    if (z.life <= 0) { S.zone = null; FX2.radioNo(); banner('관측 영역 만료', '제한시간이 지나 관측 영역이 사라졌어요', 1.8); }
+  }
+  if (S.zone) {
     if (!z.ready && !h.dead && !h.landed) {
       const alt = heliAlt(h.x), inside = Math.abs(h.x - z.x) < C.range;
-      z.tooHigh = inside && alt >= CONFIG.zoom.alt;
-      if (inside && alt > C.minAlt && alt < CONFIG.zoom.alt) {
+      z.tooHigh = inside && alt >= C.maxAlt;
+      if (inside && alt > C.minAlt && alt < C.maxAlt) {
         z.obsOn = true; z.obs += dt; z.beepT = (z.beepT || 0) - dt; if (z.beepT <= 0) { z.beepT = 0.8; FX2.beep(); }
         if (z.obs >= z.need) { z.obs = z.need; z.ready = true; FX2.radio(); banner('정찰 완료', '포격 요청(G) 무전을 보낼 수 있어요', 2.2); }
       }
@@ -1027,10 +1049,12 @@ function setZone() {
   const h = S.heli;
   if (S.shells.length) { banner('포격 중', '포격이 끝난 뒤 다시 교신하세요', 1.4); FX2.radioNo(); return; }
   const x = clamp(h.x, BASE_ZONE + 200, S.st.length + 200);
-  const redo = S.zone && Math.abs(S.zone.x - x) > 10;
-  S.zone = { x, obs: 0, need: zoneNeed(x), ready: false, t: 0 };
+  // 관측 영역은 한 번에 하나: 앞 영역이 만료되거나 관측을 마쳐야 새로 지정할 수 있다
+  if (S.zone && !S.zone.ready) { banner('관측 영역이 이미 있어요', `관측을 마치거나 제한시간(${Math.ceil(S.zone.life)}초)이 지나야 새로 지정`, 1.8); FX2.radioNo(); return; }
+  const redo = !!S.zone;
+  S.zone = { x, obs: 0, need: zoneNeed(x), ready: false, t: 0, life: CONFIG.recon.zoneLife };
   FX2.radio();
-  banner(redo ? '관측 영역 변경' : '교신 완료 · 관측 영역 지정', '표시된 영역 위를 낮게 날며 관측하세요', 2.0);
+  banner(redo ? '관측 영역 변경' : '교신 완료 · 관측 영역 지정', `제한시간 ${CONFIG.recon.zoneLife}초 · 영역 위를 날며 관측하세요`, 2.0);
 }
 // 포격 요청(무전): 정찰이 끝난 관측 영역에 포격
 function callStrike() {
@@ -1364,7 +1388,7 @@ function drawCloud(c) {
 function drawZone() {
   const z = S.zone; if (!z) return;
   const C = CONFIG.recon, x = z.x - S.camX, rg = C.range; if (x < -rg - 40 || x > W + rg + 40) return;
-  const g0 = gy(z.x), top = g0 - CONFIG.zoom.alt, bot = g0 - C.minAlt, p = z.obs / z.need;
+  const g0 = gy(z.x), top = g0 - C.maxAlt, bot = g0 - C.minAlt, p = z.obs / z.need;
   ctx.fillStyle = z.ready ? 'rgba(255,138,58,0.08)' : z.obsOn ? 'rgba(126,224,129,0.1)' : 'rgba(126,224,129,0.04)';
   ctx.fillRect(x - rg, top, rg * 2, bot - top);
   ctx.strokeStyle = z.ready ? '#ff8a3aaa' : '#7ee08188'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 6]);
@@ -1374,7 +1398,8 @@ function drawZone() {
   ctx.strokeStyle = z.ready ? '#ff8a3a' : z.obsOn ? '#7ee081' : '#7ee08188'; ctx.beginPath(); ctx.arc(x, y, 14, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); ctx.stroke();
   ctx.font = `11px ${FONT}`; ctx.textAlign = 'center';
   ctx.fillStyle = z.ready ? '#ffb070' : z.obsOn ? '#7ee081' : '#cfd6e4';
-  ctx.fillText(z.ready ? '포격 대기' : '관측 영역', x, y - 22);
+  ctx.fillStyle = z.life < 10 && Math.floor(S.t * 4) % 2 ? '#ff6b5b' : ctx.fillStyle;
+  ctx.fillText((z.ready ? '포격 대기' : '관측 영역') + ` · ${Math.ceil(z.life)}초`, x, y - 22);
   ctx.fillText(Math.floor(p * 100) + '%', x, y + 4);
   if (z.ready) { // 조준 표시
     const r = 22 + Math.sin(S.t * 6) * 4; ctx.strokeStyle = '#ff8a3a'; ctx.lineWidth = 2;
@@ -1388,18 +1413,32 @@ function drawShell(sh) {
   ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + 18, y - 40); ctx.lineTo(x, y); ctx.stroke();
   ctx.fillStyle = '#ff5a3c55'; ctx.beginPath(); ctx.ellipse(x, gy0, 20 * k, 5 * k, 0, 0, 7); ctx.fill();
 }
+// 교신을 기다리는 아군 머리 위: 점멸하는 전파 표시
+function drawRadioWaves(x, y) {
+  const ph = (S.t * 1.6) % 1, on = Math.floor(S.t * 3) % 2 === 0;
+  ctx.save(); ctx.lineCap = 'round';
+  ctx.fillStyle = on ? '#ffe08a' : '#ffb347'; ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill();
+  ctx.fillRect(x - 1, y, 2, 12);
+  for (let i = 0; i < 3; i++) {
+    const k = (i + ph) / 3, r = 7 + k * 20; ctx.strokeStyle = `rgba(255,224,138,${(1 - k) * (on ? 0.95 : 0.55)})`; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(x, y, r, -Math.PI * 0.8, -Math.PI * 0.2); ctx.stroke();
+  }
+  ctx.restore();
+}
+const needsContact = g => groupLeft(g).length && (!g.known || (g.req && !g.reqKnown));
 function drawRequest(g) {
+  if (needsContact(g)) { const x = g.x - S.camX; if (x > -100 && x < W + 100) drawRadioWaves(x, gy(g.x) - 128); }
   if (!g.req) { // 요청이 없을 때: 분대 상태 표시
     if (!groupLeft(g).length) return;
     const x = g.x - S.camX; if (x < -100 || x > W + 100) return;
-    const y = gy(g.x) - 95, act = hasMission('rescue', g), txt = act ? '구조 임무' : g.known ? '구조 요청' : '무전 ?';
+    const y = gy(g.x) - 95, act = hasMission('rescue', g), txt = act ? '구조 임무' : g.known ? '구조 요청' : '교신 요청';
     ctx.font = `12px ${FONT}`; const w = ctx.measureText(txt).width + 14;
     ctx.fillStyle = act ? '#7ee081' : g.known ? '#e9d9a6' : '#cfd6e4cc'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 20, w, 21, 6); ctx.fill();
     ctx.beginPath(); ctx.moveTo(x - 6, y + 1); ctx.lineTo(x, y + 10); ctx.lineTo(x + 6, y + 1); ctx.fill();
     ctx.fillStyle = '#1d2a1d'; ctx.textAlign = 'center'; ctx.fillText(txt, x, y - 5); ctx.textAlign = 'left'; return;
   }
   const x = g.x - S.camX; if (x < -100 || x > W + 100) return;
-  const y = gy(g.x) - 95 + Math.sin(S.t * 5) * 3, txt = !g.reqKnown ? '무전 요청 ?' : g.req === 'ammo' ? '탄약 요청!' : '연막 요청!';
+  const y = gy(g.x) - 95 + Math.sin(S.t * 5) * 3, txt = !g.reqKnown ? '교신 요청' : g.req === 'ammo' ? '탄약 요청!' : '연막 요청!';
   ctx.font = `13px ${FONT}`; const w = ctx.measureText(txt).width + 16;
   ctx.fillStyle = Math.floor(S.t * 3) % 2 ? '#fff4d6' : '#ffd166'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 22, w, 24, 6); ctx.fill();
   ctx.beginPath(); ctx.moveTo(x - 8, y + 4); ctx.lineTo(x, y + 16); ctx.lineTo(x + 8, y + 4); ctx.fill();
@@ -1531,6 +1570,7 @@ function draw() {
   drawBG();
   for (const g of S.groups) drawFlare(g);
   for (const p of S.inserts) drawInsert(p);
+  drawOutpost();
   if (S.boss) drawBoss(S.boss);
   const people = [...S.allies.map(a => ({ y: a.y, d: () => drawAlly(a) })), ...S.enemies.map(e => ({ y: e.y, d: () => drawEnemy(e) })),
     ...S.sfTeam.map(m => ({ y: m.y, d: () => drawSF(m) })),

@@ -529,7 +529,7 @@ function hillH(x) {
   return hh;
 }
 const gy = x => GROUND - hillH(x);
-const ceilingY = () => GROUND - Math.max(0, ...(S.st.hills || []).map(m => m.h)) - 240; // 비행 상한 (가장 높은 산 위 여유)
+const ceilingY = () => GROUND - Math.max(900, Math.max(0, ...(S.st.hills || []).map(m => m.h)) + 360); // 비행 상한: 가장 높은 산 위 360 또는 땅 위 900 중 높은 쪽
 const HELI_LEVEL = 0; // 헬기 그림(21~26)은 수평 자세
 // 헬기 그림: 21·22 옆모습(전진), 23·24 돌아서는 중(비스듬히), 25·26 정면. 두 장을 번갈아 그려 로터가 도는 것처럼 보인다
 const HELI_TURN = 0.42; // 방향 바꾸기 애니메이션 시간(초)
@@ -1473,6 +1473,8 @@ function update(dt) {
   S.camY += (wantY - S.camY) * Math.min(1, dt * 4);
   // 빠르게 움직일 때도 HUD 밑으로 숨지 않게: 화면 위에서 30% 아래로는 항상 보이도록
   S.camY = Math.min(S.camY, fy - vh * 0.4); S.camY = Math.max(S.camY, fy - vh * 0.85);
+  // 비행 상한 근처에선 카메라가 더 올라가지 않고 헬기가 화면 위쪽(HUD 바로 아래)까지 올라간다
+  if (!P) S.camY = Math.max(S.camY, ceilingY() - 215 / S.zoom);
 
   // 적 증원: 진행 웨이브
   const PL = S.pilot && S.pilot.hp > 0 ? S.pilot : null, px = PL ? PL.x : h.x; // 내린 조종사도 기준
@@ -3905,7 +3907,7 @@ function drawHUD() {
   for (let i = 0; i < HC.smokes; i++) { ctx.fillStyle = i < h.smoke ? '#b8bfcc' : '#3a3528'; ctx.fillRect(sx0 + i * 16, 59, 9, 15); }
   const nx0 = sx0 + HC.smokes * 16 + 10;
   for (let i = 0; i < HC.napalm; i++) { ctx.fillStyle = i < h.napalm ? '#ff7a2a' : '#3a3528'; ctx.beginPath(); ctx.arc(nx0 + 6 + i * 16, 66, 6, 0, 7); ctx.fill(); }
-  if (!isTouch) { ctx.fillStyle = '#9fa7b8'; ctx.font = `11px ${FONT}`; ctx.fillText(tut() ? '탄약 Q · 연막 R · 네이팜 N · 교신 F · 관측 X · 포격 G' : '탄약 · 연막 · 네이팜', nx0 + HC.napalm * 16 + 4, 61); ctx.font = `14px ${FONT}`; }
+  if (!isTouch) { ctx.fillStyle = '#9fa7b8'; ctx.font = `11px ${FONT}`; ctx.fillText(tut() ? 'Q · R · N' : '', nx0 + HC.napalm * 16 + 4, 61); ctx.font = `14px ${FONT}`; }
   ctx.fillStyle = '#f3e6c8'; ctx.fillText('탑승', 18, 80);
   { const BW = 4 * 23 - 6; ctx.fillStyle = '#2c3028'; ctx.fillRect(70, 81, BW, 15); let bx = 70;
     for (const p of h.pax) { const w = BW * (p.cargo ? 1 / HC.cargoCap : 1 / HC.seats); ctx.fillStyle = p.cargo ? '#b08a4a' : p.troop === 'obs' ? '#c9a0ff' : p.troop ? '#6f8f4a' : p.sf ? '#4f9dff' : p.leader ? '#ffd166' : p.wounded ? '#e8453c' : '#9fb87a'; ctx.fillRect(bx + 1, 82, w - 2, 13); if (p.cargo) { ctx.fillStyle = '#5a3e1a'; ctx.fillRect(bx + 1, 87, w - 2, 2); } bx += w; }

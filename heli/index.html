@@ -36,7 +36,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;background:#111}
 .rpanel{display:flex;flex-direction:column;align-items:center;gap:10px}
 #oMission{background:#07090fe6;justify-content:center}
 .mpanel{width:min(92%,620px);max-height:100%;min-height:0;flex:0 1 auto;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;text-align:left}
-.mpanel h2{text-align:center}
+.mpanel h2{text-align:center;margin:0}
+.mhead{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:center;background:#07090ff0;padding:4px 0 6px}
+#msX{position:absolute;right:0;top:4px}
+#msX i.pc{font-style:normal;font-weight:bold;font-size:11px;color:#1a1408;background:#ffd166;border-radius:3px;padding:0 4px;margin-left:5px}
 .mpanel h3{margin:6px 0 0;font-size:clamp(12px,2.2cqh,16px);color:#9fa7b8;font-weight:normal}
 .mitem{display:flex;align-items:center;gap:10px;background:#1a2030;border:2px solid #3a4358;padding:8px 10px;border-radius:8px}
 .mitem.act{border-color:#5fbf6a;background:#16261a}
@@ -175,7 +178,7 @@ body.portrait .hcols{grid-template-columns:1fr}
   <button class="btn big" id="bStart" aria-label="본부로 들어가기"><span class="tri"></span></button>
   <p class="keys">무전(F): 진지 위 → 요청(탄약·식량·부상자) · 연막/후퇴 부대 위 → 구조·엄호 요청 · 적이 보일 때 → 본부 보고(교전 허가면 격파 점수, 교전 금지면 피해서 이동) · 그 밖 → 관측 영역<br><span class="pc">PC: WASD 또는 방향키로 비행 · 기관총은 앞쪽 적을 자동 조준 · 끝까지 내려가면 착륙 · 스페이스/E 로켓 · Q 탄약 투하 · R 연막 투하 · F 교신 · V/B 무전 응답(수락/거절) · G 포격 요청(지점 지정) · T 임무 · C 조종사 하차/탑승(착륙 중) · P 일시정지 (화면 버튼도 함께 사용 가능) · M 소리<br></span>모바일: 왼쪽 가상 스틱으로 비행 · 오른쪽 버튼으로 로켓·탄약·연막·무전(교신·포격 요청)<br>앞으로 기울면 빨라지지만 고도가 조금씩 내려가요 · 조작하지 않으면 제자리에서 천천히 내려앉아요 · 보급품은 기지에 착륙해 있는 동안 하나씩 채워져요 · 연료는 날면서 줄고 기지에서 채워요. 연료가 떨어지거나 기체가 부서지면 추락 — 평평한 땅에 천천히 닿으면 불시착해 조종사가 탈출하고, 기지로 걸어가면 예비 헬기를 받아요<br>높이 오르면 화면이 넓게 축소되고, 낮게 내려오면 다시 확대돼요<br>정찰: 교신(F)을 누른 자리를 중심으로 관측 영역이 생겨요. 그 영역(땅에서 점선 위까지) 안을 날며 제한시간 안에 관측을 채우면(낮게 날수록 빨리 차요) 포격 요청(G)이 켜지고, 누르면 그 지역에 아군 포격이 쏟아져요. 잠시 피했다 돌아와도 이어서 관측 · 관측 영역은 한 번에 하나만</p>
 </div>
-<div class="ov" id="oMission"><div class="mpanel scroll"><h2 id="msTitle">임무</h2><div id="msBody"></div><div class="row"><button class="btn big" id="msClose">닫기</button></div></div></div>
+<div class="ov" id="oMission"><div class="mpanel scroll"><div class="mhead"><h2 id="msTitle">임무</h2><button class="btn" id="msX" aria-label="임무 창 닫기">✕ 닫기<i class="pc">T</i></button></div><div id="msBody"></div><div class="row"><button class="btn big" id="msClose">닫기</button></div></div></div>
 <div class="ov" id="oPause"><h2>일시정지</h2><div class="row"><button class="btn big" id="bResume">계속</button><button class="btn big" id="bTitle1">작전 중단</button></div></div>
 <div class="ov" id="oQuit"><h2>작전을 중단할까요?</h2><p>이번 출격 기록은 경력에 남지 않아요.</p><div class="row"><button class="btn big" id="bQuitYes">본부로</button><button class="btn big" id="bQuitNo">계속 비행</button></div></div>
 <div class="ov" id="oResult"><div class="rpanel scroll"><h2 id="rTitle">작전 완료</h2><table id="rTable"></table><div class="row"><button class="btn big" id="bNext">본부로</button></div></div><img id="rArt" alt=""></div>
@@ -201,7 +204,7 @@ const CONFIG = {
     // 연료: 비행 중 초당 소모(기본 + 기울기 비례 + 상승 중), 기지 착륙 중 초당 보급량
     fuel: 100, burn: 0.8, burnMove: 0.5, burnClimb: 0.4, refuel: 16,
     // 추락: 중력 가속(초당), 떨어지는 시간에 따라 더 붙는 가속, 최대 낙하 속도, 이 속도 이하로 닿으면 불시착(조종사 탈출)
-    fallG: 170, fallRamp: 150, fallMax: 720, safeCrash: 230, spares: 2,
+    fallG: 170, fallRamp: 150, fallMax: 720, safeCrash: 230, deadlyCrash: 520, spares: 2,  // deadlyCrash: 이보다 빠르면 폭발, safeCrash~deadlyCrash는 경착륙(조종사 부상 탈출)
     idleSink: 22,                     // 아무 조작 없이 떠 있으면 천천히 내려앉는 속도(px/초)
     sink: 55,                         // 기울여 전진하면 고도가 내려가는 속도(px/초, 최대 기울기 기준)
     seats: 4,                         // 한 번에 태울 수 있는 인원(구출 인원·특수부대 공용)
@@ -720,7 +723,7 @@ $('smBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopProp
 $('rpBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); report(); });
 $('stBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); callStrike(); });
 $('bMission').onclick = () => { if (game.mode === 'mission') closeMission(); else openMission(); };
-$('msClose').onclick = () => closeMission();
+$('msClose').onclick = () => closeMission(); $('msX').onclick = () => closeMission();
 { const al = $('aimLayer');
   al.addEventListener('pointermove', e => { if (S && S.aim && game.mode === 'play') S.aim.x = aimX(e); });
   al.addEventListener('pointerdown', e => { if (e.target.closest('#aimTop')) return; e.preventDefault(); e.stopPropagation(); if (S && S.aim && game.mode === 'play') { S.aim.x = aimX(e); confirmAim(); } });
@@ -983,7 +986,8 @@ function startFall(why) {
 }
 function crashLand() {
   const h = S.heli, v = h.vy, slope = skidSlope(h.x);
-  if (v <= HC.safeCrash + (luck() - 50) * 1.5 && slope <= HC.maxLandSlope * 1.8) {
+  const soft = v <= HC.safeCrash + (luck() - 50) * 1.5 && slope <= HC.maxLandSlope * 1.8;
+  if (soft || v <= HC.deadlyCrash + (luck() - 50) * 2) {
     S.forced++; addStress(CONFIG.stress.forced);
     // 불시착: 기체는 못 쓰게 되지만 조종사와 탑승자는 탈출
     h.wrecked = true; h.landed = false; h.vx = h.vy = 0;
@@ -991,8 +995,8 @@ function crashLand() {
     addFx('dust', h.x, gy(h.x), { r: 90 }); FX2.crunch(); SFX.boom(false);
     h.pax.filter(p => !p.cargo && !p.troop).forEach((p, i) => S.walkers.push({ x: h.x - 20 - i * 18, dep: rnd(0, 6), y: GROUND, leader: p.leader, wounded: p.wounded, anim: 0, crash: !p.sf, sf: p.sf }));
     h.pax = [];
-    S.pilot = makePilot(h.x - h.face * 14 * HS, -h.face);
-    banner('불시착! 조종사 탈출', S.spares > 0 ? `기지로 걸어가면 예비 헬기 지급 (남은 ${S.spares}대)` : '예비 헬기가 없어요', 3);
+    S.pilot = makePilot(h.x - h.face * 14 * HS, -h.face); if (!soft) { S.pilot.hp = Math.round(CONFIG.pilot.hp * 0.45); S.pilot.hurtT = 0.6; }
+    banner(soft ? '불시착! 조종사 탈출' : '경착륙! 조종사 부상 탈출', (S.spares > 0 ? `기지로 걸어가면 예비 헬기 (남은 ${S.spares}대)` : '예비 헬기 없음') + ' · 교신(F)으로 구조 요청', 3);
 
   } else {
     h.dead = true; h.deadT = 0; SFX.boom(true); addFx('boom', h.x, h.y, { r: 60 });
@@ -1073,7 +1077,7 @@ function update(dt) {
     const idle = Math.abs(inp.v) < 0.15 ? HC.idleSink : 0;
     if (!h.falling) h.vy += (inp.v * HC.climb + sink + idle - h.vy) * Math.min(1, HC.accel * 1.4 * dt);
     else { // 추락: 떨어질수록 가속이 붙는다. 위로 조작하면 조금 버틴다(연료 고갈이면 더 잘 버팀)
-      h.fallT += dt; const brake = inp.v < 0 ? (h.falling === 'fuel' ? 0.6 : 0.35) * -inp.v : 0;
+      h.fallT += dt; const brake = inp.v < 0 ? (h.falling === 'fuel' ? 0.75 : 0.55) * -inp.v : 0;
       h.vy = Math.min(HC.fallMax, h.vy + (HC.fallG + HC.fallRamp * h.fallT) * (1 - brake) * dt);
       if (Math.random() < dt * (h.falling === 'damage' ? 14 : 5)) addFx('smoke', h.x + rnd(-20, 20), h.y - 6, { life: 1.1 });
     }

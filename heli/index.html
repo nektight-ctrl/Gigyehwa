@@ -306,7 +306,7 @@ const CONFIG = {
     rockets: 6, rocketDmg: 80, rocketRadius: 42, rocketCd: 0.5, salvo: 6, salvoGap: 0.055, // 로켓 발사기: 한 번 누르면 작은 로켓 salvo발을 연달아 (rockets = 일제사격 횟수)
     ammoCrates: 2, smokes: 2, napalm: 2, flares: 2, // 실을 수 있는 탄약 상자·연막탄·네이팜 수류탄 수
     // 기지 보급: 한 개당 걸리는 시간(초). 보급 도중 이륙하면 진행 중이던 한 개는 취소
-    resupply: { rocket: 1.2, ammo: 2.6, smoke: 2.0, napalm: 3.0 },
+    resupply: { rocket: 1.2, ammo: 2.6, smoke: 2.0, napalm: 3.0, flare: 2.0 },
     boardRange: 240,                  // 착륙 지점에서 이 거리 안 아군이 달려온다
     repair: 18,                       // 기지 착륙 중 초당 수리량
     crashDmg: 12, treeDmg: 8,         // 산·소나무에 부딪혔을 때 피해
@@ -959,7 +959,7 @@ function endPractice(kind) {
   $('bNext').textContent = '다시 하기'; resultPractice = true;
   ok ? SFX.clear() : SFX.over(); setMode('result');
 }
-const BUILD_LOG = [{"v": "v56", "d": "12-11", "t": "방어 초소 병력", "i": ["초소 병사들이 주변을 천천히 서성이고 방향을 바꿈", "말풍선: 평소 잡담, 헬기가 낮게 지나가면 인사, 적이 오면 전투 구호", "적이 사거리(480) 안에 오면 멈춰서 사격"]}, {"v": "v55", "d": "12-11", "t": "카메라 · LZ 정리", "i": ["높이 올라가도 카메라가 헬기를 따라와 위쪽 정보판에 가리지 않음", "지정된 LZ 주변(편대 착륙 자리)에는 소나무·바위가 없고 평평함 · 제대로 던지면 안전"]}, {"v": "v54", "d": "12-11", "t": "게임 설정", "i": ["시작 화면 '게임 설정': 맵 길이·게임 속도·제한시간·충돌 충격·기관총/로켓 파괴력·탄착군을 100 기준(10 단위)으로 조절", "바꾸면 바로 저장, 기본값으로 되돌리기 버튼, 바꾼 값은 시작 화면에 표시"]}, {"v": "v53", "d": "12-11", "t": "분홍 연막 신호탄", "i": ["호위 편대는 LZ 앞에서 선회 대기, 분홍 연막 신호탄(Z·신호탄 버튼)을 던진 자리 주변에 착륙", "신호탄을 소나무·바위·급경사 위에 던지면 내리던 헬기가 충돌하고 옆 헬기도 파편 피해 (대참사)", "적이 남아 있어도 착륙 · 강행 착륙 규칙은 없앰 · 신호탄이 다 떨어지면 20초 뒤 편대가 직접 표시"]}, {"v": "v52", "d": "12-11", "t": "아래쪽 작전 지도", "i": ["버튼 옆 빈 공간에 스테이지 전체 지도: 지형, 기지·진지·거점·적, 화면에 보이는 범위, 엄호 영역", "현재 위치는 작게 줄인 내 헬기 그림, 임무 목표는 번호와 깜빡이는 원·점선"]}, {"v": "v51", "d": "12-11", "t": "지상 시야", "i": ["땅과 지상 적이 화면 아래 버튼에 가리지 않도록 카메라가 땅을 버튼 위로 올려 보여 줌"]}, {"v": "v50", "d": "12-11", "t": "강철계란", "i": ["게임 이름을 “강철계란”으로 바꾸고 시작 화면을 타이틀과 메뉴만 남기도록 정리", "변경 사항을 모은 빌드 로그 페이지 추가", "조작법은 일시정지 화면에서 안내", "기지 안은 좌우로만 걷고, 앞에 있는 사람·물건과 ↑ 또는 탭으로 대화·조사"]}, {"v": "v49", "d": "12-11", "t": "비행 상한 수정", "i": ["산이 없는 작전에서 헬기가 화면 가운데 위로 못 오르던 버그 수정", "상한 근처에서는 헬기가 화면 위쪽까지 올라감"]}, {"v": "v48", "d": "12-11", "t": "호위 → 지상 병력 엄호", "i": ["Green Bag 편대가 내려 준 보병이 그대로 적 기지로 진격, 임무가 자동으로 지상 병력 엄호로 전환", "엄호 대상 주변을 초록 반투명 영역으로 표시, 안에 있으면 보너스", "연습 모드: 호위 → 지상 엄호 / 지상 엄호만"]}, {"v": "v47", "d": "12-11", "t": "지상 진격 · 네이팜", "i": ["기관총 진지·벙커에 막히면 지원 요청, 적 기지를 점령하면 승리", "새 장비 네이팜 수류탄(N)", "안내 문구를 화면 가운데에서 무전 기록 아래로 옮기고 키 안내는 처음 몇 번만"]}, {"v": "v46", "d": "12-11", "t": "임무 연습", "i": ["시작 화면에서 바로 하는 연습 모드(캠페인 기록에 영향 없음)"]}, {"v": "v45", "d": "12-11", "t": "수송 헬기 호위", "i": ["격전·적 후방에서 Green Bag 편대 호위 임무", "9/8 질주 행진 비행 음악(직접 합성)"]}, {"v": "v44", "d": "12-11", "t": "헬기 해금 · 정비", "i": ["처음엔 Love Ball만, 지역을 확보할 때마다 한 종씩 해금", "기체 상태 6단계 유지, 하룻밤에 2단계 정비"]}, {"v": "v43", "d": "12-11", "t": "헬기 4종", "i": ["Love Ball · Thunder Egg · Green Bag · Lunch Box", "로켓 발사기 연사, Lunch Box 전방 기관총 4정"]}, {"v": "v42", "d": "12-11", "t": "기지 어드벤처 · 콜렉션", "i": ["기지 안을 걸으며 동료·PX병과 대화, 술집, 숙소에서 잠자기", "이야기·사진·기록·도색·복장 콜렉션", "목표 지점 화살표, 지역 확보 점수 누적"]}, {"v": "v41", "d": "12-11", "t": "작전 지도 · 반격", "i": ["3×3 헥스 작전 지도, 지역 난이도별 위협, 동료와의 비리 대화", "아군 지역 보너스, 적 반격과 방어 작전"]}, {"v": "v40", "d": "12-11", "t": "캐릭터 선택", "i": ["이어서 하기·초기화, 조종사 두 명 중 선택"]}, {"v": "v39", "d": "12-11", "t": "기지 습격 · 엄폐물", "i": ["무작위 기지 습격, 바위·덤불 엄폐물, 벙커 탑승 연출, 연막 색 아이콘", "술집 3줄 미니게임, 화물은 병사가 직접 날라야 완수"]}, {"v": "v38", "d": "12-11", "t": "조종사 · 구조", "i": ["새 캐릭터 그림, 조종사 권총 탄창, 구조 헬기 요청", "즉석 지원(임무 없이 부상병 후송), 경착륙 탈출", "관측 영역 지정을 X 키로 분리"]}, {"v": "v37", "d": "12-11", "t": "헬기 그림 교체", "i": ["로터 회전·방향 전환 애니메이션"]}, {"v": "v36", "d": "12-11", "t": "무전 · 보급", "i": ["화면 위 무전 기록과 응답 버튼, 동료 잡담·적 감청", "탑재량별 연료, 기지 보급 선택, 보충병·관측조 수송, 숨은 특수부대 연막", "부상병 부축, 병사 말풍선, 대공포·대공미사일", "화물 싣기·전달, 기체 내구도 단계"]}, {"v": "v30", "d": "12-11", "t": "조종사 육성", "i": ["본부(경력·훈장·능력치), 매번 새로 만들어지는 작전과 제한시간", "진지 요청, 본부 교전·회피 명령, 후퇴 엄호, 포위 해제, 스트레스·행운, 술집"]}, {"v": "v20", "d": "12-10", "t": "비행 감각", "i": ["바람, 조작이 없으면 천천히 하강, 고도에 따른 줌", "착륙 시 비스듬한 지상 시점, 조종사 하차·도보", "연료·추락·불시착·예비 헬기"]}, {"v": "v10", "d": "12-10", "t": "임무 시스템", "i": ["무전 교신과 임무 목록, 관측 영역과 포격 요청(지점 지정)", "특수부대 투입, 기지 앞 방어 초소", "한글 입력 상태에서도 키 동작"]}, {"v": "v1", "d": "12-10", "t": "첫 빌드", "i": ["에셋으로 만든 헬기 구출 게임", "기울여 전진, 부상병 구조, 탄약·연막 투하, 산악 지형, 세로 화면 지원, 효과음"]}];
+const BUILD_LOG = [{"v": "v57", "d": "12-11", "t": "코드 점검", "i": ["분홍 신호탄을 기지 보급(T)에서 다시 채울 수 있음", "전체 점검: 자동 플레이 8회·기존 테스트 통과, 겹치는 변수 이름 정리"]}, {"v": "v56", "d": "12-11", "t": "방어 초소 병력", "i": ["초소 병사들이 주변을 천천히 서성이고 방향을 바꿈", "말풍선: 평소 잡담, 헬기가 낮게 지나가면 인사, 적이 오면 전투 구호", "적이 사거리(480) 안에 오면 멈춰서 사격"]}, {"v": "v55", "d": "12-11", "t": "카메라 · LZ 정리", "i": ["높이 올라가도 카메라가 헬기를 따라와 위쪽 정보판에 가리지 않음", "지정된 LZ 주변(편대 착륙 자리)에는 소나무·바위가 없고 평평함 · 제대로 던지면 안전"]}, {"v": "v54", "d": "12-11", "t": "게임 설정", "i": ["시작 화면 '게임 설정': 맵 길이·게임 속도·제한시간·충돌 충격·기관총/로켓 파괴력·탄착군을 100 기준(10 단위)으로 조절", "바꾸면 바로 저장, 기본값으로 되돌리기 버튼, 바꾼 값은 시작 화면에 표시"]}, {"v": "v53", "d": "12-11", "t": "분홍 연막 신호탄", "i": ["호위 편대는 LZ 앞에서 선회 대기, 분홍 연막 신호탄(Z·신호탄 버튼)을 던진 자리 주변에 착륙", "신호탄을 소나무·바위·급경사 위에 던지면 내리던 헬기가 충돌하고 옆 헬기도 파편 피해 (대참사)", "적이 남아 있어도 착륙 · 강행 착륙 규칙은 없앰 · 신호탄이 다 떨어지면 20초 뒤 편대가 직접 표시"]}, {"v": "v52", "d": "12-11", "t": "아래쪽 작전 지도", "i": ["버튼 옆 빈 공간에 스테이지 전체 지도: 지형, 기지·진지·거점·적, 화면에 보이는 범위, 엄호 영역", "현재 위치는 작게 줄인 내 헬기 그림, 임무 목표는 번호와 깜빡이는 원·점선"]}, {"v": "v51", "d": "12-11", "t": "지상 시야", "i": ["땅과 지상 적이 화면 아래 버튼에 가리지 않도록 카메라가 땅을 버튼 위로 올려 보여 줌"]}, {"v": "v50", "d": "12-11", "t": "강철계란", "i": ["게임 이름을 “강철계란”으로 바꾸고 시작 화면을 타이틀과 메뉴만 남기도록 정리", "변경 사항을 모은 빌드 로그 페이지 추가", "조작법은 일시정지 화면에서 안내", "기지 안은 좌우로만 걷고, 앞에 있는 사람·물건과 ↑ 또는 탭으로 대화·조사"]}, {"v": "v49", "d": "12-11", "t": "비행 상한 수정", "i": ["산이 없는 작전에서 헬기가 화면 가운데 위로 못 오르던 버그 수정", "상한 근처에서는 헬기가 화면 위쪽까지 올라감"]}, {"v": "v48", "d": "12-11", "t": "호위 → 지상 병력 엄호", "i": ["Green Bag 편대가 내려 준 보병이 그대로 적 기지로 진격, 임무가 자동으로 지상 병력 엄호로 전환", "엄호 대상 주변을 초록 반투명 영역으로 표시, 안에 있으면 보너스", "연습 모드: 호위 → 지상 엄호 / 지상 엄호만"]}, {"v": "v47", "d": "12-11", "t": "지상 진격 · 네이팜", "i": ["기관총 진지·벙커에 막히면 지원 요청, 적 기지를 점령하면 승리", "새 장비 네이팜 수류탄(N)", "안내 문구를 화면 가운데에서 무전 기록 아래로 옮기고 키 안내는 처음 몇 번만"]}, {"v": "v46", "d": "12-11", "t": "임무 연습", "i": ["시작 화면에서 바로 하는 연습 모드(캠페인 기록에 영향 없음)"]}, {"v": "v45", "d": "12-11", "t": "수송 헬기 호위", "i": ["격전·적 후방에서 Green Bag 편대 호위 임무", "9/8 질주 행진 비행 음악(직접 합성)"]}, {"v": "v44", "d": "12-11", "t": "헬기 해금 · 정비", "i": ["처음엔 Love Ball만, 지역을 확보할 때마다 한 종씩 해금", "기체 상태 6단계 유지, 하룻밤에 2단계 정비"]}, {"v": "v43", "d": "12-11", "t": "헬기 4종", "i": ["Love Ball · Thunder Egg · Green Bag · Lunch Box", "로켓 발사기 연사, Lunch Box 전방 기관총 4정"]}, {"v": "v42", "d": "12-11", "t": "기지 어드벤처 · 콜렉션", "i": ["기지 안을 걸으며 동료·PX병과 대화, 술집, 숙소에서 잠자기", "이야기·사진·기록·도색·복장 콜렉션", "목표 지점 화살표, 지역 확보 점수 누적"]}, {"v": "v41", "d": "12-11", "t": "작전 지도 · 반격", "i": ["3×3 헥스 작전 지도, 지역 난이도별 위협, 동료와의 비리 대화", "아군 지역 보너스, 적 반격과 방어 작전"]}, {"v": "v40", "d": "12-11", "t": "캐릭터 선택", "i": ["이어서 하기·초기화, 조종사 두 명 중 선택"]}, {"v": "v39", "d": "12-11", "t": "기지 습격 · 엄폐물", "i": ["무작위 기지 습격, 바위·덤불 엄폐물, 벙커 탑승 연출, 연막 색 아이콘", "술집 3줄 미니게임, 화물은 병사가 직접 날라야 완수"]}, {"v": "v38", "d": "12-11", "t": "조종사 · 구조", "i": ["새 캐릭터 그림, 조종사 권총 탄창, 구조 헬기 요청", "즉석 지원(임무 없이 부상병 후송), 경착륙 탈출", "관측 영역 지정을 X 키로 분리"]}, {"v": "v37", "d": "12-11", "t": "헬기 그림 교체", "i": ["로터 회전·방향 전환 애니메이션"]}, {"v": "v36", "d": "12-11", "t": "무전 · 보급", "i": ["화면 위 무전 기록과 응답 버튼, 동료 잡담·적 감청", "탑재량별 연료, 기지 보급 선택, 보충병·관측조 수송, 숨은 특수부대 연막", "부상병 부축, 병사 말풍선, 대공포·대공미사일", "화물 싣기·전달, 기체 내구도 단계"]}, {"v": "v30", "d": "12-11", "t": "조종사 육성", "i": ["본부(경력·훈장·능력치), 매번 새로 만들어지는 작전과 제한시간", "진지 요청, 본부 교전·회피 명령, 후퇴 엄호, 포위 해제, 스트레스·행운, 술집"]}, {"v": "v20", "d": "12-10", "t": "비행 감각", "i": ["바람, 조작이 없으면 천천히 하강, 고도에 따른 줌", "착륙 시 비스듬한 지상 시점, 조종사 하차·도보", "연료·추락·불시착·예비 헬기"]}, {"v": "v10", "d": "12-10", "t": "임무 시스템", "i": ["무전 교신과 임무 목록, 관측 영역과 포격 요청(지점 지정)", "특수부대 투입, 기지 앞 방어 초소", "한글 입력 상태에서도 키 동작"]}, {"v": "v1", "d": "12-10", "t": "첫 빌드", "i": ["에셋으로 만든 헬기 구출 게임", "기울여 전진, 부상병 구조, 탄약·연막 투하, 산악 지형, 세로 화면 지원, 효과음"]}];
 // ---------------- 게임 설정 (밸런스 조정, 100 = 기본) ----------------
 const GSET_DEF = [
   { k: 'map', n: '맵 길이', d: '작전 지역 길이', min: 50, max: 250 },
@@ -1077,8 +1077,8 @@ function updateBubbles(dt) {
   }
   for (const p of S.posts) {
     if ((p.sayT = (p.sayT || 0) - dt) > 0 || !near(p.x) || p.fallen) continue;
-    const gs = S.sfTeam.filter(m => m.post === p); if (!gs.length) continue;
-    p.sayT = rnd(7, 11); say(pick(gs), pick(p.siege && !p.relieved ? SAY.siege : SAY.post));
+    const grd = S.sfTeam.filter(m => m.post === p); if (!grd.length) continue;
+    p.sayT = rnd(7, 11); say(pick(grd), pick(p.siege && !p.relieved ? SAY.siege : SAY.post));
   }
 }
 function drawBubbles() {
@@ -1480,7 +1480,7 @@ function update(dt) {
         h.job.t += dt;
         if (h.job.t >= h.job.need) {
           const it = h.job.item; h.job = null; SFX.reloadIn();
-          if (it === 'rocket') h.rockets++; else if (it === 'ammo') h.ammo++; else if (it === 'napalm') h.napalm++; else h.smoke++;
+          if (it === 'rocket') h.rockets++; else if (it === 'ammo') h.ammo++; else if (it === 'napalm') h.napalm++; else if (it === 'flare') h.flare = (h.flare || 0) + 1; else h.smoke++;
         }
       }
     } else if (h.job || (h.supplyQ && h.supplyQ.length)) { h.job = null; h.supplyQ = []; banner('보급 중단', '이륙해서 남은 보급이 취소됐어요', 1.4); SFX.reloadOut(); }
@@ -2159,8 +2159,8 @@ function deliverCrate(p, m) {
   if (m.got >= m.n) {
     const nd = p.needs.find(n => n.kind === m.kind); if (nd) nd.done = true; S.deliveries++; addScore(CONFIG.cargo.score);
     p.cheerT = 3.2; SFX.pickup();
-    const gs = S.sfTeam.filter(s => s.post === p), lines = m.kind === 'ammo' ? ['탄약이다!', '살았다!', '이제 싸울 수 있다!', '고맙다!'] : ['밥이다!', '살았다!', '고맙다!', '따뜻한 거다!'];
-    gs.forEach((s, i) => setTimeout(() => S && say(s, lines[i % lines.length], 2.6), i * 260));
+    const grd = S.sfTeam.filter(s => s.post === p), lines = m.kind === 'ammo' ? ['탄약이다!', '살았다!', '이제 싸울 수 있다!', '고맙다!'] : ['밥이다!', '살았다!', '고맙다!', '따뜻한 거다!'];
+    grd.forEach((s, i) => setTimeout(() => S && say(s, lines[i % lines.length], 2.6), i * 260));
     radio('ally', p.name, `${k} 잘 받았다! 고맙다, ${sign()}!`);
     finishMission(m, true);
   } else if (!aboard(m)) banner(`${k} ${m.got}/${m.n}상자 전달`, `기지에서 ${m.n - m.got}상자 더 실어 오세요`, 2.0);
@@ -2303,10 +2303,10 @@ function renderMission() {
   if (!g && S.heli.landed && S.heli.x < BASE_ZONE) {
     const h = S.heli; h.supplyQ = h.supplyQ || [];
     head('기지 보급 · 고른 것만 하나씩 채워요 (연료는 자동)');
-    const cnt = it => ({ rocket: h.rockets, ammo: h.ammo, smoke: h.smoke, napalm: h.napalm })[it] + h.supplyQ.filter(x => x === it).length + (h.job && h.job.item === it ? 1 : 0);
-    for (const [it, nm, cap] of [['rocket', '로켓', HC.rockets], ['ammo', '탄약 상자', HC.ammoCrates], ['smoke', '연막탄', HC.smokes], ['napalm', '네이팜 수류탄', HC.napalm]]) {
+    const cnt = it => ({ rocket: h.rockets, ammo: h.ammo, smoke: h.smoke, napalm: h.napalm, flare: h.flare || 0 })[it] + h.supplyQ.filter(x => x === it).length + (h.job && h.job.item === it ? 1 : 0);
+    for (const [it, nm, cap] of [['rocket', '로켓', HC.rockets], ['ammo', '탄약 상자', HC.ammoCrates], ['smoke', '연막탄', HC.smokes], ['napalm', '네이팜 수류탄', HC.napalm], ...(S.escort ? [['flare', '분홍 신호탄', HC.flares]] : [])]) {
       if (!cap) continue;
-      const have = ({ rocket: h.rockets, ammo: h.ammo, smoke: h.smoke, napalm: h.napalm })[it], q = cnt(it) - have, d = document.createElement('div'); d.className = 'mitem';
+      const have = ({ rocket: h.rockets, ammo: h.ammo, smoke: h.smoke, napalm: h.napalm, flare: h.flare || 0 })[it], q = cnt(it) - have, d = document.createElement('div'); d.className = 'mitem';
       d.innerHTML = `<div class="mt">${nm} ${have}/${cap}${q ? ` <small style="display:inline">(+${q} 대기)</small>` : ''}<small>한 개에 ${HC.resupply[it]}초 · 이륙하면 남은 보급 취소</small></div>`;
       for (const [lab, n] of [['+1', 1], ['가득', 99]]) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = lab; b.disabled = cnt(it) >= cap;
         b.onclick = () => { for (let i = 0; i < n && cnt(it) < cap; i++) h.supplyQ.push(it); SFX.reloadOut(); renderMission(); }; d.appendChild(b); }
@@ -4311,7 +4311,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-if (location.hash === '#dbg') window.DBG = { get S() { return S; }, get career() { return career; }, set career(v) { career = v; }, game, update, setMode, startGame, CONFIG, gy, LAND_OFF, luck, genOperation, newStage, endSortie, callHQ, report, saveCareer, newCareer, BAR, openBar, openBrief, briefGo, openAdv, advNext, advPick, AREAS, TIERS, ADV_SCENES, activeBonus, applyCareerMods, HC, HELI_TYPES, room, heliCond, HULL_N, spawnEnemy, acceptMission, availMissions: typeof availableMissions === "function" ? availableMissions : null, enterBase, get B() { return B; }, doSleep, openColl, openShop, baseDo, storyFor, SIDE, missionGoal, updateEscort, startEscort, safeLzNear, lzHazard, dropSupply, openPractice, startPractice, get practice() { return practice; } };
+if (location.hash === '#dbg') window.DBG = { get S() { return S; }, get career() { return career; }, set career(v) { career = v; }, game, update, setMode, startGame, CONFIG, gy, LAND_OFF, luck, genOperation, newStage, endSortie, callHQ, report, saveCareer, newCareer, BAR, openBar, openBrief, briefGo, openAdv, advNext, advPick, AREAS, TIERS, ADV_SCENES, activeBonus, applyCareerMods, HC, HELI_TYPES, room, heliCond, HULL_N, spawnEnemy, acceptMission, availMissions: typeof availableMissions === "function" ? availableMissions : null, enterBase, get B() { return B; }, doSleep, openColl, openShop, baseDo, storyFor, SIDE, missionGoal, updateEscort, startEscort, safeLzNear, lzHazard, dropSupply, openPractice, startPractice, get practice() { return practice; }, keys };
 if (document.fonts) document.fonts.load(`14px Galmuri11`).catch(() => {});
 </script>
 </body>

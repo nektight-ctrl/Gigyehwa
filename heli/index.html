@@ -231,7 +231,7 @@ const CONFIG = {
   sf: { board: 0.5, unload: 0.4, range: 200, run: 95, score: 1500, done: 2500, fireMin: 0.9, fireMax: 1.8, dmg: 20, range2: 480 },
   mission: { max: 2, bonus: 1000 },   // 동시에 진행할 수 있는 임무 수, 임무 완료 보너스
   // 본부 명령: 적을 보고 교신하면 교전 허가(engage) 또는 교전 금지(avoid). 교전 허가 확률 = base + 행운 × luckK
-  order: { engage: 60, avoid: 40, base: 0.35, luckK: 0.004, killBonus: 100, avoidBonus: 300, seenReset: 8 },
+  order: { engage: 60, avoid: 40, base: 0.35, luckK: 0.004, killBonus: 100, avoidBonus: 300, seenReset: 20 },
   cargo: { n: 2, load: 0.7, unload: 0.6, range: 230, score: 600 },  // 진지 수송: 상자 수(자리 차지), 싣기·내리기 시간
   post: { hp: 100, drain: 0.07, guardRange: 300, siegeHold: [380, 540] }, // 진지: 포위 적 1명당 초당 내구 감소
   retreat: { speed: 30, woundedSpeed: 21, start: 1000, every: [6, 8.5], maxChasers: 6, safeScore: 400 },
@@ -636,7 +636,7 @@ function newStage(st) {
     waveIdx: 0, queue: [], spawnT: 0, ambientT: 2, boss: null, bossSpawned: false,
     barrages: 0, score: 0, kills: 0, rescued: 0, lost: 0, total: 0, delivered: 0, banner: null, ended: false, endT: 0, hint: '',
     timeLeft: st.timeLimit || 360, overtime: false, rtb: 90, order: null, contact: false, seenT: 0, stressGain: 0, scoredKills: 0, deliveries: 0, sieges: 0, covers: 0,
-    violations: 0, forced: 0, posts: [], lastViol: -9, luckStart: 0, bubbles: [], flak: [], aaT: 0, radio: [], chatT: rnd(9, 14), responses: 0,
+    violations: 0, forced: 0, posts: [], lastViol: -9, luckStart: 0, bubbles: [], flak: [], aaT: 0, radio: [], chatT: rnd(25, 35), responses: 0,
     snow: Array.from({ length: 70 }, () => ({ x: Math.random() * 2400, y: Math.random() * H, s: rnd(0.6, 1.6) })),
   };
   // 아군 진지: 요청(탄약·식량·부상자), 포위 여부
@@ -828,10 +828,11 @@ function radio(kind, who, text, opt = {}) {
   if (kind === 'enemy') N(0.3, 0.08, 2600, 'bandpass'); else if (kind !== 'me') FX2.beep();
   return m;
 }
-const respondTarget = () => S && S.radio.slice().reverse().find(m => m.resp && !m.done && m.t < m.life);
+const offerLive = m => { const o = m.data && m.data.o; if (!o) return true; return (o.isPost ? postOffers(o) : offers().filter(x => x.o === o)).length > 0; };
+const respondTarget = () => S && S.radio.slice().reverse().find(m => m.resp && !m.done && m.t < m.life && (m.resp !== 'offer' || offerLive(m)));
 function chatter(dt) {
   S.chatT -= dt; if (S.chatT > 0) return;
-  S.chatT = rnd(13, 22); const r = Math.random();
+  S.chatT = rnd(34, 55); const last = S.radio[S.radio.length - 1]; if (last && last.t < 12) { S.chatT = 10; return; } const r = Math.random();
   if (r < 0.42) { const [w, t] = pick(CHAT); radio('chat', w, t, Math.random() < 0.5 ? { resp: 'banter' } : {}); }
   else if (r < 0.66) radio('quote', '사령관', pick(QUOTES), Math.random() < 0.5 ? { resp: 'banter' } : {});
   else radio('enemy', '감청 · 적 무전', S.posts.some(p => p.siege && !p.relieved && !p.fallen) && Math.random() < 0.3 ? '...포위망 유지해라, 진지에서 아무도 못 나오게...' : pick(INTERCEPT), { resp: 'intercept' });
@@ -1350,7 +1351,7 @@ function updateOps(dt) {
   for (const p of S.posts) {
     if (!p.alerted && Math.abs(p.x - px) < 800) { p.alerted = true; banner(p.name + (p.siege ? ' · 포위됨!' : ' 상공'), '진지 위에서 교신(F) 또는 무전에 응답(V)', 2.2); if (p.siege) SFX.alarm();
       const nd = p.needs.map(n => ({ ammo: '탄약', food: '식량', medevac: '부상자 후송', reinf: `보충병 ${n.n}명` })[n.kind]).join('·');
-      radio('ally', p.name, p.siege ? '포위됐다! 누구든 지원 바란다!' : `헬기 소리 들린다. ${nd} 요청한다!`, { resp: 'offer', data: { o: p } }); }
+      radio('ally', p.name, p.siege ? '포위됐다! 누구든 지원 바란다!' : `헬기 소리 들린다. ${nd} 요청한다!`, postOffers(p).length ? { resp: 'offer', data: { o: p } } : {}); }
     if (!p.siege || p.relieved || p.fallen) continue;
     const n = aliveEnemies().filter(e => e.siege === p).length;
     if (!n) {
@@ -1391,9 +1392,8 @@ function updateOps(dt) {
     if (p) {
       S.cargoT = (S.cargoT || 0) + dt;
       if (S.cargoT >= CONFIG.cargo.unload) {
-        S.cargoT = 0; const q = h.pax.splice(h.pax.findIndex(q => q.cargo && q.post === p), 1)[0], m = q.m; m.got++;
-        S.crates.push({ x: p.x + 40 + rnd(-20, 20), y: gy(p.x + 40) + 4, t: 0 }); FX2.thud();
-        if (m.got >= m.n) { const nd = p.needs.find(n => n.kind === m.kind); if (nd) nd.done = true; S.deliveries++; addScore(CONFIG.cargo.score); finishMission(m, true); }
+        S.cargoT = 0; const q = h.pax.splice(h.pax.findIndex(q => q.cargo && q.post === p), 1)[0];
+        S.crates.push({ x: p.x + 40 + rnd(-20, 20), y: gy(p.x + 40) + 4, t: 0 }); FX2.thud(); deliverCrate(p, q.m);
       }
     } else S.cargoT = 0;
   }
@@ -1432,6 +1432,19 @@ function updateRetreat(g, dt, px) {
 const sfAboard = p => S.heli.pax.filter(q => q.pt === p).length;
 const sfWaiting = p => p.n - p.sent - sfAboard(p);   // 기지에서 대기 중인 특수부대
 const sfLoadTarget = () => S.inserts.find(p => !p.complete && sfWaiting(p) > 0 && hasMission('insert', p));
+// 진지에 화물 한 상자 전달 (착륙해 내리거나, 탄약은 진지 위에서 낙하산 투하해도 인정)
+function deliverCrate(p, m) {
+  m.got++; const k = m.kind === 'ammo' ? '탄약' : '식량';
+  if (m.got >= m.n) {
+    const nd = p.needs.find(n => n.kind === m.kind); if (nd) nd.done = true; S.deliveries++; addScore(CONFIG.cargo.score);
+    p.cheerT = 3.2; SFX.pickup();
+    const gs = S.sfTeam.filter(s => s.post === p), lines = m.kind === 'ammo' ? ['탄약이다!', '살았다!', '이제 싸울 수 있다!', '고맙다!'] : ['밥이다!', '살았다!', '고맙다!', '따뜻한 거다!'];
+    gs.forEach((s, i) => setTimeout(() => S && say(s, lines[i % lines.length], 2.6), i * 260));
+    radio('ally', p.name, `${k} 잘 받았다! 고맙다, ${sign()}!`);
+    finishMission(m, true);
+  } else if (!aboard(m)) banner(`${k} ${m.got}/${m.n}상자 전달`, `기지에서 ${m.n - m.got}상자 더 실어 오세요`, 2.0);
+  else banner(`${k} ${m.got}/${m.n}상자 전달`, '', 1.0);
+}
 // ---------------- 임무 ----------------
 const hasMission = (type, o) => S.missions.some(m => m.type === type && m.o === o);
 function missionText(m) {
@@ -1494,7 +1507,7 @@ function finishMission(m, ok) {
     if (Math.random() < luck() * 0.003) { const h = S.heli, r = Math.floor(Math.random() * 3);
       if (r === 0) { h.rockets = HC.rockets; extra = '행운! 로켓 가득 보급'; } else if (r === 1) { h.fuel = Math.min(HC.fuel, h.fuel + HC.fuel * 0.3); extra = '행운! 연료 +30%'; } else { addScore(500); extra = '행운! 보너스 +500'; } }
     if (m.quick) { addScore(500); extra = (extra ? extra + ' · ' : '') + '신속 응답 +500'; }
-    banner('임무 완료', missionText(m).t + (extra ? ' · ' + extra : ''), 2.2); radio('hq', '본부', `${missionText(m).t} 완료 확인. 수고했다.`);
+    banner('임무 완수!', missionText(m).t + (extra ? ' · ' + extra : ''), 2.2); if (m.type !== 'cargo') radio('hq', '본부', `${missionText(m).t} 완료 확인. 수고했다.`);
   } else { addStress(CONFIG.stress.missionFail); banner('임무 실패', missionText(m).t, 1.8); radio('hq', '본부', `${missionText(m).t}… 실패다. 다음을 준비하라.`); }
 }
 function updateMissions() {
@@ -1581,6 +1594,7 @@ function renderMission() {
 }
 function updateSF(dt) {
   const C = CONFIG.sf;
+  for (const p of S.posts) if (p.cheerT > 0) p.cheerT -= dt;
   for (const m of S.sfTeam) {
     m.y = gy(m.x) + m.dep + dOff(m.dep); m.shotT -= dt;
     if (m.state === 'run') {
@@ -1609,7 +1623,7 @@ function drawSF(m) {
   const x = m.x - S.camX; if (x < -120 || x > W + 120) return;
   shadow(x + 2, m.y, 13);
   const id = m.state === 'run' ? (Math.floor(m.anim * 6) % 2 ? 2 : 1) : 1;
-  if (m.guard) { spr(1, x, m.y, m.face < 0); return; }
+  if (m.guard) { const c = m.post && m.post.cheerT > 0 ? Math.abs(Math.sin((S.t + m.x * 0.01) * 9)) * 9 : 0; spr(1, x, m.y - c, m.face < 0); return; }
   ctx.save(); ctx.filter = 'grayscale(0.7) brightness(0.62) contrast(1.2)'; spr(id, x, m.y, m.face < 0); ctx.restore();
   ctx.fillStyle = '#6fb6ff'; ctx.beginPath(); ctx.moveTo(x - 4, m.y - 66); ctx.lineTo(x + 4, m.y - 66); ctx.lineTo(x, m.y - 60); ctx.fill();
 }
@@ -1964,6 +1978,7 @@ function updateDrops(dt) {
         S.crates.push({ x: d.x, y: gy(d.x) + 4, t: 0 }); FX2.thud();
         for (const a of S.allies) if ((a.state === 'wait' || a.state === 'run') && Math.abs(a.x - d.x) < Q.dropRange + 60) { a.ammo = a.leader ? CONFIG.ally.leaderAmmo : CONFIG.ally.ammo; }
       }
+      if (d.kind === 'ammo') { const pm = S.missions.find(m => m.type === 'cargo' && m.kind === 'ammo' && !m.o.fallen && Math.abs(m.o.x - d.x) < CONFIG.cargo.range); if (pm) deliverCrate(pm.o, pm); }
       if (g && g.req === d.kind) { const m = S.missions.find(m => m.type === 'supply' && m.o === g); if (m) { m.done = true; S.delivered++; addScore(Q.bonus); SFX.pickup(); } g.req = null; g.reqCd = Q.cooldown; if (!m) banner(d.kind === 'ammo' ? '탄약 전달' : '연막 전개', '', 1.2); }
       else if (g && g.req && d.kind !== g.req) { /* 요청과 다른 보급: 효과는 있지만 요청은 남는다 */ }
     }

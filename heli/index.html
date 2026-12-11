@@ -213,7 +213,7 @@ body.portrait #advTitle{top:7%;padding:0 8px}
 .shopList,.collGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.collGrid.one{grid-template-columns:1fr}
 body.portrait .shopList,body.portrait .collGrid{grid-template-columns:1fr}
 .shopIt{flex-direction:row;align-items:center;justify-content:space-between}.shopIt b{color:#f3e6c8;display:block}.shopIt small,.collIt small{color:#9fa7b8;display:block;line-height:1.45}
-.collIt b{color:#f3e6c8}.collIt.lock{opacity:.55}.collIt img{width:100%;max-height:180px;object-fit:contain;background:#0d1118;border-radius:6px;cursor:zoom-in}
+.collIt b{color:#f3e6c8}.collIt.sel{border-color:#ffd166}.collIt.lock{opacity:.55}.collIt img{width:100%;max-height:180px;object-fit:contain;background:#0d1118;border-radius:6px;cursor:zoom-in}
 .collIt .ph{height:90px;display:grid;place-items:center;font-size:40px;color:#59607a;background:#0d1118;border-radius:6px}
 .collIt canvas.sw{position:static;inset:auto;width:150px;height:auto;background:#0d1118;border-radius:6px;align-self:center}.collIt .btn{align-self:flex-start}
 .tabs .btn.on{border-color:#ffd166;color:#ffd166;background:#2e2614}
@@ -287,7 +287,7 @@ const CONFIG = {
     mgInterval: 0.085, mgDmg: 14,
     mgRange: 560, mgSpeed: 1300,
     mgSpread: 0.03, mgSpreadHigh: 0.15, spreadAlt: 500, // 탄착군: 땅 위 spreadAlt 높이에서 최대로 퍼진다(라디안)
-    rockets: 6, rocketDmg: 260, rocketRadius: 70, rocketCd: 0.45,
+    rockets: 6, rocketDmg: 80, rocketRadius: 42, rocketCd: 0.5, salvo: 6, salvoGap: 0.055, // 로켓 발사기: 한 번 누르면 작은 로켓 salvo발을 연달아 (rockets = 일제사격 횟수)
     ammoCrates: 2, smokes: 2,         // 실을 수 있는 탄약 상자·연막탄 수
     // 기지 보급: 한 개당 걸리는 시간(초). 보급 도중 이륙하면 진행 중이던 한 개는 취소
     resupply: { rocket: 1.2, ammo: 2.6, smoke: 2.0 },
@@ -352,7 +352,7 @@ const CONFIG = {
 // =====================================================================
 
 const ASSET = (document.querySelector('meta[name=asset-base]') || {}).content || '../assets/';
-const SPR = {"1":{"w":106,"h":114,"ax":33.8,"ay":112,"mx":70.2,"my":-48},"2":{"w":106,"h":114,"ax":33.8,"ay":112,"mx":69.2,"my":-50},"3":{"w":106,"h":114,"ax":33.8,"ay":112,"mx":51.2,"my":-18},"4":{"w":107,"h":60,"ax":53.5,"ay":59},"5":{"w":120,"h":127,"ax":42.0,"ay":124,"mx":54.0,"my":-69},"6":{"w":120,"h":127,"ax":42.0,"ay":124,"mx":55.0,"my":-59},"7":{"w":120,"h":127,"ax":42.0,"ay":124,"mx":76.0,"my":-61},"8":{"w":120,"h":127,"ax":42.0,"ay":113,"mx":46,"my":-61},"9":{"w":120,"h":127,"ax":42.0,"ay":113,"mx":48,"my":-63},"10":{"w":152,"h":102,"ax":88.0,"ay":100,"mx":-80.0,"my":-33},"11":{"w":152,"h":102,"ax":88.0,"ay":100,"mx":-87.0,"my":-35},"12":{"w":152,"h":102,"ax":88.0,"ay":100,"mx":-47.0,"my":-59},"13":{"w":45,"h":64,"ax":22.5,"ay":32.0},"14":{"w":14,"h":29,"ax":7.0,"ay":14.5},"15":{"w":356,"h":292,"ax":178.0,"ay":290,"mx":-178.0,"my":-133},"16":{"w":356,"h":292,"ax":178.0,"ay":290,"mx":-178.0,"my":-125},"17":{"w":271,"h":194,"ax":141.4,"ay":95.55},"18":{"w":271,"h":194,"ax":141.4,"ay":95.55},"21":{"w":327,"h":162,"ax":143.8,"ay":100},"22":{"w":327,"h":162,"ax":143.8,"ay":100},"25":{"w":320,"h":160,"ax":156.8,"ay":98},"23":{"w":280,"h":211,"ax":103.5,"ay":149},"24":{"w":250,"h":209,"ax":94.5,"ay":147},"26":{"w":326,"h":163,"ax":157.7,"ay":101},"31":{"w":108,"h":109,"ax":35.6,"ay":107,"mx":71.9,"my":-52.6},"32":{"w":107,"h":110,"ax":34.8,"ay":108,"mx":71.9,"my":-56.8},"33":{"w":93,"h":118,"ax":40.6,"ay":116},"34":{"w":112,"h":63,"ax":56.1,"ay":61},"35":{"w":107,"h":116,"ax":43.3,"ay":114,"mx":63.0,"my":-56.0},"36":{"w":107,"h":114,"ax":42.9,"ay":112,"mx":63.7,"my":-50.5},"43":{"w":79,"h":138,"ax":36.8,"ay":136},"44":{"w":80,"h":134,"ax":37.3,"ay":132},"41":{"w":76,"h":138,"ax":38.3,"ay":136,"mx":30,"my":-62},"42":{"w":81,"h":131,"ax":37.3,"ay":129},"37":{"w":62,"h":117,"ax":29.9,"ay":115},"38":{"w":63,"h":118,"ax":31.5,"ay":116}};
+const SPR = {"1":{"w":106,"h":114,"ax":33.8,"ay":112,"mx":70.2,"my":-48},"2":{"w":106,"h":114,"ax":33.8,"ay":112,"mx":69.2,"my":-50},"3":{"w":106,"h":114,"ax":33.8,"ay":112,"mx":51.2,"my":-18},"4":{"w":107,"h":60,"ax":53.5,"ay":59},"5":{"w":120,"h":127,"ax":42.0,"ay":124,"mx":54.0,"my":-69},"6":{"w":120,"h":127,"ax":42.0,"ay":124,"mx":55.0,"my":-59},"7":{"w":120,"h":127,"ax":42.0,"ay":124,"mx":76.0,"my":-61},"8":{"w":120,"h":127,"ax":42.0,"ay":113,"mx":46,"my":-61},"9":{"w":120,"h":127,"ax":42.0,"ay":113,"mx":48,"my":-63},"10":{"w":152,"h":102,"ax":88.0,"ay":100,"mx":-80.0,"my":-33},"11":{"w":152,"h":102,"ax":88.0,"ay":100,"mx":-87.0,"my":-35},"12":{"w":152,"h":102,"ax":88.0,"ay":100,"mx":-47.0,"my":-59},"13":{"w":45,"h":64,"ax":22.5,"ay":32.0},"14":{"w":14,"h":29,"ax":7.0,"ay":14.5},"15":{"w":356,"h":292,"ax":178.0,"ay":290,"mx":-178.0,"my":-133},"16":{"w":356,"h":292,"ax":178.0,"ay":290,"mx":-178.0,"my":-125},"17":{"w":271,"h":194,"ax":141.4,"ay":95.55},"18":{"w":271,"h":194,"ax":141.4,"ay":95.55},"21":{"w":327,"h":162,"ax":143.8,"ay":100},"22":{"w":327,"h":162,"ax":143.8,"ay":100},"25":{"w":320,"h":160,"ax":156.8,"ay":98},"23":{"w":280,"h":211,"ax":103.5,"ay":149},"24":{"w":250,"h":209,"ax":94.5,"ay":147},"26":{"w":326,"h":163,"ax":157.7,"ay":101},"31":{"w":108,"h":109,"ax":35.6,"ay":107,"mx":71.9,"my":-52.6},"32":{"w":107,"h":110,"ax":34.8,"ay":108,"mx":71.9,"my":-56.8},"33":{"w":93,"h":118,"ax":40.6,"ay":116},"34":{"w":112,"h":63,"ax":56.1,"ay":61},"35":{"w":107,"h":116,"ax":43.3,"ay":114,"mx":63.0,"my":-56.0},"36":{"w":107,"h":114,"ax":42.9,"ay":112,"mx":63.7,"my":-50.5},"43":{"w":79,"h":138,"ax":36.8,"ay":136},"44":{"w":80,"h":134,"ax":37.3,"ay":132},"41":{"w":76,"h":138,"ax":38.3,"ay":136,"mx":30,"my":-62},"42":{"w":81,"h":131,"ax":37.3,"ay":129},"37":{"w":62,"h":117,"ax":29.9,"ay":115},"38":{"w":63,"h":118,"ax":31.5,"ay":116},"51":{"w":327,"h":162,"ax":144.0,"ay":100},"52":{"w":327,"h":162,"ax":144.0,"ay":100},"53":{"w":280,"h":213,"ax":103.5,"ay":151},"54":{"w":250,"h":210,"ax":94.5,"ay":148},"55":{"w":320,"h":160,"ax":153.0,"ay":98},"56":{"w":326,"h":163,"ax":153.9,"ay":101},"61":{"w":413,"h":180,"ax":179.2,"ay":118},"62":{"w":413,"h":180,"ax":179.2,"ay":118},"63":{"w":353,"h":191,"ax":141.8,"ay":129},"64":{"w":353,"h":192,"ax":141.2,"ay":130},"65":{"w":452,"h":206,"ax":231.2,"ay":144},"66":{"w":452,"h":206,"ax":231.2,"ay":144},"71":{"w":413,"h":180,"ax":179.2,"ay":118},"72":{"w":413,"h":180,"ax":180.5,"ay":118},"73":{"w":352,"h":191,"ax":141.2,"ay":129},"74":{"w":352,"h":191,"ax":141.2,"ay":129},"75":{"w":452,"h":206,"ax":233.5,"ay":144},"76":{"w":452,"h":206,"ax":230.5,"ay":144}};
 const IMG = {};
 for (const k in SPR) { const im = new Image(); im.src = ASSET + 'sprites/' + String(k).padStart(2, '0') + '.png'; IMG[k] = im; }
 const FACE_SRC = ASSET + 'portraits/pilot.png', FACE = new Image(); FACE.src = FACE_SRC;
@@ -539,7 +539,7 @@ addEventListener('keydown', e => {
   if (game.mode === 'bar') { if (!e.repeat) { const l = BAR_KEYS.findIndex(ks => ks.includes(k)); if (l >= 0) { e.preventDefault(); barPush(l); } } return; }
   if (game.mode === 'base') { if ([' ', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(k)) e.preventDefault(); keys[k] = true;
     if (!e.repeat) { if (k === 'e' || k === ' ' || k === 'enter' || k === 'f') baseInteract(); else if (k === 'c' || k === 'i') openColl('story', 'base'); else if (k === 'm') toggleSound(); } return; }
-  if (['sleep', 'shop', 'coll', 'view'].includes(game.mode)) { if (!e.repeat) { if (k === 'escape') setMode(game.mode === 'view' ? 'coll' : game.mode === 'coll' ? collRet : 'base'); else if (game.mode === 'sleep' && (k === 'enter' || k === ' ' || k === 'e')) doSleep(); } return; }
+  if (['sleep', 'shop', 'coll', 'view'].includes(game.mode)) { if (!e.repeat) { if (k === 'escape') { if (game.mode === 'coll' && collRet === 'brief') openBrief(); else setMode(game.mode === 'view' ? 'coll' : game.mode === 'coll' ? collRet : 'base'); } else if (game.mode === 'sleep' && (k === 'enter' || k === ' ' || k === 'e')) doSleep(); } return; }
   if (game.mode === 'adv') { if (!e.repeat) { e.preventDefault(); if (k === ' ' || k === 'enter') advNext(); else if (/^[1-4]$/.test(k)) advPick(+k - 1); else if (k === 'escape') closeAdv(); } return; }
   if (game.mode === 'brief') { if (!e.repeat) { if (k === 'enter' || k === ' ') { e.preventDefault(); briefGo(); } else if (k === 'escape') enterBase(); else if (BRIEF_MOVE[k]) { e.preventDefault(); briefMove(BRIEF_MOVE[k]); } } return; }
   if (game.mode === 'reset') { if (k === 'escape') setMode('title'); return; }
@@ -698,14 +698,27 @@ function addStress(n) {
   S.stressGain += n * (career.trait === 'calm' ? 0.7 : 1) * (1 - 0.05 * career.stats.nerve) * (1 - 0.15 * bonusCount('calm', career));
 }
 // 능력치·특성을 기체 성능에 반영 (출격할 때마다 기본값에서 다시 계산)
-const HC0 = { speed: HC.speed, accel: HC.accel, mgDmg: HC.mgDmg, hp: HC.hp, fuel: HC.fuel, mgSpread: HC.mgSpread, rockets: HC.rockets, ammoCrates: HC.ammoCrates, smokes: HC.smokes, spares: HC.spares };
-function applyCareerMods() {
-  const s = career ? career.stats : { fly: 0, gun: 0, mech: 0 }, t = career ? career.trait : '';
-  HC.speed = HC0.speed * (1 + 0.03 * s.fly); HC.accel = HC0.accel * (1 + 0.03 * s.fly);
-  HC.mgDmg = HC0.mgDmg * (1 + 0.04 * s.gun) * (t === 'shot' ? 1.15 : 1); HC.mgSpread = HC0.mgSpread * (t === 'shot' ? 0.6 : 1);
+// 헬기 4종: spr = 그림 번호 시작(+1~+6), seats 병력, cargo 화물 상자, spare = 예비 헬기로 나오는지
+const HELI_TYPES = {
+  A: { n: 'Love Ball', d: '작고 빠른 정찰 헬기 · 기관총만', spr: 50, seats: 4, cargo: 2, rockets: 0, hp: 85, fuel: 100, speed: 1.08, accel: 1.1, mg: 1, spare: true },
+  B: { n: 'Thunder Egg', d: '기관총과 로켓 발사기 · 좁은 객실', spr: 20, seats: 2, cargo: 1, rockets: 6, hp: 100, fuel: 100, speed: 1, accel: 1, mg: 1, spare: true },
+  C: { n: 'Green Bag', d: '큰 수송 헬기 · 기관총만 · 큰 연료통·튼튼한 기체', spr: 60, seats: 6, cargo: 4, rockets: 0, hp: 150, fuel: 160, speed: 0.88, accel: 0.85, mg: 1, spare: false, price: 2000 },
+  D: { n: 'Lunch Box', d: '기관총 4정(앞쪽 좁은 각도만, 강력) + 로켓 발사기 · 큰 연료통·튼튼한 기체', spr: 70, seats: 4, cargo: 2, rockets: 6, hp: 170, fuel: 150, speed: 0.9, accel: 0.9, mg: 4, arc: 0.22, spare: false, price: 3500 },
+};
+HC.cargoCap = HC.cargoCap || 1;
+const SPARE_TYPE = 'B'; // 큰 헬기(C·D)를 잃으면 예비로는 이 기체가 나온다
+const heliTypeOwned = (k, C = career) => !HELI_TYPES[k].price || !!(C && (C.coll.bought || []).includes('type:' + k));
+const selHeli = () => (career && career.heliType) || 'B'; // 고른 기체 (기지·지도)
+const curHeliType = () => (game.mode === 'play' && S && S.heliType) || selHeli();
+const HC0 = { speed: HC.speed, accel: HC.accel, mgDmg: HC.mgDmg, hp: HC.hp, fuel: HC.fuel, mgSpread: HC.mgSpread, rockets: HC.rockets, ammoCrates: HC.ammoCrates, smokes: HC.smokes, spares: HC.spares, mgInterval: HC.mgInterval, seats: HC.seats };
+function applyCareerMods(type) {
+  const s = career ? career.stats : { fly: 0, gun: 0, mech: 0 }, t = career ? career.trait : '', T = HELI_TYPES[type || curHeliType()] || HELI_TYPES.B;
+  HC.type = type || curHeliType(); HC.seats = T.seats; HC.cargoCap = T.cargo; HC.mgArc = T.arc || 0; HC.sprBase = T.spr; HC.hitW = SPR[T.spr + 1].w / SPR[21].w;
+  HC.speed = HC0.speed * T.speed * (1 + 0.03 * s.fly); HC.accel = HC0.accel * T.accel * (1 + 0.03 * s.fly);
+  HC.mgDmg = HC0.mgDmg * (T.mg > 1 ? 2.4 : 1) * (1 + 0.04 * s.gun) * (t === 'shot' ? 1.15 : 1); HC.mgSpread = HC0.mgSpread * (t === 'shot' ? 0.6 : 1) * (T.mg > 1 ? 0.5 : 1); HC.mgInterval = HC0.mgInterval * (T.mg > 1 ? 0.7 : 1);
   const bc = k => bonusCount(k, career);
-  HC.hp = Math.round(HC0.hp + 4 * s.mech + (t === 'mech' ? 15 : 0) + 10 * bc('hull')); HC.fuel = Math.round(HC0.fuel * (1 + 0.04 * s.mech + (t === 'mech' ? 0.15 : 0) + 0.1 * bc('fuel')));
-  HC.rockets = HC0.rockets + 2 * bc('rocket'); HC.ammoCrates = HC0.ammoCrates + bc('ammo'); HC.smokes = HC0.smokes + bc('smoke'); HC.spares = HC0.spares + bc('spare');
+  HC.hp = Math.round(T.hp + 4 * s.mech + (t === 'mech' ? 15 : 0) + 10 * bc('hull')); HC.fuel = Math.round(T.fuel * (1 + 0.04 * s.mech + (t === 'mech' ? 0.15 : 0) + 0.1 * bc('fuel')));
+  HC.rockets = T.rockets ? T.rockets + 2 * bc('rocket') : 0; HC.ammoCrates = HC0.ammoCrates + bc('ammo'); HC.smokes = HC0.smokes + bc('smoke'); HC.spares = HC0.spares + bc('spare');
 }
 
 // ---------------- 오늘의 작전: 매번 랜덤 생성 ----------------
@@ -776,7 +789,7 @@ let S = null;
 
 function newStage(st) {
   S = {
-    st, t: 0, camX: 0,
+    st, t: 0, camX: 0, heliType: HC.type || 'B',
     camY: 0, zoom: 1, wind: { v: 0, target: 0, t: 4, cur: 0, streaks: [] }, tilt: 0, pilot: null, zone: null, strikeSpots: [], missions: [], doneMissions: 0, spares: HC.spares, wrecks: [], heli: { fuel: HC.fuel, falling: null, fallT: 0, wrecked: false, x: BASE_X, y: LANDY, vx: 0, vy: 0, face: 1, cap: 3, hp: HC.hp, pax: [], rockets: HC.rockets, ammo: HC.ammoCrates, smoke: HC.smokes, pitch: 0, job: null, fireT: 0, rocketCd: 0, dropCd: 0, hurtT: 0, landed: true, dead: false, deadT: 0, spin: 0, unloadT: 0, rotorT: 0 },
     groups: [], allies: [], enemies: [], sfTeam: [], sfLoadT: 0, bullets: [], rockets: [], eRockets: [], fx: [], walkers: [], drops: [], shells: [], clouds: [], crates: [],
     waveIdx: 0, queue: [], spawnT: 0, ambientT: 2, boss: null, bossSpawned: false,
@@ -845,7 +858,7 @@ function startGame(ai) {
   if (!career) { openCreate(); return; }
   const M = career.map; if (ai == null) ai = M.sel; if (!areaOpen(M, ai)) ai = AREAS.findIndex((_, i) => areaOpen(M, i));
   M.sel = ai; saveCareer(); syncFace();
-  applyCareerMods(); newStage(genOperation(ai, !!(M.threat && M.threat.a === ai))); setMode('play'); SFX.heliIn();
+  applyCareerMods(career.heliType || 'B'); newStage(genOperation(ai, !!(M.threat && M.threat.a === ai))); setMode('play'); SFX.heliIn();
 }
 function setMode(m) {
   game.mode = m; document.body.classList.toggle('ingame', m === 'play' || m === 'pause' || m === 'quit' || m === 'mission');
@@ -1086,8 +1099,8 @@ const enemyBox = e => ({ x0: e.x - 34 * D, x1: e.x + 30 * D, y0: e.y - 88 * D, y
 const allyBox = a => ({ x0: a.x - 24 * D, x1: a.x + 34 * D, y0: a.y - 100 * D, y1: a.y });
 const inBox = (b, x, y) => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1;
 const boxMid = b => ({ x: (b.x0 + b.x1) / 2, y: b.y0 + (b.y1 - b.y0) * 0.4 });
-function heliHit(x, y) { const h = S.heli; if (h.wrecked) return false; const dx = (x - h.x) / (95 * HS), dy = (y - (h.y + 4)) / (44 * HS); return dx * dx + dy * dy <= 1; }
-function heliGun() { const h = S.heli; return { x: h.x + h.face * 92 * HS, y: h.y + 40 * HS }; }
+function heliHit(x, y) { const h = S.heli; if (h.wrecked) return false; const dx = (x - h.x) / (95 * HS * (HC.hitW || 1)), dy = (y - (h.y + 4)) / (44 * HS * (HC.hitW > 1.1 ? 1.15 : 1)); return dx * dx + dy * dy <= 1; }
+function heliGun() { const h = S.heli; return { x: h.x + h.face * 92 * HS * (HC.hitW || 1), y: h.y + 40 * HS }; }
 function addScore(n) { S.score += n; }
 
 function damageEnemy(e, dmg) {
@@ -1177,8 +1190,9 @@ function updateWrecks(dt) {
   // 부서진 기체를 두고 걸어서 기지에 오면 예비 헬기
   if (h.wrecked && P && P.hp > 0 && P.x < BASE_ZONE && S.spares > 0) {
     S.spares--;
+    if (!HELI_TYPES[S.heliType].spare) { S.heliType = SPARE_TYPE; applyCareerMods(SPARE_TYPE); }
     Object.assign(h, { x: BASE_X, y: LANDY, vx: 0, vy: 0, face: 1, cap: 3, hp: HC.hp, fuel: HC.fuel, rockets: HC.rockets, ammo: HC.ammoCrates, smoke: HC.smokes, pitch: 0, job: null, landed: true, wrecked: false, falling: null, fallT: 0, pax: [] });
-    banner('예비 헬기 지급', `헬기 문 앞에서 탑승(C) · 남은 예비 ${S.spares}대`, 2.4); FX2.radio();
+    banner('예비 헬기 지급 · ' + HELI_TYPES[S.heliType].n, `헬기 문 앞에서 탑승(C) · 남은 예비 ${S.spares}대`, 2.4); FX2.radio();
   }
   if (S.noSpareT !== undefined && !S.ended) { S.noSpareT -= dt; if (S.noSpareT <= 0) { S.ended = true; endSortie('crash'); } }
 }
@@ -1204,21 +1218,29 @@ function spawnOffscreen(nearX) {
 }
 function fireRocket() {
   if (game.mode !== 'play' || !S || S.aim) return;
-  const h = S.heli; if (h.dead || h.rockets <= 0 || h.rocketCd > 0) return;
-  h.rockets--; h.rocketCd = HC.rocketCd;
-  const tg = findTarget(900);
-  const x = h.x + h.face * 30 * HS, y = h.y + 32 * HS;
-  let ang = (tg ? Math.atan2(tg.y - y, tg.x - x) : Math.atan2(0.35, h.face)) + rnd(-1, 1) * heliSpread() * 0.6;
-  S.rockets.push({ x, y, vx: Math.cos(ang) * 260 + h.vx * 0.5, vy: Math.sin(ang) * 260, tg, t: 0, turn: 4 * (1 - 0.75 * heliAltK()) });
-  SFX.rocket(); violation('로켓');
+  const h = S.heli; if (h.dead) return;
+  if (!HC.rockets) { if (S.t - (S.noRkT ?? -9) > 2) { S.noRkT = S.t; banner('로켓 없음', HELI_TYPES[S.heliType].n + '은(는) 기관총 전용 기체예요', 1.4); } return; }
+  if (h.rockets <= 0 || h.rocketCd > 0 || h.salvo) return;
+  h.rockets--; h.rocketCd = HC.rocketCd; h.salvo = { n: HC.salvo, t: 0, tg: findTarget(900) }; violation('로켓');
+}
+function updateSalvo(dt) { // 로켓 발사기: 작은 로켓을 빠르게 연달아
+  const h = S.heli, v = h.salvo; if (!v) return; if (h.dead || h.wrecked) { h.salvo = null; return; }
+  v.t -= dt; if (v.t > 0) return; v.t = HC.salvoGap; v.n--;
+  const tg = v.tg && v.tg.ref && !v.tg.ref.dead ? v.tg : (v.tg = findTarget(900)), side = v.n % 2 ? 1 : -1;
+  const x = h.x + h.face * 30 * HS, y = h.y + (32 + side * 5) * HS;
+  const ang = (tg ? Math.atan2(tg.y - y, tg.x - x) : Math.atan2(0.35, h.face)) + rnd(-1, 1) * (heliSpread() * 0.6 + 0.05);
+  S.rockets.push({ x, y, vx: Math.cos(ang) * 320 + h.vx * 0.5, vy: Math.sin(ang) * 320, tg, t: 0, turn: 3 * (1 - 0.75 * heliAltK()), small: true });
+  SFX.rocket(); addFx('flash', x, y, { a: ang, life: 0.04 });
+  if (v.n <= 0) h.salvo = null;
 }
 // 고도가 높을수록 사격이 흩어진다 (0~1 높이 비율도 함께 쓴다)
 function heliAltK() { const h = S.heli; return clamp((gy(h.x) - LAND_OFF - h.y) / HC.spreadAlt, 0, 1); }
 function heliSpread() { return HC.mgSpread + heliAltK() * HC.mgSpreadHigh; }
-function findTarget(range) {
-  const h = S.heli, g = heliGun(); let best = null, bd = 1e9;
+function findTarget(range, arc = 0) {
+  const h = S.heli, g = heliGun(); let best = null, bd = 1e9, nose = 0.15 + h.pitch * HC.leanAngle; // 기관총 포드는 살짝 아래를 향한다
   const consider = (x, y, ref) => {
     const dx = x - g.x; if (dx * h.face < 10 || Math.abs(dx) > range || y < g.y - 30) return;
+    if (arc && Math.abs(Math.atan2(y - g.y, dx * h.face) - nose) > arc) return; // 앞쪽 좁은 각도만
     const d = Math.hypot(dx, y - g.y); if (d < bd) { bd = d; best = { x, y, ref }; }
   };
   for (const e of aliveEnemies()) { const m = boxMid(enemyBox(e)); consider(m.x, m.y, e); }
@@ -1266,12 +1288,12 @@ function update(dt) {
     h.landed = !h.falling && h.y >= ly - 0.5 && skidSlope(h.x) <= HC.maxLandSlope;
     if (h.y >= ly - 0.5 && !h.landed && !h.falling) { bump(h, 0, HC.crashDmg, '경사가 급해 착륙할 수 없어요'); }
     if (h.landed) { h.vx *= Math.pow(0.02, dt); h.vy = Math.min(h.vy, 0); if (!wasLanded) { addFx('dust', h.x, gy(h.x), { r: 70 }); SFX.step(); } }
-    h.fireT -= dt; h.rocketCd -= dt; h.dropCd -= dt; h.hurtT -= dt;
+    h.fireT -= dt; h.rocketCd -= dt; h.dropCd -= dt; h.hurtT -= dt; updateSalvo(dt);
     // 기관총 자동 사격
-    const tg = S.pilot ? null : findTarget(HC.mgRange);
+    const tg = S.pilot ? null : findTarget(HC.mgRange, HC.mgArc);
     if (tg && h.fireT <= 0) {
       const sp = heliSpread(); h.fireT = HC.mgInterval; const g = heliGun(), a = Math.atan2(tg.y - g.y, tg.x - g.x) + rnd(-sp, sp);
-      S.bullets.push({ team: 'heli', x: g.x, y: g.y, vx: Math.cos(a) * HC.mgSpeed, vy: Math.sin(a) * HC.mgSpeed, dmg: HC.mgDmg, t: 0, crit: Math.random() < luck() * 0.0025 });
+      S.bullets.push({ team: 'heli', x: g.x, y: g.y + (HC.mgArc ? rnd(-6, 6) : 0), vx: Math.cos(a) * HC.mgSpeed, vy: Math.sin(a) * HC.mgSpeed, dmg: HC.mgDmg, t: 0, crit: Math.random() < luck() * 0.0025 });
       addFx('flash', g.x, g.y, { a, life: 0.05 }); SFX.heliMg();
     }
     // 로터 소리
@@ -1291,19 +1313,19 @@ function update(dt) {
         }
       }
       // 특수부대 탑승: 내릴 구출 인원이 없고 자리가 있으면 한 명씩
-      else if (h.pax.length < HC.seats && sfLoadTarget()) {
+      else if (room() && sfLoadTarget()) {
         S.sfLoadT += dt;
         if (S.sfLoadT >= CONFIG.sf.board) {
           const p = sfLoadTarget(); S.sfLoadT = 0; const q = { sf: true, pt: p }; h.pax.push(q); boardFromBunker(q, 'sf'); FX2.radio();
-          if (h.pax.length >= HC.seats || !sfLoadTarget()) banner('특수부대 탑승', `${sfPax()}명 · 투입 지점으로 이동`, 1.8);
+          if (!room() || !sfLoadTarget()) banner('특수부대 탑승', `${sfPax()}명 · 투입 지점으로 이동`, 1.8);
         }
       }
       // 진지 수송 화물 싣기 (한 상자가 한 자리)
-      else if (h.pax.length < HC.seats && cargoLoadTarget()) {
+      else if ((t => t && room(t.type === 'cargo'))(cargoLoadTarget())) {
         S.loadT = (S.loadT || 0) + dt;
         if (S.loadT >= (m0 => m0.type === 'cargo' ? CONFIG.cargo.load : 0.45)(cargoLoadTarget())) { S.loadT = 0; const m = cargoLoadTarget();
           const q = m.type === 'cargo' ? { cargo: m.kind, post: m.o, m } : { troop: m.type, m }; h.pax.push(q); if (m.type === 'cargo') SFX.reloadOut(); else boardFromBunker(q, m.type);
-          if (!cargoLoadTarget() || h.pax.length >= HC.seats) banner(m.type === 'cargo' ? '화물 적재 완료' : m.type === 'reinf' ? '보충병 탑승' : '관측조 탑승', `${m.o.name}(으)로 이동`, 1.6); }
+          if (!cargoLoadTarget() || !room(m.type === 'cargo')) banner(m.type === 'cargo' ? '화물 적재 완료' : m.type === 'reinf' ? '보충병 탑승' : '관측조 탑승', `${m.o.name}(으)로 이동`, 1.6); }
       }
       if (h.hp < hullMax(h)) h.hp = Math.min(hullMax(h), h.hp + HC.repair * dt);
       // 보급: 한 개씩 시간을 들여 채운다
@@ -1413,7 +1435,7 @@ function update(dt) {
   S.bullets = S.bullets.filter(b => !b.dead);
   // 로켓 (아군)
   for (const r of S.rockets) {
-    r.t += dt; const sp = Math.min(900, 260 + r.t * 1600);
+    r.t += dt; const sp = Math.min(r.small ? 1000 : 900, (r.small ? 320 : 260) + r.t * 1800);
     if (r.tg && r.tg.ref && !r.tg.ref.dead && r.t < 0.8) {
       const m = r.tg.ref.type === 'grunt' ? boxMid(enemyBox(r.tg.ref)) : boxMid(bossBox(r.tg.ref));
       const want = Math.atan2(m.y - r.y, m.x - r.x), cur = Math.atan2(r.vy, r.vx);
@@ -1477,7 +1499,7 @@ function update(dt) {
     if (S.overtime) S.hint = `작전 시간 종료 · 기지로 귀환 ${Math.ceil(S.rtb)}초`;
     else if (cg.length) S.hint = h.landed && Math.abs(cg[0].post.x - h.x) < CONFIG.cargo.range ? '진지 병사들이 상자를 옮기는 중 · 착륙 유지' : `화물 ${cg.length}상자 · ${cg[0].post.name} 근처에 착륙`;
     else if (sp && S.inserts.some(p => sfAboard(p) && !p.complete)) S.hint = '특수부대 탑승 중 · 파란 깃발 투입 지점에 착륙';
-    else if (h.pax.length >= HC.seats && rp) S.hint = '만석 · 기지로 귀환';
+    else if (!room() && rp) S.hint = '만석 · 기지로 귀환';
     else if (sp && !rp) S.hint = '특수부대 탑승 중 · 파란 깃발 투입 지점에 착륙';
     else if (rp && !S.missions.some(m => m.type === 'rescue' && groupLeft(m.o).length)) S.hint = '기지로 귀환';
     else if (h.pax.some(q => q.troop)) { const q = h.pax.find(q => q.troop); S.hint = `${q.troop === 'obs' ? '관측조' : '보충병'} 탑승 · ${q.m.o.name} 근처에 착륙`; }
@@ -1494,6 +1516,9 @@ function update(dt) {
 const sfPax = () => S.heli.pax.filter(p => p.sf).length;
 const rescuedPax = () => S.heli.pax.filter(p => !p.sf && !p.cargo && !p.troop).length;
 // 탑재량에 따른 연료 소모 배율: 사람 1명당 +10%, 화물 1상자당 +15%
+// 적재: 병력 한 명 = 1/seats, 화물 한 상자 = 1/cargoCap (합이 1까지)
+const loadUsed = () => S.heli.pax.reduce((s, p) => s + (p.cargo ? 1 / HC.cargoCap : 1 / HC.seats), 0);
+const room = (cargo = false) => loadUsed() + (cargo ? 1 / HC.cargoCap : 1 / HC.seats) <= 1.0001;
 const loadFactor = () => 1 + S.heli.pax.reduce((s, p) => s + (p.cargo ? 0.15 : 0.1), 0);
 const sfColor = g => (g.smokes || []).find(s => s.real)?.color || '보라';
 // 기지 탑승 인원은 벙커에서 나와 헬기 문까지 걸어온다. 도착 전에 이륙하면 자리를 비우고 벙커로 돌아간다
@@ -2303,13 +2328,13 @@ function updateAlly(a, dt) {
   const G = a.group, woundedLeft = !a.wounded && G.members.some(b => b.wounded && (b.state === 'wait' || b.state === 'run' || b.state === 'retreat'));
   const mis = hasMission('rescue', G) || (G.kind === 'retreat' && hasMission('cover', G));
   const adhoc = !mis && a.wounded && G.kind !== 'sf'; // 즉석 지원: 임무가 없어도 부상병은 태울 수 있다
-  const canBoard = !h.dead && h.landed && h.pax.length < HC.seats && Math.abs(h.x - a.x) < HC.boardRange && h.x > BASE_ZONE && (mis || adhoc) && !woundedLeft; // 부상병부터
+  const canBoard = !h.dead && h.landed && room() && Math.abs(h.x - a.x) < HC.boardRange && h.x > BASE_ZONE && (mis || adhoc) && !woundedLeft; // 부상병부터
   if ((a.state === 'wait' || a.state === 'retreat') && canBoard) a.state = 'run';
   if (a.state === 'run') {
     if (!canBoard && !(h.landed && Math.abs(door - a.x) < 40)) { a.state = G.kind === 'retreat' && G.started ? 'retreat' : 'wait'; return; }
     const dx = door - a.x; a.face = Math.sign(dx) || 1; a.anim += dt * (a.leader ? 1 : 1.3);
     a.x += Math.sign(dx) * Math.min(Math.abs(dx), (a.wounded ? CONFIG.ally.woundedRun : CONFIG.ally.run) * dt);
-    if (Math.abs(dx) < 10 && h.pax.length < HC.seats) { if (Math.random() < 0.4) say(h, a.wounded ? '고마워…' : '탑승 완료!', 1.6); a.state = 'onboard'; h.pax.push({ leader: a.leader, wounded: a.wounded, group: a.group, adhoc }); if (adhoc) { banner('즉석 지원 · 부상병 탑승', `기지로 데려가면 1명당 ${CONFIG.adhocScore}점`, 1.8); radio('ally', G.name, '부상병을 부탁한다! 고맙다!'); } SFX.reloadOut(); if (h.pax.length >= HC.seats) banner('만석!', '기지로 귀환하세요', 2); else if (a.leader) banner('소대장 탑승', '', 1.6); }
+    if (Math.abs(dx) < 10 && room()) { if (Math.random() < 0.4) say(h, a.wounded ? '고마워…' : '탑승 완료!', 1.6); a.state = 'onboard'; h.pax.push({ leader: a.leader, wounded: a.wounded, group: a.group, adhoc }); if (adhoc) { banner('즉석 지원 · 부상병 탑승', `기지로 데려가면 1명당 ${CONFIG.adhocScore}점`, 1.8); radio('ally', G.name, '부상병을 부탁한다! 고맙다!'); } SFX.reloadOut(); if (!room()) banner('만석!', '기지로 귀환하세요', 2); else if (a.leader) banner('소대장 탑승', '', 1.6); }
     return;
   }
   // 대기 중: 가까운 적에게 응사
@@ -2533,7 +2558,8 @@ function renderBrief() {
   $('briefBody').innerHTML = `<h2>작전 브리핑 · 지역 선택</h2>
   <div class="brief"><div class="card"><svg id="hexSvg" viewBox="0 0 ${W2} ${H2}" role="group" aria-label="작전 지도">${svg}</svg>
     <div class="note">지역을 눌러 고르세요<span class="pc"> (방향키로 이동 · Enter 출격 · Esc 본부)</span> · 확보한 지역 옆 지역이 열려요 · 확보 ${M.own.filter(Boolean).length}/${AREAS.length}</div>
-    <div class="note">받는 보너스: ${bonusText(C) || '없음'}</div></div>
+    <div class="note">받는 보너스: ${bonusText(C) || '없음'}</div>
+    <div class="note">출격 기체: <b style="color:#ffd166">${HELI_TYPES[C.heliType || 'B'].n}</b> (병력 ${HELI_TYPES[C.heliType || 'B'].seats} · 화물 ${HELI_TYPES[C.heliType || 'B'].cargo}${HELI_TYPES[C.heliType || 'B'].rockets ? ' · 로켓' : ''}) <button class="btn" id="bfHeli">기체 바꾸기</button></div></div>
   <div class="card"><h3>${A.n}<span class="tierTag" style="background:${T.col}">${A.tier}단계 · ${T.n}</span></h3>
     <div class="note">${thr ? '적 반격 작전: 기지 습격이 반드시 일어나요 (적 25% 더 많음)' : T.d}</div>
     <div class="note">지역 보너스: <b style="color:${own && !thr ? '#7ee081' : '#9fa7b8'}">${AREA_BONUS[A.b].n}</b> (${AREA_BONUS[A.b].d}) · ${own ? (thr ? '반격 중이라 끊김' : '받는 중') : '확보하면 매 출격에 붙어요'}</div>
@@ -2543,7 +2569,7 @@ function renderBrief() {
   </div></div>
   <div class="row"><button class="btn big" id="bfGo" ${open ? '' : 'disabled'}>${!open ? '잠김' : thr ? '방어 출격' : '출격'}</button><button class="btn big" id="bfBack">본부로</button></div>`;
   for (const g of $('briefBody').querySelectorAll('.hex')) g.addEventListener('click', () => { M.sel = +g.dataset.a; saveCareer(); renderBrief(); });
-  $('bfGo').onclick = () => briefGo(); $('bfBack').onclick = () => enterBase();
+  $('bfGo').onclick = () => briefGo(); $('bfHeli').onclick = () => openColl('heli', 'brief'); $('bfBack').onclick = () => enterBase();
 }
 // ---------------- 동료와의 대화 (ADV): 군 내부 비리 이야기 ----------------
 // 경력 점수 at마다 한 편씩 열린다. 본부에서 '대화하기'를 누르면 시작 (안 봐도 진행에 지장 없음)
@@ -2849,7 +2875,7 @@ const HOTSPOTS = [
   { id: 'locker', x: 330, n: () => '사물함 · 콜렉션' },
   { id: 'board', x: 800, n: () => '게시판 · 조종사 기록' },
   { id: 'bar', x: 1250, n: () => '바 · 술 마시기' },
-  { id: 'heli', x: 2060, n: () => '격납고 헬기 · 도색' },
+  { id: 'heli', x: 2060, n: () => `격납고 · ${HELI_TYPES[selHeli()].n} (기체·도색)` },
 ];
 let B = null;
 function enterBase(msg) {
@@ -2933,7 +2959,7 @@ function drawBaseRoom() {
   ctx.fillStyle = '#3a414a'; ctx.fillRect(2260, 40, 26, F - 40); ctx.fillStyle = '#e0b43a'; for (let y = 60; y < F; y += 40) ctx.fillRect(2262, y, 22, 14);
   ctx.fillStyle = '#6b5a3a'; for (const [x, w2, h2] of [[1770, 70, 50], [1790, 50, 40], [2180, 60, 46]]) ctx.fillRect(x, F - h2 - (x === 1790 ? 50 : 0), w2, h2);
   bText('격납고', 1800, F - 330, '#ffd166', 18);
-  TINT = curSkin(); spr(21, 2060, F + 16 - (SPR[21].h - SPR[21].ay) * 1.45, false, 1, 1.45); TINT = null;
+  { const sid = HELI_TYPES[selHeli()].spr + 1, k = 1.45 * (sid > 60 ? 0.9 : 1); TINT = curSkin(); spr(sid, 2060, F + 16 - (SPR[sid].h - SPR[sid].ay) * k, false, 1, k); TINT = null; }
   // 기둥 · 조명
   ctx.fillStyle = '#14171d'; for (const x of [640, 1160, 1720]) { ctx.fillRect(x - 14, 0, 28, F); ctx.fillStyle = '#1e222a'; ctx.fillRect(x - 14, F - 8, 28, 8); ctx.fillStyle = '#14171d'; }
   for (const x of [260, 520, 900, 1330, 1560, 1900, 2150]) bLamp(x);
@@ -2991,6 +3017,7 @@ const PX_ITEMS = () => [
   { k: 'drink', n: '술 한잔 (술집 미니게임)', d: `쿠폰 1장 또는 봉급 ${BAR_PRICE}`, price: career.tokens > 0 ? 0 : BAR_PRICE },
   { k: 'energy', n: '에너지 음료', d: '스트레스 −3', price: 120 },
   { k: 'choco', n: '초코바 한 상자', d: '스트레스 −6 · PX병이 좋아해요', price: 260 },
+  ...Object.entries(HELI_TYPES).filter(([k, T]) => T.price).map(([k, T]) => ({ k: 'type:' + k, n: '헬기 · ' + T.n, d: heliTypeOwned(k) ? '보유 중 · 격납고에서 골라요' : `병력 ${T.seats}·화물 ${T.cargo} · 튼튼하고 연료통이 커요`, price: T.price, own: heliTypeOwned(k) })),
   ...HELI_SKINS.filter(s => s.price).map(s => ({ k: 'heli:' + s.id, n: '헬기 도색 · ' + s.n, d: owns(HELI_SKINS, 'heli', s) ? '보유 중' : '격납고에서 바꿔요', price: s.price, own: owns(HELI_SKINS, 'heli', s) })),
   ...OUTFITS.filter(s => s.price).map(s => ({ k: 'outfit:' + s.id, n: '복장 · ' + s.n, d: owns(OUTFITS, 'outfit', s) ? '보유 중' : '사물함에서 갈아입어요', price: s.price, own: owns(OUTFITS, 'outfit', s) })),
 ];
@@ -3010,7 +3037,7 @@ function buy(it) {
   C.pay -= it.price;
   if (it.k === 'energy') C.stress = clamp(C.stress - 3, 0, 100);
   else if (it.k === 'choco') C.stress = clamp(C.stress - 6, 0, 100);
-  else { C.coll.bought.push(it.k); if (it.k.startsWith('heli:')) C.coll.heli = it.k.slice(5); else C.coll.outfit = it.k.slice(7); }
+  else { C.coll.bought.push(it.k); if (it.k.startsWith('type:')) C.heliType = it.k.slice(5); else if (it.k.startsWith('heli:')) C.coll.heli = it.k.slice(5); else C.coll.outfit = it.k.slice(7); }
   saveCareer(); SFX.pickup && SFX.pickup(); openShop(it.n + ' 구입!');
 }
 // ---------------- 콜렉션 ----------------
@@ -3029,17 +3056,25 @@ function renderColl() {
     body = `<div class="collGrid one">${Object.entries(LORE).map(([k, l]) => { const ok = C.coll.lore.includes(k); return `<div class="card collIt${ok ? '' : ' lock'}"><b>${ok ? l.n : '???'}</b><small>${ok ? l.t : '동료들의 이야기를 들으면 열려요'}</small></div>`; }).join('')}</div>`;
   } else {
     const isH = collTab === 'heli', list = isH ? HELI_SKINS : OUTFITS, cur = isH ? C.coll.heli : C.coll.outfit;
-    body = `<div class="collGrid">${list.map(it => { const ok = owns(list, isH ? 'heli' : 'outfit', it); return `<div class="card collIt${ok ? '' : ' lock'}"><canvas class="sw" width="150" height="${isH ? 80 : 110}" data-sw="${it.id}"></canvas><b>${it.n}</b><small>${ok ? (it.id === cur ? '사용 중' : '보유') : it.price ? `PX에서 ${it.price} 봉급` : '얻는 법: ' + it.how}</small>${ok && it.id !== cur ? `<button class="btn" data-eq="${it.id}">${isH ? '도색 바꾸기' : '갈아입기'}</button>` : ''}</div>`; }).join('')}</div>`;
+    if (isH) body = `<h3 style="color:#ffd166;margin:4px 0">기체 고르기 · 출격할 헬기</h3><div class="collGrid">${Object.entries(HELI_TYPES).map(([k, T]) => { const ok = heliTypeOwned(k), on = (C.heliType || 'B') === k;
+      return `<div class="card collIt${ok ? '' : ' lock'}${on ? ' sel' : ''}"><canvas class="sw" width="170" height="90" data-ty="${k}"></canvas><b>${k} · ${T.n}${on ? ' (출격 기체)' : ''}</b><small>${T.d}</small>
+      <small>병력 ${T.seats}명 또는 화물 ${T.cargo}상자 · 무장 ${T.mg > 1 ? '기관총 4정' : '기관총'}${T.rockets ? ' + 로켓 발사기' : ''} · 내구도 ${T.hp} · 연료 ${T.fuel} · 속도 ${Math.round(T.speed * 100)}%${T.spare ? '' : ' · 잃으면 예비로는 Thunder Egg'}</small>
+      ${ok ? (on ? '' : `<button class="btn" data-ty-sel="${k}">이 헬기로 출격</button>`) : `<small>PX에서 ${T.price} 봉급</small>`}</div>`; }).join('')}</div><h3 style="color:#ffd166;margin:8px 0 4px">도색</h3>`;
+    body += `<div class="collGrid">${list.map(it => { const ok = owns(list, isH ? 'heli' : 'outfit', it); return `<div class="card collIt${ok ? '' : ' lock'}"><canvas class="sw" width="150" height="${isH ? 80 : 110}" data-sw="${it.id}"></canvas><b>${it.n}</b><small>${ok ? (it.id === cur ? '사용 중' : '보유') : it.price ? `PX에서 ${it.price} 봉급` : '얻는 법: ' + it.how}</small>${ok && it.id !== cur ? `<button class="btn" data-eq="${it.id}">${isH ? '도색 바꾸기' : '갈아입기'}</button>` : ''}</div>`; }).join('')}</div>`;
   }
   $('collBody').innerHTML = `<div class="mhead"><h2>콜렉션</h2><button class="btn" id="collX">✕ 닫기</button></div>
   <div class="row tabs">${tabs.map(([k, n]) => `<button class="btn${k === collTab ? ' on' : ''}" data-tab="${k}">${n}</button>`).join('')}</div>${body}`;
-  $('collX').onclick = () => setMode(collRet);
+  $('collX').onclick = () => collRet === 'brief' ? openBrief() : setMode(collRet);
   for (const b of $('collBody').querySelectorAll('[data-tab]')) b.onclick = () => { collTab = b.dataset.tab; renderColl(); };
   for (const b of $('collBody').querySelectorAll('[data-replay]')) b.onclick = () => { const id = b.dataset.replay; openAdv(STORY_OF(id), { id, replay: true, ret: 'coll' }); };
   for (const b of $('collBody').querySelectorAll('[data-eq]')) b.onclick = () => { if (collTab === 'heli') C.coll.heli = b.dataset.eq; else C.coll.outfit = b.dataset.eq; saveCareer(); renderColl(); };
   for (const im of $('collBody').querySelectorAll('[data-view]')) im.onclick = () => { $('viewImg').src = im.src; $('viewCap').textContent = im.alt; setMode('view'); };
-  for (const c of $('collBody').querySelectorAll('canvas.sw')) { // 견본 그림
-    const isH = collTab === 'heli', it = (isH ? HELI_SKINS : OUTFITS).find(q => q.id === c.dataset.sw), x = c.getContext('2d'), id = isH ? 21 : 41, im = it.rgb ? tinted(id, it.rgb) : IMG[id];
+  for (const b of $('collBody').querySelectorAll('[data-ty-sel]')) b.onclick = () => { C.heliType = b.dataset.tySel; saveCareer(); renderColl(); };
+  for (const c of $('collBody').querySelectorAll('canvas[data-ty]')) { const id = HELI_TYPES[c.dataset.ty].spr + 1, x = c.getContext('2d');
+    const draw = () => { const s = SPR[id], k = Math.min(c.width / s.w, c.height / s.h) * 0.92; x.clearRect(0, 0, c.width, c.height); const sk = curSkin(); x.drawImage(sk ? tinted(id, sk) : IMG[id], (c.width - s.w * k) / 2, (c.height - s.h * k) / 2, s.w * k, s.h * k); };
+    if (IMG[id].complete) draw(); else IMG[id].addEventListener('load', draw, { once: true }); }
+  for (const c of $('collBody').querySelectorAll('canvas.sw[data-sw]')) { // 견본 그림
+    const isH = collTab === 'heli', it = (isH ? HELI_SKINS : OUTFITS).find(q => q.id === c.dataset.sw), x = c.getContext('2d'), id = isH ? HELI_TYPES[C.heliType || 'B'].spr + 1 : 41, im = it.rgb ? tinted(id, it.rgb) : IMG[id];
     const draw = () => { const s = SPR[id], k = Math.min(c.width / s.w, c.height / s.h) * 0.92; x.clearRect(0, 0, c.width, c.height); x.drawImage(it.rgb ? tinted(id, it.rgb) : IMG[id], (c.width - s.w * k) / 2, (c.height - s.h * k) / 2, s.w * k, s.h * k); };
     if (IMG[id].complete) draw(); else IMG[id].addEventListener('load', draw, { once: true });
   }
@@ -3441,7 +3476,7 @@ function drawBoss(b) {
 function drawHeli() {
   const h = S.heli, x = h.x - S.camX; if (h.wrecked) return;
   if (h.dead && h.crashed) {
-    ctx.save(); ctx.filter = 'brightness(0.25)'; spr(21, x, gy(h.x) - LAND_OFF + 22, h.face < 0, 1, HS, HELI_LEVEL + 0.25); ctx.restore(); return;
+    ctx.save(); ctx.filter = 'brightness(0.25)'; spr((HELI_TYPES[S.heliType] || HELI_TYPES.B).spr + 1, x, gy(h.x) - LAND_OFF + 22, h.face < 0, 1, HS, HELI_LEVEL + 0.25); ctx.restore(); return;
   }
   const g0 = gy(h.x), alt = clamp((g0 - LAND_OFF - h.y) / 350, 0, 1);
   if (alt < 1) shadow(x, g0 + 3, 45 * (1 - alt * 0.5), 0.35 * (1 - alt));
@@ -3450,8 +3485,9 @@ function drawHeli() {
   if (h.drawFace === undefined) h.drawFace = h.face;
   if (h.drawFace !== h.face) { h.turnFrom = h.drawFace; h.turnAt = S.t; h.drawFace = h.face; }
   const alt2 = Math.floor(S.t / 0.05) % 2, tp = h.turnAt !== undefined && !h.dead ? (S.t - h.turnAt) / HELI_TURN : 1;
-  let id = alt2 ? 22 : 21, flip = h.face < 0, front = false;
-  if (tp < 1) { if (tp < 0.3) { id = alt2 ? 24 : 23; flip = h.turnFrom < 0; } else if (tp < 0.7) { id = alt2 ? 26 : 25; flip = false; front = true; } else { id = alt2 ? 24 : 23; flip = h.face < 0; } }
+  const sb = S === titleS ? 20 : (HELI_TYPES[S.heliType] || HELI_TYPES.B).spr;
+  let id = sb + (alt2 ? 2 : 1), flip = h.face < 0, front = false;
+  if (tp < 1) { if (tp < 0.3) { id = sb + (alt2 ? 4 : 3); flip = h.turnFrom < 0; } else if (tp < 0.7) { id = sb + (alt2 ? 6 : 5); flip = false; front = true; } else { id = sb + (alt2 ? 4 : 3); flip = h.face < 0; } }
   const tilt = h.dead ? h.spin : front ? (h.windLean ? Math.sin(S.t * 6.1) * 0.06 * Math.abs(h.windLean) : 0) + (h.falling ? Math.sin(S.t * 9) * 0.14 : 0) : HELI_LEVEL + h.pitch * h.face * HC.leanAngle + (h.windLean ? Math.sin(S.t * 6.1) * 0.06 * Math.abs(h.windLean) : 0) + (h.falling ? Math.sin(S.t * 9) * 0.14 : 0); // 바람·추락에 흔들림
   ctx.save();
   if (h.hurtT > 0) ctx.filter = 'brightness(1.8)';
@@ -3484,6 +3520,7 @@ function drawHUD() {
     ctx.fillStyle = '#000'; ctx.fillRect(70 + 190 / 3 - 1, 16, 2, 16); ctx.fillRect(70 + 380 / 3 - 1, 16, 2, 16);
     ctx.fillStyle = '#000c'; ctx.font = `bold 11px ${FONT}`; ctx.fillText(`${t}단계`, 72, 18); ctx.font = `14px ${FONT}`; }
   ctx.fillStyle = '#f3e6c8'; ctx.fillText('로켓', 18, 37);
+  if (!HC.rockets) { ctx.fillStyle = '#9fa7b8'; ctx.font = `12px ${FONT}`; ctx.fillText(`없음 · ${HELI_TYPES[S.heliType].n} 기관총 전용`, 70, 39); ctx.font = `14px ${FONT}`; }
   for (let i = 0; i < HC.rockets; i++) { ctx.fillStyle = i < h.rockets ? '#ff8a4a' : '#3a3528'; ctx.beginPath(); ctx.moveTo(70 + i * 20, 39); ctx.lineTo(84 + i * 20, 44); ctx.lineTo(70 + i * 20, 49); ctx.fill(); }
   ctx.fillStyle = '#f3e6c8'; ctx.fillText('보급', 18, 58);
   for (let i = 0; i < HC.ammoCrates; i++) { ctx.fillStyle = i < h.ammo ? '#c9a45a' : '#3a3528'; ctx.fillRect(70 + i * 22, 60, 17, 13); }
@@ -3491,8 +3528,10 @@ function drawHUD() {
   for (let i = 0; i < HC.smokes; i++) { ctx.fillStyle = i < h.smoke ? '#b8bfcc' : '#3a3528'; ctx.fillRect(sx0 + i * 16, 59, 9, 15); }
   if (!isTouch) { ctx.fillStyle = '#9fa7b8'; ctx.font = `11px ${FONT}`; ctx.fillText('탄약 Q · 연막 R · 교신 F · 관측 X · 포격 G', sx0 + HC.smokes * 16 + 6, 61); ctx.font = `14px ${FONT}`; }
   ctx.fillStyle = '#f3e6c8'; ctx.fillText('탑승', 18, 80);
-  for (let i = 0; i < HC.seats; i++) { const p = h.pax[i]; ctx.fillStyle = p ? (p.cargo ? '#b08a4a' : p.troop === 'obs' ? '#c9a0ff' : p.troop ? '#6f8f4a' : p.sf ? '#4f9dff' : p.leader ? '#ffd166' : p.wounded ? '#e8453c' : '#9fb87a') : '#2c3028'; ctx.fillRect(70 + i * 23, 81, 17, 15); if (p && p.cargo) { ctx.fillStyle = '#5a3e1a'; ctx.fillRect(70 + i * 23, 87, 17, 2); } }
-  if (S.sfTotal) { ctx.fillStyle = '#9fd0ff'; ctx.font = `12px ${FONT}`; ctx.fillText(`특수부대 기지 대기 ${S.inserts.reduce((n, p) => n + sfWaiting(p), 0)} · 투입 ${S.inserts.reduce((n, p) => n + p.done, 0)}/${S.sfTotal}`, 70 + HC.seats * 23 + 8, 83); ctx.font = `14px ${FONT}`; }
+  { const BW = 4 * 23 - 6; ctx.fillStyle = '#2c3028'; ctx.fillRect(70, 81, BW, 15); let bx = 70;
+    for (const p of h.pax) { const w = BW * (p.cargo ? 1 / HC.cargoCap : 1 / HC.seats); ctx.fillStyle = p.cargo ? '#b08a4a' : p.troop === 'obs' ? '#c9a0ff' : p.troop ? '#6f8f4a' : p.sf ? '#4f9dff' : p.leader ? '#ffd166' : p.wounded ? '#e8453c' : '#9fb87a'; ctx.fillRect(bx + 1, 82, w - 2, 13); if (p.cargo) { ctx.fillStyle = '#5a3e1a'; ctx.fillRect(bx + 1, 87, w - 2, 2); } bx += w; }
+    ctx.fillStyle = '#9fa7b8'; ctx.font = `11px ${FONT}`; ctx.fillText(`${h.pax.filter(p => !p.cargo).length}/${HC.seats}명 · 화물 ${h.pax.filter(p => p.cargo).length}/${HC.cargoCap}`, 70 + BW + 6, 83); ctx.font = `14px ${FONT}`; }
+  if (S.sfTotal) { ctx.fillStyle = '#9fd0ff'; ctx.font = `12px ${FONT}`; ctx.fillText(`특수부대 기지 대기 ${S.inserts.reduce((n, p) => n + sfWaiting(p), 0)} · 투입 ${S.inserts.reduce((n, p) => n + p.done, 0)}/${S.sfTotal}`, 70 + 4 * 23 + 110, 83); ctx.font = `14px ${FONT}`; }
   { // 연료 · 예비 헬기
     const low = h.fuel < 25, blink = low && Math.floor(S.t * 4) % 2;
     ctx.fillStyle = blink ? '#ff6b5b' : '#f3e6c8'; ctx.fillText('연료', 18, 102);
@@ -3568,7 +3607,7 @@ function drawHUD() {
   if (ipn && !h.landed && !h.dead) {
     const x = h.x - S.camX; ctx.fillStyle = '#6fb6ff'; ctx.font = `14px ${FONT}`; ctx.textAlign = 'center';
     ctx.fillText('▼ 착륙 · 특수부대 투입', x * S.zoom, (Math.min(gy(h.x) - LAND_OFF + 40, h.y + 60) - S.camY) * S.zoom); ctx.textAlign = 'left';
-  } else if (g && !h.landed && !h.dead && h.pax.length < HC.seats) {
+  } else if (g && !h.landed && !h.dead && room()) {
     const x = h.x - S.camX; ctx.fillStyle = '#7ee081'; ctx.font = `14px ${FONT}`; ctx.textAlign = 'center';
     ctx.fillText('▼ 착륙', x * S.zoom, (Math.min(gy(h.x) - LAND_OFF + 40, h.y + 60) - S.camY) * S.zoom); ctx.textAlign = 'left';
   }
@@ -3668,6 +3707,7 @@ function draw() {
   for (const r of [...S.rockets, ...S.eRockets]) {
     const x = r.x - S.camX, a = Math.atan2(r.vy, r.vx);
     ctx.save(); ctx.translate(x, r.y); ctx.rotate(a);
+    if (r.small) ctx.scale(0.65, 0.7);
     ctx.fillStyle = S.rockets.includes(r) ? '#d8d2c0' : '#7ee081'; ctx.fillRect(-7, -2, 13, 4);
     ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.moveTo(-7, -2); ctx.lineTo(-13 - Math.random() * 5, 0); ctx.lineTo(-7, 2); ctx.fill();
     ctx.restore();
@@ -3729,7 +3769,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-if (location.hash === '#dbg') window.DBG = { get S() { return S; }, get career() { return career; }, set career(v) { career = v; }, game, update, setMode, startGame, CONFIG, gy, LAND_OFF, luck, genOperation, newStage, endSortie, callHQ, report, saveCareer, newCareer, BAR, openBar, openBrief, briefGo, openAdv, advNext, advPick, AREAS, TIERS, ADV_SCENES, activeBonus, applyCareerMods, HC, acceptMission, availMissions: typeof availableMissions === "function" ? availableMissions : null, enterBase, get B() { return B; }, doSleep, openColl, openShop, baseDo, storyFor, SIDE, missionGoal };
+if (location.hash === '#dbg') window.DBG = { get S() { return S; }, get career() { return career; }, set career(v) { career = v; }, game, update, setMode, startGame, CONFIG, gy, LAND_OFF, luck, genOperation, newStage, endSortie, callHQ, report, saveCareer, newCareer, BAR, openBar, openBrief, briefGo, openAdv, advNext, advPick, AREAS, TIERS, ADV_SCENES, activeBonus, applyCareerMods, HC, HELI_TYPES, room, spawnEnemy, acceptMission, availMissions: typeof availableMissions === "function" ? availableMissions : null, enterBase, get B() { return B; }, doSleep, openColl, openShop, baseDo, storyFor, SIDE, missionGoal };
 if (document.fonts) document.fonts.load(`14px Galmuri11`).catch(() => {});
 </script>
 </body>

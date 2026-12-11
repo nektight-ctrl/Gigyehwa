@@ -209,6 +209,24 @@ body.portrait .brief{grid-template-columns:1fr}
 #advChoices .btn{font-size:clamp(12px,3.1cqh,17px);text-align:left;padding:8px 14px;border-color:#9fd0ff;background:#1d2a3c}
 #advSkip{position:absolute;top:2.5%;right:2%}
 body.portrait #advTitle{top:7%;padding:0 8px}
+#oShop,#oColl{background:#07090fee;justify-content:flex-start;padding:2% 3%}
+.shopList,.collGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.collGrid.one{grid-template-columns:1fr}
+body.portrait .shopList,body.portrait .collGrid{grid-template-columns:1fr}
+.shopIt{flex-direction:row;align-items:center;justify-content:space-between}.shopIt b{color:#f3e6c8;display:block}.shopIt small,.collIt small{color:#9fa7b8;display:block;line-height:1.45}
+.collIt b{color:#f3e6c8}.collIt.lock{opacity:.55}.collIt img{width:100%;max-height:180px;object-fit:contain;background:#0d1118;border-radius:6px;cursor:zoom-in}
+.collIt .ph{height:90px;display:grid;place-items:center;font-size:40px;color:#59607a;background:#0d1118;border-radius:6px}
+.collIt canvas.sw{position:static;inset:auto;width:150px;height:auto;background:#0d1118;border-radius:6px;align-self:center}.collIt .btn{align-self:flex-start}
+.tabs .btn.on{border-color:#ffd166;color:#ffd166;background:#2e2614}
+#oView{background:#000e}#oView img{max-width:94%;max-height:80%;object-fit:contain;border-radius:8px;cursor:zoom-out}#viewCap{color:#ffd166}
+#baseUI{position:absolute;right:1%;top:9%;display:none;flex-direction:column;gap:6px;z-index:5}
+body.inbase #baseUI{display:flex}
+body.inbase #touch{display:none!important}
+#bL,#bR{display:none}body.touch #bL,body.touch #bR{display:block}
+body.touch:not(.portrait) #baseUI{top:auto;bottom:4%;right:1%;flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:46%}
+body.portrait #baseUI{position:fixed;left:4vw;right:4vw;top:auto;bottom:calc(env(safe-area-inset-bottom) + 24px);flex-direction:row;flex-wrap:wrap;justify-content:center;gap:10px}
+body.portrait #baseUI .btn{font-size:16px;padding:14px 8px;flex:1 1 28%;order:4}
+body.portrait #bL{order:1!important}body.portrait #bBaseAct{order:2!important}body.portrait #bR{order:3!important}body.portrait #bBaseColl,body.portrait #bBaseRec{flex-basis:40%}
+#baseUI .btn{font-size:clamp(10px,2.8cqh,15px);padding:.35em .8em;min-height:0}
 #barCv{position:static;inset:auto;height:auto;width:100%;max-width:760px;aspect-ratio:760/420;border:2px solid #5a3a20;border-radius:8px;background:#1b120c;touch-action:none}
 </style>
 </head>
@@ -224,14 +242,19 @@ body.portrait #advTitle{top:7%;padding:0 8px}
   <h1>헬기작전</h1>
   <p>조종사를 골라 작전 지도의 지역을 하나씩 되찾으세요. 지역마다 점수를 모으면 아군 지역이 되고, 깊이 들어갈수록 대공포·미사일·장갑차가 기다려요. 제한시간 동안 정찰 비행을 하며 진지·낙오병·특수부대와 무전으로 교신해 임무를 고르고, 적을 만나면 본부의 교전/회피 명령을 따르세요. 출격할수록 경력과 훈장이 쌓이고, 스트레스는 술집에서 풀어요.</p>
   <p id="tWho"></p>
-  <div class="row"><button class="btn big" id="bStart" aria-label="시작"><span id="bStartT">새로 시작</span></button><button class="btn big" id="bReset" style="display:none">초기화</button></div>
+  <div class="row"><button class="btn big" id="bStart" aria-label="시작"><span id="bStartT">새로 시작</span></button><button class="btn big" id="bReset" style="display:none">초기화</button><button class="btn big" id="tColl">콜렉션</button></div>
   <p class="keys">무전(F): 진지 위 → 요청(탄약·식량·부상자) · 연막/후퇴 부대 위 → 구조·엄호 요청 · 적이 보일 때 → 본부 보고(교전 허가면 격파 점수, 교전 금지면 피해서 이동) · 관측(X): 지금 위치에 관측 영역 지정<br><span class="pc">PC: WASD 또는 방향키로 비행 · 기관총은 앞쪽 적을 자동 조준 · 끝까지 내려가면 착륙 · 스페이스/E 로켓 · Q 탄약 투하 · R 연막 투하 · F 교신 · X 관측 영역 · V/B 무전 응답(수락/거절) · G 포격 요청(지점 지정) · T 임무 · C 조종사 하차/탑승(착륙 중) · P 일시정지 (화면 버튼도 함께 사용 가능) · M 소리<br></span>모바일: 왼쪽 가상 스틱으로 비행 · 오른쪽 버튼으로 로켓·탄약·연막·무전(교신·포격 요청)<br>앞으로 기울면 빨라지지만 고도가 조금씩 내려가요 · 조작하지 않으면 제자리에서 천천히 내려앉아요 · 보급품은 기지에 착륙해 있는 동안 하나씩 채워져요 · 연료는 날면서 줄고 기지에서 채워요. 연료가 떨어지거나 기체가 부서지면 추락 — 평평한 땅에 천천히 닿으면 불시착해 조종사가 탈출하고, 기지로 걸어가면 예비 헬기를 받아요<br>높이 오르면 화면이 넓게 축소되고, 낮게 내려오면 다시 확대돼요<br>정찰: 교신(F)을 누른 자리를 중심으로 관측 영역이 생겨요. 그 영역(땅에서 점선 위까지) 안을 날며 제한시간 안에 관측을 채우면(낮게 날수록 빨리 차요) 포격 요청(G)이 켜지고, 누르면 그 지역에 아군 포격이 쏟아져요. 잠시 피했다 돌아와도 이어서 관측 · 관측 영역은 한 번에 하나만</p>
 </div>
 <div class="ov" id="oMission"><div class="mpanel scroll"><div class="mhead"><h2 id="msTitle">임무</h2><button class="btn" id="msX" aria-label="임무 창 닫기">✕ 닫기<i class="pc">T</i></button></div><div id="msBody"></div><div class="row"><button class="btn big" id="msClose">닫기</button></div></div></div>
 <div class="ov" id="oPause"><h2>일시정지</h2><div class="row"><button class="btn big" id="bResume">계속</button><button class="btn big" id="bTitle1">작전 중단</button></div></div>
 <div class="ov" id="oQuit"><h2>작전을 중단할까요?</h2><p>이번 출격 기록은 경력에 남지 않아요.</p><div class="row"><button class="btn big" id="bQuitYes">본부로</button><button class="btn big" id="bQuitNo">계속 비행</button></div></div>
-<div class="ov" id="oResult"><div class="rpanel scroll"><h2 id="rTitle">작전 완료</h2><table id="rTable"></table><div class="row"><button class="btn big" id="bNext">본부로</button></div></div><img id="rArt" alt=""></div>
+<div class="ov" id="oResult"><div class="rpanel scroll"><h2 id="rTitle">작전 완료</h2><table id="rTable"></table><div class="row"><button class="btn big" id="bNext">기지로</button></div></div><img id="rArt" alt=""></div>
 <div class="ov" id="oReset"><h2>모든 기록을 지울까요?</h2><p>조종사·경력·훈장·작전 지도·동료와의 대화 진행이 모두 지워지고 캐릭터 선택부터 다시 시작해요.</p><div class="row"><button class="btn big" id="bResetYes">초기화</button><button class="btn big" id="bResetNo">취소</button></div></div>
+<div id="baseUI"><button class="btn" id="bL" aria-label="왼쪽으로 걷기">◀ 걷기</button><button class="btn" id="bBaseAct">조사·대화<i class="pc">E</i></button><button class="btn" id="bBaseColl">콜렉션<i class="pc">C</i></button><button class="btn" id="bBaseRec">조종사 기록</button><button class="btn" id="bR" aria-label="오른쪽으로 걷기">걷기 ▶</button></div>
+<div class="ov" id="oSleep"><h2>내 숙소</h2><p>오늘은 여기까지. 잠자고 다음 날 아침 출격 준비를 할까요? (스트레스 −4)</p><div class="row"><button class="btn big" id="bSleepYes">잠자기</button><button class="btn big" id="bSleepNo">아직 할 일이 있어요</button></div></div>
+<div class="ov scroll" id="oShop"><div class="hub" id="shopBody"></div></div>
+<div class="ov scroll" id="oColl"><div class="hub" id="collBody"></div></div>
+<div class="ov" id="oView"><img id="viewImg" alt=""><p id="viewCap"></p><button class="btn big" id="viewX">닫기</button></div>
 <div class="ov scroll" id="oBrief"><div class="hub" id="briefBody"></div></div>
 <div class="ov" id="oAdv"><div id="advTitle"></div><button class="btn" id="advSkip">나중에 보기</button><div id="advStage"><img id="advL" alt=""><img id="advR" alt=""></div><div id="advChoices"></div><div id="advBox"><b id="advName"></b><div id="advText"></div><span id="advNext">▼ 누르기 · Space</span></div></div>
 <div class="ov scroll" id="oHub"><div class="hub" id="hubBody"></div></div>
@@ -241,7 +264,7 @@ body.portrait #advTitle{top:7%;padding:0 8px}
   <div class="card"><h3>특성 (하나 고르기)</h3><div class="traits" id="cTraits"></div></div>
   <div class="row"><button class="btn big" id="cOk">입대</button><button class="btn big" id="cBack">돌아가기</button></div></div></div>
 <div class="ov scroll" id="oBar"><div class="hub" style="align-items:center"><h2>술집 · 내 술 받기</h2><p class="note" id="barMsg"></p><canvas id="barCv" width="760" height="420"></canvas>
-  <div class="row barLanes"><button class="btn big" id="barL0">1번 줄<i class="pc">A</i></button><button class="btn big" id="barL1">2번 줄<i class="pc">S</i></button><button class="btn big" id="barL2">3번 줄<i class="pc">D</i></button></div><div class="row"><button class="btn big" id="barOut">본부로</button></div></div></div>
+  <div class="row barLanes"><button class="btn big" id="barL0">1번 줄<i class="pc">A</i></button><button class="btn big" id="barL1">2번 줄<i class="pc">S</i></button><button class="btn big" id="barL2">3번 줄<i class="pc">D</i></button></div><div class="row"><button class="btn big" id="barOut">기지로</button></div></div></div>
 </div></div>
 <script type="module">
 // =====================================================================
@@ -514,8 +537,11 @@ addEventListener('keydown', e => {
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
   const k = keyOf(e);
   if (game.mode === 'bar') { if (!e.repeat) { const l = BAR_KEYS.findIndex(ks => ks.includes(k)); if (l >= 0) { e.preventDefault(); barPush(l); } } return; }
+  if (game.mode === 'base') { if ([' ', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(k)) e.preventDefault(); keys[k] = true;
+    if (!e.repeat) { if (k === 'e' || k === ' ' || k === 'enter' || k === 'f') baseInteract(); else if (k === 'c' || k === 'i') openColl('story', 'base'); else if (k === 'm') toggleSound(); } return; }
+  if (['sleep', 'shop', 'coll', 'view'].includes(game.mode)) { if (!e.repeat) { if (k === 'escape') setMode(game.mode === 'view' ? 'coll' : game.mode === 'coll' ? collRet : 'base'); else if (game.mode === 'sleep' && (k === 'enter' || k === ' ' || k === 'e')) doSleep(); } return; }
   if (game.mode === 'adv') { if (!e.repeat) { e.preventDefault(); if (k === ' ' || k === 'enter') advNext(); else if (/^[1-4]$/.test(k)) advPick(+k - 1); else if (k === 'escape') closeAdv(); } return; }
-  if (game.mode === 'brief') { if (!e.repeat) { if (k === 'enter' || k === ' ') { e.preventDefault(); briefGo(); } else if (k === 'escape') setMode('hub'); else if (BRIEF_MOVE[k]) { e.preventDefault(); briefMove(BRIEF_MOVE[k]); } } return; }
+  if (game.mode === 'brief') { if (!e.repeat) { if (k === 'enter' || k === ' ') { e.preventDefault(); briefGo(); } else if (k === 'escape') enterBase(); else if (BRIEF_MOVE[k]) { e.preventDefault(); briefMove(BRIEF_MOVE[k]); } } return; }
   if (game.mode === 'reset') { if (k === 'escape') setMode('title'); return; }
   if (game.mode === 'hub' || game.mode === 'create') { if (k === 'm') toggleSound(); return; }
   if ([' ', 'arrowup', 'arrowleft', 'arrowright', 'arrowdown'].includes(k)) e.preventDefault();
@@ -616,10 +642,10 @@ function syncFace() { const s = faceSrc(); if (FACE.getAttribute('src') !== s) F
 // ---------------- 작전 지도: 3×3 헥스 ----------------
 // tier: 1 후방(쉬움) ~ 4 적 후방(어려움). 지역마다 점수를 need만큼 모으면 아군 지역
 const TIERS = [null,
-  { n: '후방', col: '#5f9a63', aa: 0, boss: 0, apc2: 0, raid: 0, siege: 0.25, wave: [2, 3], need: 5000, d: '적 장갑차·기지 습격·대공 사격이 없어요' },
-  { n: '접경', col: '#c7a33f', aa: 1, boss: 0.3, apc2: 0, raid: 0, siege: 0.45, wave: [3, 4], need: 8000, d: '높이 날면 대공포가 터져요 · 장갑차가 가끔 나와요' },
-  { n: '격전', col: '#cf7440', aa: 2, boss: 0.55, apc2: 0.25, raid: 0.4, siege: 0.6, wave: [3, 5], need: 11000, d: '대공포와 대공미사일 · 장갑차 · 기지 습격이 있어요' },
-  { n: '적 후방', col: '#c0443c', aa: 3, boss: 0.8, apc2: 0.6, raid: 0.6, siege: 0.7, wave: [4, 5], need: 14000, d: '낮은 고도에서도 미사일이 날아와요 · 중장갑차 · 기지 습격이 잦아요' },
+  { n: '후방', col: '#5f9a63', aa: 0, boss: 0, apc2: 0, raid: 0, siege: 0.25, wave: [2, 3], need: 12000, d: '적 장갑차·기지 습격·대공 사격이 없어요' },
+  { n: '접경', col: '#c7a33f', aa: 1, boss: 0.3, apc2: 0, raid: 0, siege: 0.45, wave: [3, 4], need: 18000, d: '높이 날면 대공포가 터져요 · 장갑차가 가끔 나와요' },
+  { n: '격전', col: '#cf7440', aa: 2, boss: 0.55, apc2: 0.25, raid: 0.4, siege: 0.6, wave: [3, 5], need: 25000, d: '대공포와 대공미사일 · 장갑차 · 기지 습격이 있어요' },
+  { n: '적 후방', col: '#c0443c', aa: 3, boss: 0.8, apc2: 0.6, raid: 0.6, siege: 0.7, wave: [4, 5], need: 32000, d: '낮은 고도에서도 미사일이 날아와요 · 중장갑차 · 기지 습격이 잦아요' },
 ];
 const AREAS = [
   { n: '북부 고원', tier: 3, b: 'spare' }, { n: '철령', tier: 4, b: 'score' }, { n: '적 전진기지', tier: 4, b: 'rocket' },
@@ -645,19 +671,21 @@ function areaNbrs(i) { // 홀수 줄이 반 칸 오른쪽으로 밀린 헥스
   const d = odd ? [[-1, 0], [-1, 1], [0, -1], [0, 1], [1, 0], [1, 1]] : [[-1, -1], [-1, 0], [0, -1], [0, 1], [1, -1], [1, 0]];
   return d.map(([dr, dc]) => [r + dr, c + dc]).filter(([R, C]) => R >= 0 && R < MAP_ROWS && C >= 0 && C < MAP_COLS).map(([R, C]) => R * MAP_COLS + C);
 }
+const CAP_SHARE = 0.34; // 한 번 출격으로 채울 수 있는 확보 진행 최대 비율 → 최소 3번은 출격해야 확보
 const newMap = () => ({ prog: AREAS.map(() => 0), own: AREAS.map(() => false), sel: 6 });
 const areaOpen = (M, i) => M.own[i] || areaRC(i)[0] === MAP_ROWS - 1 || areaNbrs(i).some(j => M.own[j]);
 function fixCareer(C) {
   if (!C) return C;
   C.face = C.face || 'p1'; C.map = C.map || newMap(); C.adv = C.adv || { seen: 0, just: 0, end: '' };
+  C.day = C.day || (C.sorties || 0) + 1; C.pay = C.pay || 0; C.seen = C.seen || []; C.coll = Object.assign({ img: [], lore: [], heli: 'base', outfit: 'base', bought: [] }, C.coll || {});
   return C;
 }
 let memCareer = null; // 저장이 막힌 환경에서는 이 탭에서만 유지
 function loadCareer() { try { const s = localStorage.getItem(CAREER_KEY); if (s) return fixCareer(JSON.parse(s)); } catch (e) {} return fixCareer(memCareer); }
 function saveCareer() { memCareer = career; try { localStorage.setItem(CAREER_KEY, JSON.stringify(career)); } catch (e) {} }
 function newCareer(name, sign, trait, face = 'p1') {
-  return { v: 1, name, sign, trait, face, map: newMap(), adv: { seen: 0, just: 0, end: '' }, sorties: 0, missionsDone: 0, rescued: 0, kills: 0, deliveries: 0, sieges: 0, covers: 0, crashes: 0, shotDown: 0, phoenix: 0, iron: 0,
-    cp: 0, best: 0, stress: 0, barPts: 0, tokens: 0, barVisits: 0, stats: { fly: 0, gun: 0, mech: 0, nerve: 0 }, statPts: 2, medals: [], history: [] };
+  return fixCareer({ v: 1, name, sign, trait, face, map: newMap(), adv: { seen: 0, just: 0, end: '' }, sorties: 0, missionsDone: 0, rescued: 0, kills: 0, deliveries: 0, sieges: 0, covers: 0, crashes: 0, shotDown: 0, phoenix: 0, iron: 0,
+    cp: 0, best: 0, stress: 0, barPts: 0, tokens: 0, barVisits: 0, stats: { fly: 0, gun: 0, mech: 0, nerve: 0 }, statPts: 2, medals: [], history: [] });
 }
 let career = loadCareer();
 const rankOf = cp => RANKS.reduce((r, x) => cp >= x[0] ? x : r, RANKS[0]);
@@ -688,7 +716,7 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function genOperation(ai = null, defense = false) {
   const area = ai == null ? null : AREAS[ai], T = TIERS[area ? area.tier : 3];
-  const day = (career ? career.sorties : 0) + 1, L = Math.round(rnd(6500, 8500));
+  const day = career ? (career.day || career.sorties + 1) : 1, L = Math.round(rnd(6500, 8500));
   const xs = []; for (let x = 1350 + rnd(0, 200); x < L - 150; x += rnd(620, 880)) xs.push(Math.round(x));
   const slots = shuffle(xs.slice());
   const take = (f = () => true) => { const i = slots.findIndex(f); return i < 0 ? null : slots.splice(i, 1)[0]; };
@@ -826,6 +854,8 @@ function setMode(m) {
   $('oTitle').classList.toggle('on', m === 'title');
   $('oHub').classList.toggle('on', m === 'hub'); $('oCreate').classList.toggle('on', m === 'create'); $('oBar').classList.toggle('on', m === 'bar');
   $('oBrief').classList.toggle('on', m === 'brief'); $('oAdv').classList.toggle('on', m === 'adv'); $('oReset').classList.toggle('on', m === 'reset');
+  for (const [id, k] of [['oSleep', 'sleep'], ['oShop', 'shop'], ['oColl', 'coll'], ['oView', 'view']]) $(id).classList.toggle('on', m === k);
+  document.body.classList.toggle('inbase', m === 'base');
   $('oPause').classList.toggle('on', m === 'pause');
   $('oResult').classList.toggle('on', m === 'result' || m === 'over' || m === 'win');
   $('oQuit').classList.toggle('on', m === 'quit');
@@ -841,10 +871,10 @@ function setMode(m) {
 }
 function togglePause() { if (game.mode === 'play') setMode('pause'); else if (game.mode === 'pause') setMode('play'); }
 function toggleSound() { soundOn = !soundOn; snd.setSoundOn(soundOn); $('bSoundT').textContent = soundOn ? '소리 켬' : '소리 끔'; if (!soundOn) snd.stopMusic(); else if (game.mode === 'play') snd.startMusic(); }
-$('bStart').onclick = () => { snd.unlockAudio && snd.unlockAudio(); career ? setMode('hub') : openCreate(); };
+$('bStart').onclick = () => { snd.unlockAudio && snd.unlockAudio(); career ? enterBase() : openCreate(); };
 function renderTitle() {
   $('bStartT').textContent = career ? '이어서 하기' : '새로 시작'; $('bReset').style.display = career ? '' : 'none';
-  $('tWho').textContent = career ? `${rankOf(career.cp)[1]} ${career.name} "${career.sign}" · 출격 ${career.sorties}회 · 확보 지역 ${career.map.own.filter(Boolean).length}/${AREAS.length}` : '';
+  $('tWho').textContent = career ? `${rankOf(career.cp)[1]} ${career.name} "${career.sign}" · 제${career.day}일 · 출격 ${career.sorties}회 · 확보 지역 ${career.map.own.filter(Boolean).length}/${AREAS.length}` : '';
 }
 $('bReset').onclick = () => setMode('reset');
 $('bResetNo').onclick = () => setMode('title');
@@ -865,13 +895,13 @@ $('msClose').onclick = () => closeMission(); $('msX').onclick = () => closeMissi
   $('aimCancel').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); cancelAim(); }); }
 let quitFrom = 'play';
 $('bQuit').onclick = () => { if (game.mode === 'play' || game.mode === 'pause') { quitFrom = game.mode; setMode('quit'); } };
-$('bQuitYes').onclick = () => { S = null; setMode('hub'); };
+$('bQuitYes').onclick = () => { S = null; enterBase(); };
 $('bQuitNo').onclick = () => setMode(quitFrom);
 $('bPause').onclick = () => { if (game.mode === 'play' || game.mode === 'pause') togglePause(); };
 $('bSound').onclick = toggleSound;
 $('bResume').onclick = togglePause;
 $('bTitle1').onclick = () => { quitFrom = 'pause'; setMode('quit'); };
-$('bNext').onclick = () => { S = null; setMode('hub'); };
+$('bNext').onclick = () => { S = null; enterBase(); };
 renderTitle();
 
 // ---------------- 헬퍼 ----------------
@@ -2058,7 +2088,7 @@ function drawPilot(P) {
   // 41·42 걷기, 43·44 K5 권총 사격 (쏠 때 43 → 반동 44)
   const id = P.shotT > 0 ? (P.shotT > 0.09 ? 43 : 44) : moving ? (Math.floor(P.anim * 6) % 2 ? 42 : 41) : 41;
   ctx.save(); if (P.hurtT > 0) ctx.filter = 'brightness(1.9) saturate(0.5)';
-  spr(id, x, P.y, P.face < 0); ctx.restore();
+  TINT = curOutfit(); spr(id, x, P.y, P.face < 0); TINT = null; ctx.restore();
   ctx.fillStyle = '#9fd0ff'; ctx.font = `12px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('조종사', x + 4, P.y - 74);
   ctx.fillStyle = '#331'; ctx.fillRect(x - 16, P.y - 70, 32, 4); ctx.fillStyle = '#7ee081'; ctx.fillRect(x - 16, P.y - 70, 32 * Math.max(0, P.hp / CONFIG.pilot.hp), 4);
   ctx.font = `11px ${FONT}`; ctx.fillStyle = P.rounds + P.mags * CONFIG.pilot.magSize > 0 ? '#ffd166' : '#ff6b5b';
@@ -2376,14 +2406,15 @@ function endSortie(kind) {
   C.stress = clamp(Math.round(C.stress + S.stressGain), 0, 100); S.stressGain = 0;
   if (kind === 'rtb' && C.stress >= 80) C.iron++;
   C.cp += score; C.best = Math.max(C.best, score);
+  const pay = Math.round(score / 8) + (kind === 'rtb' ? 100 : 0); C.pay = (C.pay || 0) + pay; C.rested = false;
   C.barPts += score; let tok = 0;
   while (C.barPts >= CONFIG.bar.cost) { C.barPts -= CONFIG.bar.cost; if (C.tokens < CONFIG.bar.maxTokens) { C.tokens++; tok++; } }
   // 작전 지역 확보 진행
   let areaRow = null, captured = false; const ai = S.st.area;
   if (ai != null && C.map) { const M = C.map, A = AREAS[ai], need = TIERS[A.tier].need;
     if (M.own[ai]) areaRow = [A.n, '아군 지역 (확보 완료)'];
-    else { M.prog[ai] = Math.min(need, M.prog[ai] + score); if (M.prog[ai] >= need) { M.own[ai] = true; captured = true; }
-      areaRow = [A.n, captured ? '지역 확보! 아군 지역이 됐어요' : `확보 ${M.prog[ai]} / ${need}`]; } }
+    else { const gain = Math.min(score, Math.round(need * CAP_SHARE)); M.prog[ai] = Math.min(need, M.prog[ai] + gain); if (M.prog[ai] >= need) { M.own[ai] = true; captured = true; }
+      areaRow = [A.n, captured ? '지역 확보! 아군 지역이 됐어요' : `확보 +${gain}${gain < score ? ` (한 번 최대 ${Math.round(need * CAP_SHARE)})` : ''} → ${M.prog[ai]} / ${need} (${Math.floor(M.prog[ai] / need * 100)}%)`]; } }
   // 적 반격: 방어 작전 결과 → 남은 기회 줄이기 → 새 반격
   const counterRows = [];
   if (C.map) { const M = C.map;
@@ -2407,15 +2438,15 @@ function endSortie(kind) {
     ['작전', S.st.name], ...(areaRow ? [areaRow] : []), ...counterRows, ['완료한 임무', S.doneMissions], ['구조', S.rescued + '명'], ['진지 수송', S.deliveries + '회'],
     ['격파 (점수 인정/전체)', `${S.scoredKills} / ${S.kills}`], ...(S.violations ? [['명령 위반', S.violations + '회']] : []),
     ...(bonus ? [['기체 보존 보너스', '+' + bonus]] : []), ['작전 점수', score + (kind === 'crash' ? ' (격추 −50%)' : kind === 'late' ? ' (지연 −20%)' : kind === 'rescue' ? ' (구조 −30%)' : kind === 'captured' ? ' (기지 함락 −70%)' : '')],
-    ['스트레스', `${stress0} → ${C.stress}`], ['행운', `${luck0} → ${luck()}`],
+    ['봉급', `+${pay} (보유 ${C.pay})`], ['스트레스', `${stress0} → ${C.stress}`], ['행운', `${luck0} → ${luck()}`],
     ['계급', promoted ? `${rank0[1]} → ${rank1[1]} 진급!` : rank1[1]], ...(pts ? [['능력치 포인트', '+' + pts]] : []),
     ['술집 쿠폰', tok ? `+${tok}장 (보유 ${C.tokens})` : `보유 ${C.tokens} · 다음까지 ${CONFIG.bar.cost - C.barPts}점`],
     ...(medals.length ? [['새 훈장', medals.map(m => m.n).join(', ')]] : []),
-    ...(advReady ? [['동료와의 대화', '새 대화가 생겼어요 (본부)']] : []),
+    ...(advReady ? [['동료와의 대화', '기지에 할 얘기가 있는 동료가 있어요 (!)']] : []),
   ];
   $('rTitle').textContent = captured ? '지역 확보 · ' + AREAS[ai].n : kind === 'rtb' ? '귀환 · ' + S.st.name : kind === 'late' ? '귀환 지연 · 작전 종료' : kind === 'rescue' ? '구조 헬기로 귀환 · 작전 종료' : kind === 'captured' ? '기지 함락 · 게임 오버' : '격추 · 작전 실패';
   $('oResult').classList.toggle('art', kind === 'rtb');
-  if (kind === 'rtb') $('rArt').src = pick(CLEAR_ART);
+  if (kind === 'rtb') { const ai2 = Math.floor(Math.random() * CLEAR_ART.length); $('rArt').src = CLEAR_ART[ai2]; if (!C.coll.img.includes('art' + (ai2 + 1))) { C.coll.img.push('art' + (ai2 + 1)); saveCareer(); } }
   $('rTable').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${esc(r[1])}</td></tr>`).join('');
   if (kind === 'rtb') SFX.clear(); else SFX.over();
   setMode('result');
@@ -2428,11 +2459,11 @@ function renderHub() {
   const stat = k => `<div class="stat"><span>${STATS[k].n}</span><b class="pips">${'■'.repeat(C.stats[k])}${'□'.repeat(Math.max(0, 10 - C.stats[k]))}</b><small>점당 ${STATS[k].d}</small><button class="btn" data-up="${k}" ${C.statPts > 0 && C.stats[k] < 10 ? '' : 'disabled'}>+</button></div>`;
   const own = C.map.own.filter(Boolean).length, kv = [['확보 지역', `${own}/${AREAS.length}`], ['동료와의 대화', `${C.adv.seen}/${ADV_SCENES.length}`], ['출격', C.sorties], ['완료 임무', C.missionsDone], ['구조', C.rescued + '명'], ['교전 격파', C.kills], ['진지 수송', C.deliveries], ['포위 해제', C.sieges], ['후퇴 엄호', C.covers], ['불시착', C.crashes], ['격추', C.shotDown], ['최고 점수', C.best]];
   const kname = { rtb: '<span class="ok">귀환</span>', late: '<span class="ng">지연</span>', crash: '<span class="ng">격추</span>' };
-  const sc = advPending(), sp = sc ? ADV_WHO[sc.who]() : null;
+  const sc = null, sp = null; // 동료와의 대화는 기지에서
   $('hubBody').innerHTML = `<h2>본부 · 조종사 기록</h2>
   ${sc ? `<div class="card advCall"><div class="who"><div class="pf"><img src="${sp.img}" alt=""></div><div><b>새 대화 · ${sc.title}</b><small>${esc(sp.n)}이(가) 할 얘기가 있대요. 선택 사항이라 안 봐도 출격할 수 있어요.</small></div><button class="btn big" id="hAdv" style="margin-left:auto">대화하기</button></div></div>` : ''}
   ${C.map.threat ? `<div class="card threatCall"><b>⚠ 적 반격 · ${AREAS[C.map.threat.a].n}</b><small>작전 지도에서 이 지역으로 출격해 기지로 밀려오는 적을 막아 내세요. 남은 기회 ${C.map.threat.left}번 · 못 막으면 지역을 잃어요. 그동안 이 지역 보너스는 끊겨요.</small></div>` : ''}
-  <div class="row"><button class="btn big" id="hGo">작전 지도 · 출격</button><button class="btn big" id="hBar" ${C.tokens > 0 ? '' : 'disabled'}>술집 (쿠폰 ${C.tokens})</button><button class="btn big" id="hNew">${newConfirm ? '정말 새로 만들까요? (기록 삭제)' : '새 조종사'}</button></div>
+  <div class="row"><button class="btn big" id="hGo">기지로</button><button class="btn big" id="hBar" ${C.tokens > 0 ? '' : 'disabled'}>술집 (쿠폰 ${C.tokens})</button><button class="btn big" id="hNew">${newConfirm ? '정말 새로 만들까요? (기록 삭제)' : '새 조종사'}</button></div>
   <div class="hcols">
     <div class="card">
       <div class="who"><div class="pf"><img src="${faceSrc()}" alt="조종사 사진"><span class="rank">${rk[1]}</span></div><div><b>${esc(C.name)}</b> <span style="color:#9fd0ff">"${esc(C.sign)}"</span>
@@ -2448,7 +2479,7 @@ function renderHub() {
     <div class="card"><h3>훈장 ${C.medals.length}/${MEDALS.length}</h3><div class="medals">${MEDALS.map(m => `<span class="medal${C.medals.includes(m.id) ? ' on' : ''}" title="${m.d}">${C.medals.includes(m.id) ? '★' : '☆'} ${m.n} <small>${m.d}</small></span>`).join('')}</div></div>
   </div>
   <div class="note" style="text-align:center">술집 쿠폰: 작전 점수 ${CONFIG.bar.cost}점마다 1장 (다음까지 ${CONFIG.bar.cost - C.barPts}점 · 최대 ${CONFIG.bar.maxTokens}장) · 기록은 이 기기 브라우저에 저장돼요</div>`;
-  $('hGo').onclick = () => { newConfirm = false; openBrief(); };
+  $('hGo').onclick = () => { newConfirm = false; enterBase(); };
   if ($('hAdv')) $('hAdv').onclick = () => openAdv();
   $('hBar').onclick = () => openBar();
   $('hNew').onclick = () => { if (!newConfirm) { newConfirm = true; renderHub(); return; } newConfirm = false; openCreate(); };
@@ -2470,7 +2501,7 @@ function renderTraits() {
   for (const b of $('cTraits').querySelectorAll('.trait')) b.onclick = () => { cTrait = b.dataset.t; renderTraits(); };
 }
 $('cOk').onclick = () => {
-  const p = pilotOf(cChar); career = newCareer($('cName').value.trim() || p.name, $('cSign').value.trim() || p.sign, cTrait, cChar); saveCareer(); syncFace(); setMode('hub');
+  const p = pilotOf(cChar); career = newCareer($('cName').value.trim() || p.name, $('cSign').value.trim() || p.sign, cTrait, cChar); saveCareer(); syncFace(); B = null; enterBase('하늘둥지 기지에 배속됐어요. PX병에게 인사하고, 숙소에서 자면 다음 날 첫 출격!');
 };
 $('cBack').onclick = () => setMode(career ? 'hub' : 'title');
 syncFace();
@@ -2490,14 +2521,15 @@ function renderBrief() {
     svg += `<g class="hex${i === M.sel ? ' sel' : ''}${open ? '' : ' lock'}${thr ? ' thr' : ''}" data-a="${i}"><polygon points="${hexPts(cx, cy, R - 2)}" fill="${fill}"/>`
       + `<text x="${cx}" y="${cy - 12}" font-size="14">${thr ? '⚠ ' : own ? '⚑ ' : open ? '' : '🔒 '}${A.n}</text>`
       + `<text class="s" x="${cx}" y="${cy + 6}">${thr ? '적 반격!' : own ? '아군 지역' : T.n + ' · ' + pct + '%'}</text>`
-      + `<text class="s b" x="${cx}" y="${cy + 22}">${AREA_BONUS[A.b].n}</text></g>`;
+      + `<text class="s b" x="${cx}" y="${cy + 22}">${AREA_BONUS[A.b].n}</text>`
+      + (!own && open ? `<rect x="${cx - 30}" y="${cy + 28}" width="60" height="6" rx="3" fill="#0008"/><rect x="${cx - 30}" y="${cy + 28}" width="${Math.max(0, 60 * Math.min(1, M.prog[i] / T.need)).toFixed(1)}" height="6" rx="3" fill="#7ee081"/>` : '') + `</g>`;
   });
   const by = oy + 1.5 * R * (MAP_ROWS - 1) + R + 24;
   svg += `<text x="${W2 / 2}" y="${by}" fill="#9fd0ff" text-anchor="middle" font-size="14">▲ 아군 기지 · 아래 줄부터 출격 ▲</text><text x="${W2 / 2}" y="12" fill="#ff8a7a" text-anchor="middle" font-size="12">▼ 적 지역 ▼</text>`;
   const i = M.sel, A = AREAS[i], T = TIERS[A.tier], open = areaOpen(M, i), own = M.own[i];
   const th = [['적 장갑차', T.boss > 0], ['기지 습격', T.raid > 0 || (M.threat && M.threat.a === i)], ['대공포', T.aa >= 1], ['대공미사일', T.aa >= 2]];
   const thr = M.threat && M.threat.a === i;
-  const status = thr ? `적 반격! 출격하면 초반에 적이 기지로 대거 몰려와요. 막아 내면 지역을 지키고 능력치 +1. 남은 기회 ${M.threat.left}번.` : own ? '아군 지역이에요. 계속 출격해 점수를 벌 수 있어요.' : open ? `점수 ${T.need}점을 모으면 아군 지역이 돼요.` : '잠겨 있어요. 붙어 있는 지역을 먼저 확보하세요.';
+  const status = thr ? `적 반격! 출격하면 초반에 적이 기지로 대거 몰려와요. 막아 내면 지역을 지키고 능력치 +1. 남은 기회 ${M.threat.left}번.` : own ? '아군 지역이에요. 계속 출격해 점수를 벌 수 있어요.' : open ? `이 지역에서 여러 번 출격해 점수 ${T.need}점을 모으면 아군 지역이 돼요.` : '잠겨 있어요. 붙어 있는 지역을 먼저 확보하세요.';
   $('briefBody').innerHTML = `<h2>작전 브리핑 · 지역 선택</h2>
   <div class="brief"><div class="card"><svg id="hexSvg" viewBox="0 0 ${W2} ${H2}" role="group" aria-label="작전 지도">${svg}</svg>
     <div class="note">지역을 눌러 고르세요<span class="pc"> (방향키로 이동 · Enter 출격 · Esc 본부)</span> · 확보한 지역 옆 지역이 열려요 · 확보 ${M.own.filter(Boolean).length}/${AREAS.length}</div>
@@ -2506,12 +2538,12 @@ function renderBrief() {
     <div class="note">${thr ? '적 반격 작전: 기지 습격이 반드시 일어나요 (적 25% 더 많음)' : T.d}</div>
     <div class="note">지역 보너스: <b style="color:${own && !thr ? '#7ee081' : '#9fa7b8'}">${AREA_BONUS[A.b].n}</b> (${AREA_BONUS[A.b].d}) · ${own ? (thr ? '반격 중이라 끊김' : '받는 중') : '확보하면 매 출격에 붙어요'}</div>
     <div class="meter"><span>확보 진행</span><div class="bar"><i style="width:${own ? 100 : Math.min(100, M.prog[i] / T.need * 100)}%;background:${own ? '#3f7fb8' : '#7ee081'}"></i></div><em>${own ? '완료' : Math.floor(M.prog[i] / T.need * 100) + '%'}</em></div>
-    <div class="note">${own ? '' : `${M.prog[i]} / ${T.need}점 · `}${status}</div>
+    <div class="note">${own ? '' : `${M.prog[i]} / ${T.need}점 · 한 번 출격에 최대 ${Math.round(T.need * CAP_SHARE)}점까지 쌓여요 (최소 ${Math.ceil(1 / CAP_SHARE)}번 출격) · `}${status}</div>
     <h3>예상 위협</h3><ul class="threats">${th.map(([n, y]) => `<li class="${y ? 'yes' : 'no'}">${n}: ${y ? '있음' : '없음'}</li>`).join('')}<li>적 병력: ${['', '적음', '보통', '많음', '아주 많음'][A.tier]}</li></ul>
   </div></div>
   <div class="row"><button class="btn big" id="bfGo" ${open ? '' : 'disabled'}>${!open ? '잠김' : thr ? '방어 출격' : '출격'}</button><button class="btn big" id="bfBack">본부로</button></div>`;
   for (const g of $('briefBody').querySelectorAll('.hex')) g.addEventListener('click', () => { M.sel = +g.dataset.a; saveCareer(); renderBrief(); });
-  $('bfGo').onclick = () => briefGo(); $('bfBack').onclick = () => setMode('hub');
+  $('bfGo').onclick = () => briefGo(); $('bfBack').onclick = () => enterBase();
 }
 // ---------------- 동료와의 대화 (ADV): 군 내부 비리 이야기 ----------------
 // 경력 점수 at마다 한 편씩 열린다. 본부에서 '대화하기'를 누르면 시작 (안 봐도 진행에 지장 없음)
@@ -2519,16 +2551,19 @@ const ADV_WHO = {
   kang: () => ({ n: '강도현 상사 · 정비반', img: ASSET + 'portraits/comrade.png' }),
   mate: () => { const m = mateOf(); return { n: m.name + ' 중위 · 동료 조종사', img: ASSET + m.src }; },
   me: () => ({ n: career.name, img: faceSrc() }),
+  px: () => ({ n: 'PX병 이준호 상병', img: ASSET + 'sprites/31.png', spr: true }),
+  kim: () => ({ n: '의무병 김 하사', img: ASSET + 'sprites/31.png', spr: true }),
+  choi: () => ({ n: '특임대 최 중사', img: ASSET + 'portraits/choi.png' }),
 };
 const ADV_SCENES = [
-  { at: 2000, who: 'kang', title: '빈 탄약 상자', steps: [
+  { at: 2000, who: 'kang', title: '빈 탄약 상자', lore: 'scandal', steps: [
     { w: 'narr', t: '출격을 마치고 돌아온 격납고. 강 상사가 장부를 끼고 다가온다.' },
     { w: 'kang', t: '{me}, 잠깐 시간 되나. 이상한 게 있어서.' },
     { w: 'kang', t: '장부엔 로켓이 마흔 발 들어왔다고 돼 있는데, 창고엔 스물여덟 발뿐이야.' },
     { w: 'me', t: '열두 발이 어디로 갔다는 거예요?' },
     { w: 'kang', t: '그걸 모르겠어. 인수 서명은 보급과장 거고.' },
     { choice: [
-      { t: '같이 장부를 다시 맞춰 봐요.', just: 1, stress: 2, reply: [{ w: 'kang', t: '고맙네. 우선 사진부터 찍어 두지. 아직은 아무한테도 말하지 말고.' }] },
+      { t: '같이 장부를 다시 맞춰 봐요.', just: 1, stress: 2, img: 'ledger', reply: [{ w: 'kang', t: '고맙네. 우선 사진부터 찍어 두지. 아직은 아무한테도 말하지 말고.' }] },
       { t: '괜히 엮이지 말아요, 상사님.', stress: -2, reply: [{ w: 'kang', t: '…그래, 자네 말도 맞아. 그래도 난 좀 더 지켜보겠네.' }] },
     ] },
     { w: 'narr', t: '그날 밤, 탄약고 불빛이 늦게까지 켜져 있었다.' },
@@ -2593,18 +2628,21 @@ const ADV_SCENES = [
 let ADV = null;
 const advPending = () => { const C = career; if (!C || !C.adv) return null; const sc = ADV_SCENES[C.adv.seen]; return sc && C.cp >= sc.at ? sc : null; };
 const advFill = t => t.replace(/\{me\}/g, career.name).replace(/\{mate\}/g, mateOf().name).replace(/\{sign\}/g, career.sign);
-function openAdv() {
-  const sc = advPending(); if (!sc) return;
-  ADV = { sc, q: (typeof sc.steps === 'function' ? sc.steps(career) : sc.steps).slice(), i: -1, eff: { just: 0, stress: 0, tokens: 0, end: '' }, choosing: false, partner: sc.who };
-  $('advTitle').textContent = `동료와의 대화 ${career.adv.seen + 1}/${ADV_SCENES.length} · ${sc.title}`;
+function openAdv(sc, o) {
+  if (!sc) { sc = advPending(); if (!sc) return; o = { id: 'c' + (career.adv.seen + 1), main: true, ret: B ? 'base' : 'hub' }; }
+  o = o || {}; if (o.main === undefined) o.main = /^c\d$/.test(o.id || '');
+  ADV = { sc, o, q: (typeof sc.steps === 'function' ? sc.steps(career) : sc.steps).slice(), i: -1, eff: { just: 0, stress: 0, tokens: 0, end: '', imgs: [] }, choosing: false, partner: sc.who };
+  $('advTitle').textContent = o.replay ? `다시 보기 · ${sc.title}` : o.main ? `군 비리 ${career.adv.seen + 1}/${ADV_SCENES.length} · ${sc.title}` : `동료 이야기 · ${sc.title}`;
+  $('advSkip').textContent = o.replay ? '닫기' : '나중에 보기';
   $('advR').src = faceSrc(); $('advChoices').classList.remove('on');
   setMode('adv'); advNext();
 }
 function advShow(s) {
   const who = s.w === 'narr' || s.w === 'sys' ? null : ADV_WHO[s.w]();
-  if (s.w === 'kang' || s.w === 'mate') { ADV.partner = s.w; $('advL').src = who.img; }
-  else if (!$('advL').getAttribute('src') || ADV.i === 0) $('advL').src = ADV_WHO[ADV.partner]().img;
-  $('advL').classList.toggle('talk', s.w === 'kang' || s.w === 'mate'); $('advR').classList.toggle('talk', s.w === 'me');
+  const other = who && s.w !== 'me';
+  if (other) ADV.partner = s.w;
+  if (other || ADV.i === 0 || !$('advL').getAttribute('src')) { const pw = ADV_WHO[ADV.partner](); $('advL').src = pw.img; $('advL').style.objectFit = pw.spr ? 'contain' : 'cover'; }
+  $('advL').classList.toggle('talk', !!other); $('advR').classList.toggle('talk', s.w === 'me');
   $('advName').textContent = who ? who.n : s.w === 'sys' ? '기록' : '';
   $('advText').className = s.w === 'narr' ? 'narr' : s.w === 'sys' ? 'sys' : '';
   $('advText').textContent = advFill(s.t);
@@ -2619,27 +2657,399 @@ function advNext() {
     for (const b of $('advChoices').querySelectorAll('button')) b.onclick = e => { e.stopPropagation(); advPick(+b.dataset.k); };
     $('advChoices').classList.add('on'); return;
   }
-  if (s.end) { ADV.eff.end = s.end; ADV.eff.stress += s.stress || 0; }
+  if (s.end) { if (s.end !== 'side') ADV.eff.end = s.end; ADV.eff.stress += s.stress || 0; }
   $('advNext').style.visibility = ''; advShow(s); SFX.ping && SFX.ping();
 }
 function advPick(k) {
   if (!ADV || !ADV.choosing) return; const s = ADV.q[ADV.i], c = s.choice[k]; if (!c) return;
   ADV.choosing = false; $('advChoices').classList.remove('on');
-  for (const key of ['just', 'stress', 'tokens']) ADV.eff[key] += c[key] || 0;
+  for (const key of ['just', 'stress', 'tokens']) ADV.eff[key] += c[key] || 0; if (c.img) ADV.eff.imgs.push(c.img);
   const fx = [c.stress ? `스트레스 ${c.stress > 0 ? '+' : '−'}${Math.abs(c.stress)}` : '', c.tokens ? `술집 쿠폰 +${c.tokens}` : '', c.just > 0 ? '양심 +' + c.just : c.just < 0 ? '양심 −' + -c.just : ''].filter(Boolean).join(' · ');
   ADV.q.splice(ADV.i + 1, 0, { w: 'me', t: c.t }, ...(c.reply || []), ...(fx ? [{ w: 'sys', t: fx }] : []));
   advNext();
 }
 function finishAdv() {
-  const C = career, E = ADV.eff; ADV = null;
-  C.adv.seen++; C.adv.just += E.just; if (E.end) C.adv.end = E.end;
+  const C = career, E = ADV.eff, o = ADV.o, sc = ADV.sc; ADV = null;
+  if (o.replay) { setMode(o.ret || 'coll'); if (o.ret === 'coll') renderColl(); return; }
+  if (o.main) { C.adv.seen++; C.adv.just += E.just; if (E.end) C.adv.end = E.end; } else if (!C.seen.includes(o.id)) C.seen.push(o.id);
+  for (const im of [...E.imgs, ...(sc.img ? [sc.img] : [])]) if (!C.coll.img.includes(im)) C.coll.img.push(im);
+  if (sc.lore && !C.coll.lore.includes(sc.lore)) C.coll.lore.push(sc.lore);
   C.stress = clamp(C.stress + E.stress, 0, 100); C.tokens += E.tokens;
   for (const m of MEDALS) if (!C.medals.includes(m.id) && m.ok(C)) C.medals.push(m.id);
-  saveCareer(); setMode('hub');
+  saveCareer(); if (o.ret === 'base') enterBase(); else setMode(o.ret || 'hub');
 }
-function closeAdv() { ADV = null; setMode('hub'); } // 나중에 보기: 처음부터 다시 볼 수 있다 (선택 효과는 적용 안 됨)
+function closeAdv() { const r = ADV && ADV.o && ADV.o.ret || 'hub'; ADV = null; if (r === 'base') enterBase(); else setMode(r); } // 나중에 보기: 처음부터 다시 볼 수 있다 (선택 효과는 적용 안 됨)
 $('advBox').onclick = () => advNext();
 $('advSkip').onclick = () => closeAdv();
+// =====================================================================
+//  기지 내부 (어드벤처): 출격 → 기지에서 서성이며 대화·술·PX → 숙소에서 잠 → 다음 날 작전 지도
+// =====================================================================
+// 도색·복장: 초록 계열 픽셀만 다른 색으로 바꾼다 (얼굴·장비는 그대로)
+const TCACHE = {};
+function tinted(id, rgb) {
+  const key = id + ':' + rgb; if (TCACHE[key]) return TCACHE[key];
+  const im = IMG[id]; if (!im.complete || !im.naturalWidth) return im;
+  const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+  try {
+    const d = x.getImageData(0, 0, c.width, c.height), p = d.data, [tr, tg, tb] = rgb.split(',').map(Number);
+    for (let i = 0; i < p.length; i += 4) { const r = p[i], g = p[i + 1], b = p[i + 2]; if (!p[i + 3] || g < r * 1.04 || g < b * 1.04 || g - Math.min(r, b) < 14) continue;
+      const l = (0.3 * r + 0.59 * g + 0.11 * b) / 120; p[i] = Math.min(255, tr * l); p[i + 1] = Math.min(255, tg * l); p[i + 2] = Math.min(255, tb * l); }
+    x.putImageData(d, 0, 0);
+  } catch (e) {}
+  return (TCACHE[key] = c);
+}
+let TINT = null; // spr()가 이 색으로 바꿔 그린다
+const HELI_SKINS = [
+  { id: 'base', n: '기본 도색', rgb: null, how: '처음부터' },
+  { id: 'desert', n: '사막 위장', rgb: '214,180,120', price: 900 },
+  { id: 'navy', n: '해군 회색', rgb: '150,162,178', price: 1500 },
+  { id: 'orange', n: '정비반 특제', rgb: '235,140,70', how: '강 상사의 이야기 「로터 소리」', ok: C => C.seen.includes('kang1') },
+  { id: 'night', n: '야간 흑색', rgb: '78,84,98', how: '출격 10회', ok: C => C.sorties >= 10 },
+  { id: 'snow', n: '흰 매', rgb: '232,236,244', how: '최 중사의 이야기 「흰 매」', ok: C => C.seen.includes('choi2') },
+  { id: 'red', n: '붉은 매', rgb: '200,70,60', how: '작전 지도 5지역 확보', ok: C => C.map.own.filter(Boolean).length >= 5 },
+];
+const OUTFITS = [
+  { id: 'base', n: '기본 비행복', rgb: null, how: '처음부터' },
+  { id: 'desert', n: '사막 비행복', rgb: '210,184,130', price: 600 },
+  { id: 'mech', n: '정비복', rgb: '230,130,60', price: 800 },
+  { id: 'winter', n: '설상 비행복', rgb: '226,232,240', how: '작전 지도 2지역 확보', ok: C => C.map.own.filter(Boolean).length >= 2 },
+  { id: 'dress', n: '정복', rgb: '90,105,150', how: '계급 상사 이상', ok: C => C.cp >= 8000 },
+  { id: 'black', n: '특임 전투복', rgb: '70,72,80', how: '최 중사의 이야기 「전쟁의 시작」', ok: C => C.seen.includes('choi1') },
+];
+const owns = (list, kind, it, C = career) => !it.rgb || (C.coll.bought || []).includes(kind + ':' + it.id) || (it.ok && it.ok(C));
+const curSkin = () => { const C = career; if (!C) return null; const it = HELI_SKINS.find(s => s.id === C.coll.heli); return it && owns(HELI_SKINS, 'heli', it) ? it.rgb : null; };
+const curOutfit = () => { const C = career; if (!C) return null; const it = OUTFITS.find(s => s.id === C.coll.outfit); return it && owns(OUTFITS, 'outfit', it) ? it.rgb : null; };
+// 정보 그림·기록
+const PHOTO = {};
+function photoSrc(id) { // 이야기에서 얻는 사진: 캔버스로 그린 폴라로이드
+  if (PHOTO[id]) return PHOTO[id];
+  const c = document.createElement('canvas'); c.width = 360; c.height = 300; const x = c.getContext('2d');
+  x.fillStyle = '#f4efe4'; x.fillRect(0, 0, 360, 300); const X = 18, Y = 18, w = 324, h = 220;
+  x.save(); x.beginPath(); x.rect(X, Y, w, h); x.clip();
+  const sky = (a, b) => { const g = x.createLinearGradient(0, Y, 0, Y + h); g.addColorStop(0, a); g.addColorStop(1, b); x.fillStyle = g; x.fillRect(X, Y, w, h); };
+  if (id === 'love') { sky('#f6a26b', '#6a4a7a'); x.fillStyle = '#ffe2a8'; x.beginPath(); x.arc(X + 220, Y + 140, 34, 0, 7); x.fill(); x.fillStyle = '#3a4a6a'; x.fillRect(X, Y + 150, w, 70);
+    x.fillStyle = '#20202a'; for (const [px, hh] of [[130, 70], [158, 62]]) { x.beginPath(); x.arc(X + px, Y + 220 - hh - 8, 9, 0, 7); x.fill(); x.fillRect(X + px - 8, Y + 220 - hh, 16, hh); }
+    x.fillStyle = '#ff6b8a'; x.font = '22px sans-serif'; x.fillText('♥', X + 136, Y + 120); }
+  else if (id === 'home') { sky('#9fd0ff', '#dff1ff'); x.fillStyle = '#3d6f9a'; x.fillRect(X, Y + 130, w, 90); x.fillStyle = '#e9d9b0'; x.fillRect(X, Y + 185, w, 40);
+    x.fillStyle = '#fff'; x.fillRect(X + 240, Y + 60, 18, 80); x.fillStyle = '#e8453c'; x.fillRect(X + 240, Y + 80, 18, 12); x.fillRect(X + 236, Y + 52, 26, 10);
+    x.fillStyle = '#5a4a3a'; for (let i = 0; i < 4; i++) x.fillRect(X + 30 + i * 46, Y + 110 - (i % 2) * 8, 38, 26 + (i % 2) * 8); x.fillStyle = '#c0443c'; for (let i = 0; i < 4; i++) x.fillRect(X + 26 + i * 46, Y + 104 - (i % 2) * 8, 46, 8); }
+  else if (id === 'squad') { sky('#c9d6e0', '#8f9aa8'); x.fillStyle = '#5a5e64'; x.fillRect(X, Y + 170, w, 60);
+    const hi = IMG[21]; if (hi.complete && hi.naturalWidth) x.drawImage(hi, X + 70, Y + 40, 220, 109);
+    const so = IMG[31], pi = IMG[41]; for (let i = 0; i < 5; i++) { const im = i === 2 ? pi : so; if (im.complete && im.naturalWidth) x.drawImage(im, X + 30 + i * 56, Y + 112, im.naturalWidth * 0.62, im.naturalHeight * 0.62); } }
+  else if (id === 'ledger') { x.fillStyle = '#efe6cf'; x.fillRect(X, Y, w, h); x.strokeStyle = '#b9a57a'; for (let i = 0; i < 10; i++) { x.beginPath(); x.moveTo(X + 10, Y + 30 + i * 18); x.lineTo(X + w - 10, Y + 30 + i * 18); x.stroke(); }
+    x.fillStyle = '#3a2c1a'; x.font = '14px sans-serif'; const rows = [['로켓 탄', '40', '28'], ['연막탄', '30', '22'], ['전투식량', '600', '412'], ['연료(드럼)', '80', '57']];
+    x.fillText('품목        장부    실재고', X + 20, Y + 24); rows.forEach((r, i) => { x.fillText(r[0], X + 20, Y + 48 + i * 18); x.fillText(r[1], X + 150, Y + 48 + i * 18); x.fillStyle = '#c0302a'; x.fillText(r[2], X + 220, Y + 48 + i * 18); x.fillStyle = '#3a2c1a'; });
+    x.strokeStyle = '#c0302a'; x.lineWidth = 3; x.beginPath(); x.ellipse(X + 230, Y + 70, 40, 40, 0, 0, 7); x.stroke(); x.font = '13px sans-serif'; x.fillText('인수 서명: 보급과장 ○○○', X + 20, Y + 190); }
+  x.restore(); x.fillStyle = '#4a3e30'; x.font = '15px sans-serif'; x.textAlign = 'center';
+  x.fillText({ love: '김 하사의 애인 사진', home: '고향 바닷가', squad: '하늘둥지 단체 사진', ledger: '장부 사진 (증거)' }[id] || '', 180, 272);
+  return (PHOTO[id] = c.toDataURL());
+}
+const GALLERY = [
+  { id: 'art1', n: '귀환 · 식당에서', src: () => CLEAR_ART[0], how: '임무를 마치고 귀환' },
+  { id: 'art2', n: '귀환 · 작전 회의', src: () => CLEAR_ART[1], how: '임무를 마치고 귀환' },
+  { id: 'ledger', n: '장부 사진', src: () => photoSrc('ledger'), how: '강 상사와 장부를 맞춰 보기' },
+  { id: 'love', n: '김 하사의 애인 사진', src: () => photoSrc('love'), how: '의무병 김 하사의 이야기' },
+  { id: 'home', n: '고향 바닷가', src: () => photoSrc('home'), how: '동료 조종사의 이야기' },
+  { id: 'squad', n: '하늘둥지 단체 사진', src: () => photoSrc('squad'), how: 'PX병의 이야기' },
+];
+const LORE = {
+  base: { n: '하늘둥지 기지', t: '북부 산악 전선의 유일한 헬기 기지. 활주로 대신 산비탈을 깎아 만든 착륙장 세 곳과 격납고 하나, 그리고 PX 겸 술집이 전부다. 호출부호 "하늘둥지"는 첫 기지 사령관이 붙였다.' },
+  war: { n: '북방 전선', t: '삼 년 전 겨울, 국경 너머 "철령 연합"의 기갑부대가 눈보라 속에 산맥을 넘었다. 도로가 끊긴 산악 전선에서 보급과 후송을 맡을 수 있는 건 헬기뿐이었다.' },
+  hawk: { n: '흰 매', t: '전쟁 첫해, 하얗게 칠한 헬기 한 대가 눈보라 속에서 포위된 진지 셋을 하룻밤에 구했다는 이야기. 조종사의 이름은 기록에 없다. 정비반에는 아직 그 헬기의 흰 페인트 통이 남아 있다.' },
+  school: { n: '비행학교 시절', t: '훈련용 헬기 두 대로 조종사 서른 명을 키우던 시절. 교관은 "땅에 닿을 땐 달걀 위에 앉듯이"라는 말만 백 번 했다.' },
+  scandal: { n: '보급 비리 기록', t: '장부와 실재고의 차이, 유통기한 지난 식량, 위조된 정비 서명. 강 상사가 모은 기록은 낡은 탄약 상자 안에 숨겨져 있다.' },
+};
+// 이야기: 비리(주요, 경력 점수로 열림) + 동료 이야기(날짜로 열림)
+const SIDE = [
+  { id: 'px1', who: 'px', title: 'PX 개점', day: 1, lore: 'base', steps: [
+    { w: 'px', t: '어서 오십시오! PX병 이준호 상병입니다. 처음 뵙는 얼굴이네요.' },
+    { w: 'px', t: '여긴 PX 겸 술집입니다. 봉급으로 물건도 사고, 쿠폰이나 봉급으로 한잔하실 수도 있어요.' },
+    { w: 'px', t: '하늘둥지 기지에 오신 걸 환영합니다. 산비탈 깎아 만든 기지라 바람 하나는 끝내줘요.' },
+    { w: 'me', t: '잘 부탁해요. 오늘 밤은 일찍 자야겠네.' },
+    { w: 'px', t: '숙소는 복도 끝 왼쪽입니다. 푹 주무시고 내일 첫 출격 무사히 다녀오십쇼!' },
+  ] },
+  { id: 'choi1', who: 'choi', title: '전쟁의 시작', day: 2, lore: 'war', steps: [
+    { w: 'narr', t: '라운지 구석, 검은 헬멧을 벗지 않은 특임대원이 창밖을 보고 있다.' },
+    { w: 'choi', t: '…조종사인가. 특임대 최 중사다. 헬멧은 신경 쓰지 마. 버릇이야.' },
+    { w: 'choi', t: '삼 년 전 겨울이었지. 철령 연합 기갑부대가 눈보라를 타고 산맥을 넘었어. 도로는 하룻밤 새 다 끊겼고.' },
+    { w: 'choi', t: '그때부터야. 이 산에서 사람을 살리는 건 헬기뿐이게 된 게.' },
+    { choice: [
+      { t: '그때 중사님은 어디 계셨어요?', reply: [{ w: 'choi', t: '저 산 너머. 헬기가 안 왔으면 지금 여기 없었겠지.' }] },
+      { t: '이제 제가 데리러 갈게요.', stress: -2, reply: [{ w: 'choi', t: '…그 말, 믿어 보지. 내 전투복 한 벌 줄 테니 입고 다녀.' }] },
+    ] },
+  ] },
+  { id: 'mate1', who: 'mate', title: '고향 바다', day: 2, img: 'home', steps: [
+    { w: 'mate', t: '이거 봐. 우리 동네 바닷가. 등대 보이지? 저기서 매일 헬기 지나가는 거 보면서 컸어.' },
+    { w: 'me', t: '그래서 조종사가 된 거야?' },
+    { w: 'mate', t: '반은 그거, 반은 엄마 잔소리 피하려고. …전쟁 끝나면 저 등대 위로 한 바퀴 돌 거야.' },
+    { w: 'sys', t: '사진을 얻었어요: 고향 바닷가 (콜렉션)' },
+  ] },
+  { id: 'kim1', who: 'kim', title: '애인 사진', day: 3, img: 'love', steps: [
+    { w: 'narr', t: '의무병 김 하사가 바에 앉아 지갑 속 사진을 하염없이 보고 있다.' },
+    { w: 'kim', t: '아, {me} 조종사님. 보실래요? 제 애인이에요. 노을 질 때 찍은 거.' },
+    { w: 'kim', t: '휴가 나가면 반지 주려고요. …근데 부상병 실어 올 때마다 그 반지가 자꾸 무거워져요.' },
+    { choice: [
+      { t: '꼭 살아서 주세요. 제가 부상병은 빨리 실어 올게요.', stress: -2, reply: [{ w: 'kim', t: '하하, 약속하신 겁니다. 그럼 전 붕대만 잘 감을게요.' }] },
+      { t: '사진 잘 나왔네요. 부러워요.', reply: [{ w: 'kim', t: '조종사님도 얼른 만드세요. 사진 찍어 드릴게요.' }] },
+    ] },
+    { w: 'sys', t: '사진을 얻었어요: 김 하사의 애인 사진 (콜렉션)' },
+  ] },
+  { id: 'kang1', who: 'kang', title: '로터 소리', day: 3, steps: [
+    { w: 'kang', t: '헬기는 말을 한다네. 로터가 "툭툭" 하면 볼트가 풀린 거고, "웅웅" 하면 균형이 틀어진 거야.' },
+    { w: 'kang', t: '자네 헬기, 오늘은 기분이 좋더군. 그래서 내가 특별히 칠해 둔 게 있어. 주황색 정비반 특제 도색.' },
+    { w: 'me', t: '주황색이요? 너무 눈에 띄지 않아요?' },
+    { w: 'kang', t: '눈에 띄어야 구하러 가지. 하하.' },
+    { w: 'sys', t: '헬기 도색을 얻었어요: 정비반 특제 (격납고에서 바꾸기)' },
+  ] },
+  { id: 'px2', who: 'px', title: '단체 사진', day: 4, img: 'squad', steps: [
+    { w: 'px', t: '조종사님, 이거 지난달에 찍은 단체 사진인데 한 장 드릴게요. 가운데가 조종사님 자리예요.' },
+    { w: 'me', t: '나 이때 없었는데?' },
+    { w: 'px', t: '그러니까요. 빈자리 만들어 놨다가 합성할 거예요. PX병의 기술력을 믿으십쇼.' },
+    { w: 'sys', t: '사진을 얻었어요: 하늘둥지 단체 사진 (콜렉션)' },
+  ] },
+  { id: 'mate2', who: 'mate', title: '비행학교', day: 5, lore: 'school', steps: [
+    { w: 'mate', t: '비행학교 교관 기억나? "땅에 닿을 땐 달걀 위에 앉듯이!"' },
+    { w: 'me', t: '그 말 백 번은 들었지. 근데 진짜 달걀 깨 먹은 애가 있었잖아.' },
+    { w: 'mate', t: '…그거 나야. 비밀로 해 줘.' },
+  ] },
+  { id: 'choi2', who: 'choi', title: '흰 매', day: 6, lore: 'hawk', steps: [
+    { w: 'choi', t: '흰 매 얘기 들어 봤나. 첫해 겨울, 하얗게 칠한 헬기 한 대가 포위된 진지 셋을 하룻밤에 구했다는.' },
+    { w: 'choi', t: '내가 그 셋째 진지에 있었다. 눈보라 속에서 흰 기체가 보였을 땐 헛것인 줄 알았지.' },
+    { w: 'me', t: '조종사는 누구였어요?' },
+    { w: 'choi', t: '모른다. 기록에도 없어. …정비반에 그 흰 페인트 통이 아직 있을 거야. 자네가 써.' },
+    { w: 'sys', t: '헬기 도색을 얻었어요: 흰 매 (격납고에서 바꾸기)' },
+  ] },
+  { id: 'kim2', who: 'kim', title: '편지', day: 7, steps: [
+    { w: 'kim', t: '조종사님, 저 답장 왔어요! "반지는 됐고 살아서만 와." 래요.' },
+    { w: 'me', t: '좋은 사람이네요.' },
+    { w: 'kim', t: '그래서 반지 두 개 사려고요. 하나는 제 거. 하하… 오늘은 제가 한잔 살게요.' },
+    { end: 'side', stress: -3, w: 'sys', t: '스트레스 −3' },
+  ] },
+];
+const STORY_OF = id => id[0] === 'c' && /^c\d$/.test(id) ? ADV_SCENES[+id.slice(1) - 1] : SIDE.find(s => s.id === id);
+function storyFor(who, C = career) { // 지금 이 동료가 꺼낼 이야기
+  const ci = C.adv.seen, sc = ADV_SCENES[ci]; if (sc && sc.who === who && C.cp >= sc.at) return { sc, main: true, id: 'c' + (ci + 1) };
+  const s = SIDE.find(s => s.who === who && !C.seen.includes(s.id) && (C.day || 1) >= s.day); return s ? { sc: s, main: false, id: s.id } : null;
+}
+// ---------------- 기지 장면 ----------------
+const BASE_WORLD = 2500, BFLOOR = 470, BSC = 1.05;
+const NPC_DEF = [
+  { id: 'kang', n: () => '강 상사 · 정비반', spr: [31], home: [1840, 2260], sp: 34, rgb: '200,130,70' },
+  { id: 'mate', n: () => mateOf().name + ' 중위', spr: [41, 42], home: [720, 2100], sp: 46, rgb: '110,140,200' },
+  { id: 'px', n: () => 'PX병 이준호', spr: [31], home: [1470, 1530], sp: 20, behind: true },
+  { id: 'kim', n: () => '의무병 김 하사', spr: [31], home: [1190, 1330], sp: 26, rgb: '210,210,200' },
+  { id: 'choi', n: () => '특임대 최 중사', spr: [35, 36], home: [660, 1080], sp: 30 },
+];
+const IDLE_SAY = {
+  kang: ['오늘도 무사히 왔군.', '로터 소리 좋던데.', '연료는 가득 채워 놨어.'], mate: ['배고프다…', '내일은 내가 더 많이 구할 거야.', '바람이 세네.'],
+  px: ['어서 오십쇼!', '초코바 새로 들어왔습니다.', '외상은 안 됩니다!'], kim: ['붕대 재고가 모자라요.', '오늘은 조용하네요.'], choi: ['…', '산 냄새가 바뀌었어.'],
+};
+const HOTSPOTS = [
+  { id: 'door', x: 150, n: () => career.rested ? '작전 지도 · 출격' : '내 숙소 · 잠자기' },
+  { id: 'locker', x: 330, n: () => '사물함 · 콜렉션' },
+  { id: 'board', x: 800, n: () => '게시판 · 조종사 기록' },
+  { id: 'bar', x: 1250, n: () => '바 · 술 마시기' },
+  { id: 'heli', x: 2060, n: () => '격납고 헬기 · 도색' },
+];
+let B = null;
+function enterBase(msg) {
+  if (!career) return openCreate();
+  career.day = career.day || career.sorties + 1;
+  if (!B) B = { x: 420, face: 1, anim: 0, tx: null, act: null, camX: 0, t: 0, npcs: NPC_DEF.map(d => ({ d, x: rnd(d.home[0], d.home[1]), face: 1, tx: null, wait: rnd(1, 4), anim: 0 })), say: null, fade: null };
+  B.msg = msg || ''; B.msgT = msg ? 6 : 0; B.tx = null; B.act = null; B.fade = null;
+  syncFace(); setMode('base');
+}
+function baseTargets() {
+  const out = HOTSPOTS.map(h => ({ kind: 'spot', id: h.id, x: h.x, n: h.n() }));
+  for (const n of B.npcs) out.push({ kind: 'npc', id: n.d.id, x: n.x, n: n.d.n(), npc: n });
+  return out;
+}
+function baseNear() { let best = null; for (const t of baseTargets()) { const d = Math.abs(t.x - B.x); if (d < 70 && (!best || d < best.d)) best = { ...t, d }; } return best; }
+function baseDo(t) {
+  if (!t) return; B.tx = null; B.act = null;
+  if (t.kind === 'npc') {
+    const n = t.npc; n.face = B.x < n.x ? -1 : 1; B.face = n.x > B.x ? 1 : -1;
+    const st = storyFor(t.id);
+    if (st) { openAdv(st.sc, { id: st.id, main: st.main, ret: 'base' }); return; }
+    if (t.id === 'px') { openShop(); return; }
+    B.say = { npc: n, text: pick(IDLE_SAY[t.id] || ['…']), t: 2.6 }; FX2.beep && FX2.beep();
+    return;
+  }
+  if (t.id === 'door') { if (career.rested) openBrief(); else setMode('sleep'); }
+  else if (t.id === 'locker') openColl('story');
+  else if (t.id === 'board') setMode('hub');
+  else if (t.id === 'bar') { if (!openBar()) { B.msg = `술값이 모자라요 (쿠폰 또는 봉급 ${BAR_PRICE})`; B.msgT = 3; } }
+  else if (t.id === 'heli') openColl('heli');
+}
+function baseInteract() { const t = baseNear(); if (t) baseDo(t); }
+function updateBase(dt) {
+  const b = B; b.t += dt; if (b.msgT > 0) b.msgT -= dt; if (b.say) { b.say.t -= dt; if (b.say.t <= 0) b.say = null; }
+  if (b.fade) { b.fade.t += dt; if (b.fade.t > 2.2) { b.fade = null; openBrief(); } return; }
+  let mv = 0; if (keys['a'] || keys['arrowleft']) mv -= 1; if (keys['d'] || keys['arrowright']) mv += 1;
+  if (mv) { b.tx = null; b.act = null; }
+  else if (b.tx != null) { const d = b.tx - b.x; if (Math.abs(d) < 6) { b.tx = null; if (b.act) { const a = b.act; b.act = null; const t = baseTargets().find(q => q.kind === a.kind && q.id === a.id); baseDo(t); } } else mv = Math.sign(d); }
+  if (mv) { b.x = clamp(b.x + mv * 190 * dt, 60, BASE_WORLD - 60); b.face = mv; b.anim += dt * 1.6; }
+  for (const n of b.npcs) { const [a, z] = n.d.home;
+    if (n.tx == null) { n.wait -= dt; if (n.wait <= 0) { n.tx = rnd(a, z); n.wait = rnd(2, 6); } }
+    else { const d = n.tx - n.x; if (Math.abs(d) < 4) n.tx = null; else { n.face = Math.sign(d); n.x += n.face * n.d.sp * dt; n.anim += dt * 1.2; } }
+    if (Math.abs(n.x - b.x) < 70 && n.tx != null && storyFor(n.d.id)) n.tx = null; } // 할 얘기 있는 동료는 다가가면 멈춘다
+  b.camX = clamp(b.x - W / 2, 0, Math.max(0, BASE_WORLD - W));
+}
+function bLamp(x) { const g = ctx.createRadialGradient(x, 40, 4, x, 150, 200); g.addColorStop(0, 'rgba(255,230,170,.35)'); g.addColorStop(1, 'rgba(255,230,170,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 14, 36); ctx.lineTo(x + 14, 36); ctx.lineTo(x + 140, BFLOOR); ctx.lineTo(x - 140, BFLOOR); ctx.fill(); ctx.fillStyle = '#4a4a50'; ctx.fillRect(x - 18, 26, 36, 10); ctx.fillStyle = '#ffe9b0'; ctx.fillRect(x - 12, 36, 24, 4); }
+function bText(t, x, y, col = '#f3e6c8', size = 14) { ctx.font = `${size}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#000a'; ctx.fillText(t, x + 1, y + 1); ctx.fillStyle = col; ctx.fillText(t, x, y); ctx.textAlign = 'left'; }
+function drawBaseRoom() {
+  const F = BFLOOR, t = B.t;
+  // 벽 (방마다 색)
+  for (const [a, z, c] of [[0, 640, '#2b2f3c'], [640, 1160, '#26303f'], [1160, 1720, '#2f2633'], [1720, BASE_WORLD, '#20252c']]) { ctx.fillStyle = c; ctx.fillRect(a, 0, z - a, F); ctx.fillStyle = '#0003'; ctx.fillRect(a, F - 70, z - a, 70); ctx.fillStyle = '#ffffff0d'; ctx.fillRect(a, F - 72, z - a, 3); }
+  ctx.fillStyle = '#15181f'; ctx.fillRect(0, 0, BASE_WORLD, 24);
+  // 바닥
+  ctx.fillStyle = '#3b352f'; ctx.fillRect(0, F, 1720, H - F); ctx.fillStyle = '#4a4c50'; ctx.fillRect(1720, F, BASE_WORLD - 1720, H - F);
+  ctx.strokeStyle = '#0004'; for (let x = 0; x < BASE_WORLD; x += 60) { ctx.beginPath(); ctx.moveTo(x, F); ctx.lineTo(x - 30, H); ctx.stroke(); }
+  ctx.fillStyle = '#e0b43a'; for (let x = 1760; x < BASE_WORLD; x += 80) ctx.fillRect(x, F + 30, 44, 6);
+  // 숙소 문 · 사물함 · 포스터
+  ctx.fillStyle = '#4a3420'; ctx.fillRect(100, F - 180, 100, 180); ctx.fillStyle = '#6a4a2c'; ctx.fillRect(108, F - 172, 84, 172); ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(180, F - 90, 5, 0, 7); ctx.fill();
+  ctx.fillStyle = '#d9cfb8'; ctx.fillRect(118, F - 160, 64, 20); ctx.fillStyle = '#3a2c14'; ctx.font = `12px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('내 숙소', 150, F - 145); ctx.textAlign = 'left';
+  if (!career.rested) { ctx.fillStyle = `rgba(255,209,102,${0.12 + 0.1 * Math.sin(t * 3)})`; ctx.fillRect(100, F - 180, 100, 180); }
+  ctx.fillStyle = '#5d6577'; ctx.fillRect(296, F - 170, 70, 170); ctx.fillStyle = '#4a5160'; for (let i = 0; i < 3; i++) ctx.fillRect(302 + i * 21, F - 164, 18, 160); ctx.fillStyle = '#cfd6e4'; for (let i = 0; i < 3; i++) ctx.fillRect(306 + i * 21, F - 150, 8, 3);
+  ctx.fillStyle = '#c9b48a'; ctx.fillRect(440, F - 250, 90, 120); ctx.fillStyle = '#7a3a2a'; ctx.font = `13px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('안전 비행', 485, F - 220); ctx.fillText('무사 귀환', 485, F - 200); ctx.textAlign = 'left';
+  const hs = IMG[21]; if (hs.complete && hs.naturalWidth) { ctx.globalAlpha = 0.6; ctx.drawImage(hs, 450, F - 190, 70, 35); ctx.globalAlpha = 1; }
+  // 라운지: 게시판 · 창문 · 소파
+  ctx.fillStyle = '#6a4e2e'; ctx.fillRect(720, F - 250, 170, 110); ctx.fillStyle = '#a07a48'; ctx.fillRect(726, F - 244, 158, 98);
+  for (const [px, py, c] of [[736, -236, '#f3ede2'], [790, -230, '#ffe6a8'], [840, -238, '#d8ecff'], [750, -196, '#ffd0c4'], [812, -190, '#f3ede2']]) { ctx.fillStyle = c; ctx.fillRect(px, F + py, 40, 34); ctx.fillStyle = '#e8453c'; ctx.beginPath(); ctx.arc(px + 20, F + py + 3, 3, 0, 7); ctx.fill(); }
+  const sky = ctx.createLinearGradient(0, F - 300, 0, F - 170); sky.addColorStop(0, '#2a3560'); sky.addColorStop(1, '#e08a5a');
+  ctx.fillStyle = '#15181f'; ctx.fillRect(946, F - 306, 168, 142); ctx.fillStyle = sky; ctx.fillRect(952, F - 300, 156, 130); ctx.fillStyle = '#3a4058'; ctx.beginPath(); ctx.moveTo(952, F - 190); ctx.lineTo(1000, F - 240); ctx.lineTo(1040, F - 205); ctx.lineTo(1080, F - 250); ctx.lineTo(1108, F - 220); ctx.lineTo(1108, F - 170); ctx.lineTo(952, F - 170); ctx.fill();
+  ctx.fillStyle = '#15181f'; ctx.fillRect(1027, F - 300, 6, 130); ctx.fillRect(952, F - 238, 156, 5);
+  ctx.fillStyle = '#5a3a3a'; ctx.fillRect(940, F - 60, 180, 50); ctx.fillStyle = '#6e4646'; ctx.fillRect(940, F - 82, 180, 26); ctx.fillRect(930, F - 70, 18, 60); ctx.fillRect(1112, F - 70, 18, 60);
+  // PX · 바
+  ctx.save(); ctx.shadowColor = '#ff7ab0'; ctx.shadowBlur = 16 + 6 * Math.sin(t * 4); bText('PX · 하늘둥지 바', 1440, F - 300, '#ffb3d1', 22); ctx.restore();
+  ctx.fillStyle = '#3a2a1e'; ctx.fillRect(1380, F - 270, 240, 12); ctx.fillRect(1380, F - 205, 240, 12);
+  const bc = ['#7ee081', '#c9a45a', '#e8453c', '#9fd0ff', '#ffd166', '#b48cff'];
+  for (let i = 0; i < 11; i++) { ctx.fillStyle = bc[i % 6]; ctx.fillRect(1390 + i * 21, F - 300 + (i % 3) * 4, 12, 30 - (i % 3) * 4); ctx.fillStyle = bc[(i + 3) % 6]; ctx.fillRect(1392 + i * 21, F - 235 + (i % 2) * 6, 14, 30 - (i % 2) * 6); }
+  for (const x of [1215, 1290]) { ctx.fillStyle = '#2a2a30'; ctx.fillRect(x - 3, F - 70, 6, 70); ctx.fillStyle = '#a0443c'; ctx.beginPath(); ctx.ellipse(x, F - 72, 24, 8, 0, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#5a3e26'; ctx.fillRect(1190, F - 118, 130, 12);
+  // 격납고: 열린 문 밖 하늘
+  const out = ctx.createLinearGradient(0, 60, 0, F); out.addColorStop(0, '#24304f'); out.addColorStop(1, '#d88a60'); ctx.fillStyle = out; ctx.fillRect(2280, 60, 220, F - 60);
+  ctx.fillStyle = '#2e3a40'; ctx.beginPath(); ctx.moveTo(2280, F - 40); ctx.lineTo(2340, F - 120); ctx.lineTo(2400, F - 70); ctx.lineTo(2470, F - 150); ctx.lineTo(2500, F - 110); ctx.lineTo(2500, F); ctx.lineTo(2280, F); ctx.fill();
+  ctx.fillStyle = '#3a414a'; ctx.fillRect(2260, 40, 26, F - 40); ctx.fillStyle = '#e0b43a'; for (let y = 60; y < F; y += 40) ctx.fillRect(2262, y, 22, 14);
+  ctx.fillStyle = '#6b5a3a'; for (const [x, w2, h2] of [[1770, 70, 50], [1790, 50, 40], [2180, 60, 46]]) ctx.fillRect(x, F - h2 - (x === 1790 ? 50 : 0), w2, h2);
+  bText('격납고', 1800, F - 330, '#ffd166', 18);
+  TINT = curSkin(); spr(21, 2060, F + 16 - (SPR[21].h - SPR[21].ay) * 1.45, false, 1, 1.45); TINT = null;
+  // 기둥 · 조명
+  ctx.fillStyle = '#14171d'; for (const x of [640, 1160, 1720]) { ctx.fillRect(x - 14, 0, 28, F); ctx.fillStyle = '#1e222a'; ctx.fillRect(x - 14, F - 8, 28, 8); ctx.fillStyle = '#14171d'; }
+  for (const x of [260, 520, 900, 1330, 1560, 1900, 2150]) bLamp(x);
+}
+function drawBasePerson(id, x, y, flip, rgb, sc = BSC) { shadowB(x, y, 22); TINT = rgb || null; spr(id, x, y, flip, 1, sc); TINT = null; }
+function shadowB(x, y, r) { ctx.fillStyle = '#0006'; ctx.beginPath(); ctx.ellipse(x, y + 2, r, r * 0.28, 0, 0, 7); ctx.fill(); }
+function drawBaseScene() {
+  W = SW; ctx.clearRect(0, 0, W, H); ctx.textBaseline = 'alphabetic';
+  ctx.save(); ctx.translate(-Math.round(B.camX), 0);
+  drawBaseRoom();
+  const F = BFLOOR, near = baseNear();
+  const people = B.npcs.map(n => ({ n, x: n.x })).concat([{ me: true, x: B.x }]);
+  for (const p of people) {
+    if (p.me) { const moving = B.tx != null || keys['a'] || keys['d'] || keys['arrowleft'] || keys['arrowright']; drawBasePerson(moving ? (Math.floor(B.anim * 6) % 2 ? 42 : 41) : 41, B.x, F + 18, B.face < 0, curOutfit()); continue; }
+    const n = p.n, d = n.d, fr = d.spr.length > 1 && n.tx != null ? d.spr[Math.floor(n.anim * 6) % 2] : d.spr[0], bob = n.tx != null && d.spr.length === 1 ? Math.abs(Math.sin(n.anim * 9)) * 3 : 0;
+    drawBasePerson(fr, n.x, F + 18 - bob, n.face < 0, d.rgb);
+    if (d.behind) { ctx.fillStyle = '#6b4a2e'; ctx.fillRect(1360, F - 86, 260, 86); ctx.fillStyle = '#8a6040'; ctx.fillRect(1352, F - 96, 276, 14); bText('PX', 1490, F - 40, '#ffd166', 18); }
+    const st = storyFor(d.id), hy = F - 168 + Math.sin(B.t * 4 + n.x) * 4;
+    if (st) { // 고민·이야기 아이콘
+      ctx.fillStyle = st.main ? '#ffd166' : '#9fd0ff'; ctx.beginPath(); ctx.arc(n.x, hy, 15, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(n.x - 5, hy + 12); ctx.lineTo(n.x + 3, hy + 22); ctx.lineTo(n.x + 6, hy + 11); ctx.fill();
+      ctx.fillStyle = '#1a1a22'; ctx.font = `bold 18px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(st.main ? '!' : '…', n.x, hy + 6); ctx.textAlign = 'left';
+    }
+    if (near && near.kind === 'npc' && near.npc === n || st) bText(d.n(), n.x, F - 136, st ? (st.main ? '#ffd166' : '#9fd0ff') : '#cfd6e4', 12);
+  }
+  if (B.say) { const n = B.say.npc; ctx.font = `13px ${FONT}`; const tw = ctx.measureText(B.say.text).width + 16; ctx.fillStyle = '#f3ede2'; ctx.fillRect(n.x - tw / 2, F - 182, tw, 24); ctx.beginPath(); ctx.moveTo(n.x - 6, F - 158); ctx.lineTo(n.x, F - 150); ctx.lineTo(n.x + 6, F - 158); ctx.fill(); ctx.fillStyle = '#2a2418'; ctx.textAlign = 'center'; ctx.fillText(B.say.text, n.x, F - 165); ctx.textAlign = 'left'; }
+  if (near) { const lbl = (isTouch ? '탭 · ' : 'E · ') + (near.kind === 'npc' ? (storyFor(near.id) ? '대화' : near.id === 'px' ? 'PX 이용' : '말 걸기') : near.n); bText(lbl, near.x, F - (near.kind === 'npc' ? 200 : 210), '#ffd166', 15); }
+  ctx.restore();
+  // 화면 UI
+  const C = career;
+  ctx.fillStyle = '#000a'; ctx.fillRect(10, 10, 300, 58); ctx.font = `15px ${FONT}`; ctx.fillStyle = '#ffd166'; ctx.fillText(`제${C.day}일 ${C.rested ? '아침' : '저녁'} · 하늘둥지 기지`, 20, 32);
+  ctx.font = `12px ${FONT}`; ctx.fillStyle = '#cfd6e4'; ctx.fillText(`봉급 ${C.pay || 0} · 술 쿠폰 ${C.tokens} · 스트레스 ${C.stress}`, 20, 54);
+  const hint = B.msgT > 0 ? B.msg : C.rested ? '숙소 문에서 작전 지도로 출격해요' : '동료와 이야기하거나 PX에 들렀다가, 숙소 문에서 잠자면 다음 날 아침이에요';
+  ctx.font = `13px ${FONT}`; ctx.textAlign = 'center'; const tw = ctx.measureText(hint).width + 20; ctx.fillStyle = '#000a'; ctx.fillRect(W / 2 - tw / 2, H - 34, tw, 24); ctx.fillStyle = B.msgT > 0 ? '#ffd166' : '#d9cfb8'; ctx.fillText(hint, W / 2, H - 17); ctx.textAlign = 'left';
+  // 화면 밖 이야기 아이콘 방향 표시
+  for (const n of B.npcs) { const st = storyFor(n.d.id); if (!st) continue; const sx = n.x - B.camX; if (sx > 0 && sx < W) continue;
+    const r = sx >= W, ex = r ? W - 18 : 18, ey = 200 + NPC_DEF.indexOf(n.d) * 30; ctx.fillStyle = st.main ? '#ffd166' : '#9fd0ff'; ctx.beginPath(); ctx.moveTo(ex + (r ? 10 : -10), ey); ctx.lineTo(ex - (r ? 6 : -6), ey - 9); ctx.lineTo(ex - (r ? 6 : -6), ey + 9); ctx.fill();
+    ctx.font = `11px ${FONT}`; ctx.textAlign = r ? 'right' : 'left'; ctx.fillText(n.d.n().split(' ')[0] + (st.main ? ' !' : ' …'), ex + (r ? -12 : 12), ey + 4); ctx.textAlign = 'left'; }
+  if (B.fade) { const a = Math.min(1, B.fade.t / 0.8); ctx.fillStyle = `rgba(5,6,10,${a})`; ctx.fillRect(0, 0, W, H); if (B.fade.t > 0.7) bText(`제${C.day}일 아침`, W / 2, H / 2, '#ffd166', 30); }
+}
+function baseClick(e) {
+  if (game.mode !== 'base' || !B || B.fade) return;
+  const r = cv.getBoundingClientRect(), x = B.camX + (e.clientX - r.left) * SW / r.width, y = (e.clientY - r.top) * H / r.height;
+  let best = null; for (const t of baseTargets()) { const d = Math.abs(t.x - x); if (d < (t.kind === 'npc' ? 46 : 70) && y > BFLOOR - 330 && (!best || d < best.d)) best = { ...t, d }; }
+  if (best) { if (Math.abs(best.x - B.x) < 70) baseDo(best); else { B.tx = best.x + (best.x > B.x ? -50 : 50); B.act = { kind: best.kind, id: best.id }; } }
+  else { B.tx = clamp(x, 60, BASE_WORLD - 60); B.act = null; }
+}
+cv.addEventListener('pointerdown', baseClick);
+function doSleep() {
+  const C = career; C.day = (C.day || C.sorties + 1) + 1; C.rested = true; C.stress = clamp(C.stress - 4, 0, 100); saveCareer();
+  setMode('base'); B.fade = { t: 0 }; SFX.ping && SFX.ping();
+}
+// ---------------- PX ----------------
+const BAR_PRICE = 300;
+const PX_ITEMS = () => [
+  { k: 'drink', n: '술 한잔 (술집 미니게임)', d: `쿠폰 1장 또는 봉급 ${BAR_PRICE}`, price: career.tokens > 0 ? 0 : BAR_PRICE },
+  { k: 'energy', n: '에너지 음료', d: '스트레스 −3', price: 120 },
+  { k: 'choco', n: '초코바 한 상자', d: '스트레스 −6 · PX병이 좋아해요', price: 260 },
+  ...HELI_SKINS.filter(s => s.price).map(s => ({ k: 'heli:' + s.id, n: '헬기 도색 · ' + s.n, d: owns(HELI_SKINS, 'heli', s) ? '보유 중' : '격납고에서 바꿔요', price: s.price, own: owns(HELI_SKINS, 'heli', s) })),
+  ...OUTFITS.filter(s => s.price).map(s => ({ k: 'outfit:' + s.id, n: '복장 · ' + s.n, d: owns(OUTFITS, 'outfit', s) ? '보유 중' : '사물함에서 갈아입어요', price: s.price, own: owns(OUTFITS, 'outfit', s) })),
+];
+function openShop(msg = '') {
+  const C = career, items = PX_ITEMS();
+  $('shopBody').innerHTML = `<div class="mhead"><h2>PX · 이준호 상병</h2><button class="btn" id="shopX">✕ 나가기</button></div>
+  <p class="note">봉급 <b style="color:#ffd166">${C.pay || 0}</b> · 술 쿠폰 ${C.tokens} · 스트레스 ${C.stress}${msg ? ` · <span style="color:#7ee081">${esc(msg)}</span>` : ''}</p>
+  <div class="shopList">${items.map((it, i) => `<div class="card shopIt"><div><b>${it.n}</b><small>${it.d}</small></div><button class="btn" data-i="${i}" ${it.own || (C.pay || 0) < it.price ? 'disabled' : ''}>${it.own ? '보유' : it.price ? it.price + ' 봉급' : '쿠폰 사용'}</button></div>`).join('')}</div>
+  <p class="note">봉급은 출격할 때마다 작전 점수에 따라 받아요.</p>`;
+  $('shopX').onclick = () => setMode('base');
+  for (const b of $('shopBody').querySelectorAll('[data-i]')) b.onclick = () => buy(items[+b.dataset.i]);
+  setMode('shop');
+}
+function buy(it) {
+  const C = career; if (it.own || (C.pay || 0) < it.price) return;
+  if (it.k === 'drink') { if (!openBar()) openShop('술값이 모자라요'); return; }
+  C.pay -= it.price;
+  if (it.k === 'energy') C.stress = clamp(C.stress - 3, 0, 100);
+  else if (it.k === 'choco') C.stress = clamp(C.stress - 6, 0, 100);
+  else { C.coll.bought.push(it.k); if (it.k.startsWith('heli:')) C.coll.heli = it.k.slice(5); else C.coll.outfit = it.k.slice(7); }
+  saveCareer(); SFX.pickup && SFX.pickup(); openShop(it.n + ' 구입!');
+}
+// ---------------- 콜렉션 ----------------
+let collTab = 'story', collRet = 'base';
+function openColl(tab = 'story', ret) { collTab = tab; if (ret) collRet = ret; else collRet = game.mode === 'title' ? 'title' : 'base'; renderColl(); setMode('coll'); }
+function renderColl() {
+  const C = career, tabs = [['story', '이야기'], ['gallery', '사진·그림'], ['lore', '기록'], ['heli', '헬기 도색'], ['outfit', '복장']];
+  let body = '';
+  if (!C) body = '<p class="note">조종사를 만들면 모을 수 있어요.</p>';
+  else if (collTab === 'story') {
+    const main = ADV_SCENES.map((s, i) => ({ id: 'c' + (i + 1), s, ok: i < C.adv.seen, cat: '군 비리' })), side = SIDE.map(s => ({ id: s.id, s, ok: C.seen.includes(s.id), cat: '동료 이야기' }));
+    body = `<div class="collGrid">${[...main, ...side].map(x => `<div class="card collIt${x.ok ? '' : ' lock'}"><b>${x.ok ? x.s.title : '???'}</b><small>${x.cat} · ${x.ok ? ADV_WHO[x.s.who]().n : '아직 듣지 못했어요'}</small>${x.ok ? `<button class="btn" data-replay="${x.id}">다시 보기</button>` : ''}</div>`).join('')}</div>`;
+  } else if (collTab === 'gallery') {
+    body = `<div class="collGrid">${GALLERY.map(g => { const ok = C.coll.img.includes(g.id); return `<div class="card collIt${ok ? '' : ' lock'}">${ok ? `<img src="${g.src()}" alt="${g.n}" data-view="${g.id}">` : '<div class="ph">?</div>'}<b>${ok ? g.n : '???'}</b><small>${ok ? '' : '얻는 법: ' + g.how}</small></div>`; }).join('')}</div>`;
+  } else if (collTab === 'lore') {
+    body = `<div class="collGrid one">${Object.entries(LORE).map(([k, l]) => { const ok = C.coll.lore.includes(k); return `<div class="card collIt${ok ? '' : ' lock'}"><b>${ok ? l.n : '???'}</b><small>${ok ? l.t : '동료들의 이야기를 들으면 열려요'}</small></div>`; }).join('')}</div>`;
+  } else {
+    const isH = collTab === 'heli', list = isH ? HELI_SKINS : OUTFITS, cur = isH ? C.coll.heli : C.coll.outfit;
+    body = `<div class="collGrid">${list.map(it => { const ok = owns(list, isH ? 'heli' : 'outfit', it); return `<div class="card collIt${ok ? '' : ' lock'}"><canvas class="sw" width="150" height="${isH ? 80 : 110}" data-sw="${it.id}"></canvas><b>${it.n}</b><small>${ok ? (it.id === cur ? '사용 중' : '보유') : it.price ? `PX에서 ${it.price} 봉급` : '얻는 법: ' + it.how}</small>${ok && it.id !== cur ? `<button class="btn" data-eq="${it.id}">${isH ? '도색 바꾸기' : '갈아입기'}</button>` : ''}</div>`; }).join('')}</div>`;
+  }
+  $('collBody').innerHTML = `<div class="mhead"><h2>콜렉션</h2><button class="btn" id="collX">✕ 닫기</button></div>
+  <div class="row tabs">${tabs.map(([k, n]) => `<button class="btn${k === collTab ? ' on' : ''}" data-tab="${k}">${n}</button>`).join('')}</div>${body}`;
+  $('collX').onclick = () => setMode(collRet);
+  for (const b of $('collBody').querySelectorAll('[data-tab]')) b.onclick = () => { collTab = b.dataset.tab; renderColl(); };
+  for (const b of $('collBody').querySelectorAll('[data-replay]')) b.onclick = () => { const id = b.dataset.replay; openAdv(STORY_OF(id), { id, replay: true, ret: 'coll' }); };
+  for (const b of $('collBody').querySelectorAll('[data-eq]')) b.onclick = () => { if (collTab === 'heli') C.coll.heli = b.dataset.eq; else C.coll.outfit = b.dataset.eq; saveCareer(); renderColl(); };
+  for (const im of $('collBody').querySelectorAll('[data-view]')) im.onclick = () => { $('viewImg').src = im.src; $('viewCap').textContent = im.alt; setMode('view'); };
+  for (const c of $('collBody').querySelectorAll('canvas.sw')) { // 견본 그림
+    const isH = collTab === 'heli', it = (isH ? HELI_SKINS : OUTFITS).find(q => q.id === c.dataset.sw), x = c.getContext('2d'), id = isH ? 21 : 41, im = it.rgb ? tinted(id, it.rgb) : IMG[id];
+    const draw = () => { const s = SPR[id], k = Math.min(c.width / s.w, c.height / s.h) * 0.92; x.clearRect(0, 0, c.width, c.height); x.drawImage(it.rgb ? tinted(id, it.rgb) : IMG[id], (c.width - s.w * k) / 2, (c.height - s.h * k) / 2, s.w * k, s.h * k); };
+    if (IMG[id].complete) draw(); else IMG[id].addEventListener('load', draw, { once: true });
+  }
+}
+$('viewImg').onclick = () => setMode('coll'); $('viewX').onclick = () => setMode('coll');
+$('bSleepYes').onclick = () => doSleep(); $('bSleepNo').onclick = () => setMode('base');
+$('tColl').onclick = () => openColl('story', 'title');
+for (const [id, k] of [['bL', 'a'], ['bR', 'd']]) { const el = $(id), off = () => { keys[k] = false; };
+  el.addEventListener('pointerdown', e => { e.preventDefault(); keys[k] = true; }); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(ev, off); }
+$('bBaseColl').onclick = () => openColl('story', 'base'); $('bBaseRec').onclick = () => setMode('hub'); $('bBaseAct').onclick = () => baseInteract();
 // ---------------- 술집 미니게임: 내 술 받기 (3줄) ----------------
 // 바텐더가 세 줄(레인)로 술잔을 천천히 내려보낸다. 내가 주문한 술이 아래 받는 칸에 오면 그 줄을 눌러 잡는다. 남의 술은 그냥 보낸다. 3잔
 const DRINKS = [
@@ -2652,10 +3062,11 @@ const drinkName = id => DRINKS.find(d => d.id === id).n;
 function barNewOrder() { BAR.order = pick(DRINKS).id; BAR.sinceMine = 0; BAR.msg = `내 주문: ${drinkName(BAR.order)} · 내 술이 아래 초록 칸에 오면 그 줄을 눌러 잡기 (${isTouch ? '줄 버튼·화면 탭' : 'A·S·D 또는 ←·↓·→'}) · 남의 술은 보내요`; $('barMsg').textContent = BAR.msg; }
 function barButtons(on) { for (let i = 0; i < BAR_LANES; i++) $('barL' + i).disabled = !on; }
 function openBar() {
-  if (!career || career.tokens <= 0) return;
-  career.tokens--; career.barVisits++; saveCareer();
+  if (!career) return false;
+  if (career.tokens > 0) career.tokens--; else if ((career.pay || 0) >= BAR_PRICE) career.pay -= BAR_PRICE; else return false;
+  career.barVisits++; saveCareer();
   Object.assign(BAR, { state: 'play', round: 0, res: [], wrong: 0, glasses: [], spawnT: 0.4, relief: 0, width: 0.085 + luck() * 0.0005, flash: [0, 0, 0] });
-  barNewOrder(); barButtons(true); setMode('bar');
+  barNewOrder(); barButtons(true); setMode('bar'); return true;
 }
 function barSay(t, lane, col) { BAR.msg = t; if (lane >= 0) { BAR.flash[lane] = 0.5; BAR.flashCol[lane] = col; } $('barMsg').textContent = t; }
 function barRoundEnd(v) {
@@ -2747,11 +3158,11 @@ function drawBar() {
 const barLane = e => { const r = barCv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 760; return x >= 250 && x < 250 + 3 * 130 ? Math.floor((x - 250) / 130) : -1; };
 for (let i = 0; i < BAR_LANES; i++) $('barL' + i).addEventListener('pointerdown', e => { e.preventDefault(); barPush(i); });
 barCv.addEventListener('pointerdown', e => { e.preventDefault(); const l = barLane(e); if (l >= 0) barPush(l); });
-$('barOut').onclick = () => setMode('hub');
+$('barOut').onclick = () => career ? enterBase() : setMode('title');
 
 // ---------------- 그리기 ----------------
 function spr(id, x, y, flip = false, alpha = 1, sc = D, rot = 0) {
-  const s = SPR[id], im = IMG[id]; if (!im.complete || !im.naturalWidth) return;
+  const s = SPR[id]; let im = IMG[id]; if (!im.complete || !im.naturalWidth) return; if (TINT) im = tinted(id, TINT);
   ctx.save(); ctx.globalAlpha = alpha; ctx.translate(Math.round(x), Math.round(y)); if (flip) ctx.scale(-1, 1); if (rot) ctx.rotate(rot);
   ctx.drawImage(im, -s.ax * sc, -s.ay * sc, s.w * sc, s.h * sc); ctx.restore();
 }
@@ -3044,7 +3455,7 @@ function drawHeli() {
   const tilt = h.dead ? h.spin : front ? (h.windLean ? Math.sin(S.t * 6.1) * 0.06 * Math.abs(h.windLean) : 0) + (h.falling ? Math.sin(S.t * 9) * 0.14 : 0) : HELI_LEVEL + h.pitch * h.face * HC.leanAngle + (h.windLean ? Math.sin(S.t * 6.1) * 0.06 * Math.abs(h.windLean) : 0) + (h.falling ? Math.sin(S.t * 9) * 0.14 : 0); // 바람·추락에 흔들림
   ctx.save();
   if (h.hurtT > 0) ctx.filter = 'brightness(1.8)';
-  spr(id, x, h.y + (h.landed ? 0 : Math.sin(S.t * 3) * 2), flip, 1, HS, tilt);
+  TINT = S === titleS ? null : curSkin(); spr(id, x, h.y + (h.landed ? 0 : Math.sin(S.t * 3) * 2), flip, 1, HS, tilt); TINT = null;
   ctx.restore();
 }
 function drawFx(f) {
@@ -3135,7 +3546,13 @@ function drawHUD() {
   for (const p of S.inserts) { ctx.fillStyle = p.complete ? '#555' : '#4f9dff'; ctx.fillRect(px + pw * p.x / L - 3, 17, 6, 14); }
   for (const o of S.ops) { ctx.fillStyle = o.done ? '#7ee081' : '#c9a0ff'; ctx.fillRect(px + pw * o.x / L - 3, 17, 6, 14); }
   if (S.boss && !S.boss.dead) { ctx.fillStyle = '#e8453c'; ctx.fillRect(px + pw * clamp(S.boss.x, 0, L) / L - 4, 18, 8, 12); }
-  ctx.fillStyle = '#ffd166'; ctx.beginPath(); const hx = px + pw * clamp(h.x, 0, L) / L; ctx.moveTo(hx - 6, 15); ctx.lineTo(hx + 6, 15); ctx.lineTo(hx, 23); ctx.fill();
+  const hx = px + pw * clamp(h.x, 0, L) / L;
+  { const pulse = (Math.sin(S.t * 6) + 1) / 2;     S.missions.forEach((m, i) => { const g = missionGoal(m), mx = px + pw * clamp(g.x, 0, L) / L, col = i ? '#9fd0ff' : '#7ee081';
+      ctx.strokeStyle = col; ctx.globalAlpha = 0.5; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(hx, 24); ctx.lineTo(mx, 24); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+      ctx.lineWidth = 2; ctx.globalAlpha = 0.45 + 0.55 * pulse; ctx.beginPath(); ctx.arc(mx, 24, 6 + pulse * 5, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; ctx.lineWidth = 1;
+      const by = 26 + pulse * 1.5; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(mx, by); ctx.lineTo(mx - 6, by + 8); ctx.lineTo(mx + 6, by + 8); ctx.fill();
+      ctx.font = `bold 10px ${FONT}`; ctx.fillText(String(i + 1), mx + 7, 12); ctx.font = `12px ${FONT}`; }); }
+  ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.moveTo(hx - 6, 15); ctx.lineTo(hx + 6, 15); ctx.lineTo(hx, 23); ctx.fill();
   ctx.textBaseline = 'alphabetic';
   // 안내 문구 + 기지 방향 화살표
   if (S.hint && !S.banner) {
@@ -3155,6 +3572,48 @@ function drawHUD() {
     const x = h.x - S.camX; ctx.fillStyle = '#7ee081'; ctx.font = `14px ${FONT}`; ctx.textAlign = 'center';
     ctx.fillText('▼ 착륙', x * S.zoom, (Math.min(gy(h.x) - LAND_OFF + 40, h.y + 60) - S.camY) * S.zoom); ctx.textAlign = 'left';
   }
+}
+// 임무 목표 지점: 싣기 전이면 기지, 실었으면 목적지
+function missionGoal(m) {
+  const o = m.o; let x = o.x, lbl = '';
+  if (m.type === 'cargo' || m.type === 'reinf' || m.type === 'obs') { if (!aboard(m)) { x = BASE_X; lbl = '기지에서 싣기'; } else lbl = o.name || ''; }
+  else if (m.type === 'insert') { if (!sfAboard(o)) { x = BASE_X; lbl = '기지에서 태우기'; } else lbl = '투입 지점'; }
+  else if (m.type === 'rescue') { const l = groupLeft(o);
+    if (!l.length) { x = BASE_X; lbl = '기지에 내리기'; }
+    else if (o.kind === 'medevac') { x = o.x; lbl = '부상자'; }
+    else if (o.smokes) { const real = o.smokes.find(s => s.real); x = o.colorKnown && real ? real.x : o.smokes.reduce((s, q) => s + q.x, 0) / o.smokes.length; lbl = o.colorKnown ? '진짜 연막' : '연막 확인'; }
+    else { x = l.reduce((s, a) => s + a.x, 0) / l.length; lbl = '구조'; } }
+  else if (m.type === 'cover') { const l = o.members.filter(a => a.state === 'retreat'); if (l.length) x = l.reduce((s, a) => s + a.x, 0) / l.length; lbl = '엄호'; }
+  else if (m.type === 'siege') lbl = '포위 해제';
+  else if (m.type === 'supply') lbl = m.kind === 'ammo' ? '탄약 투하' : '연막 투하';
+  return { x, lbl };
+}
+function drawGoalMarkers() {
+  const h = S.heli; if (!S.missions.length || h.dead) return;
+  const pulse = (Math.sin(S.t * 6) + 1) / 2;
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  S.missions.forEach((m, i) => {
+    const g = missionGoal(m), col = i ? '#9fd0ff' : '#7ee081', rgb = i ? '159,208,255' : '126,224,129';
+    const sx = (g.x - S.camX) * S.zoom, gyv = (gy(g.x) - S.camY) * S.zoom, near = Math.abs(g.x - h.x) < 140;
+    const dist = Math.round(Math.abs(g.x - h.x) / 10), tag = `임무 ${i + 1}${g.lbl ? ' · ' + g.lbl : ''}`;
+    if (sx > 40 && sx < W - 40) { // 화면 안: 빛기둥 + 튀는 화살표
+      const top = Math.max(150, gyv - 190);
+      const gr = ctx.createLinearGradient(0, top, 0, gyv); gr.addColorStop(0, `rgba(${rgb},0)`); gr.addColorStop(1, `rgba(${rgb},${0.18 + 0.22 * pulse})`);
+      ctx.fillStyle = gr; ctx.fillRect(sx - 16, top, 32, gyv - top);
+      ctx.strokeStyle = `rgba(${rgb},${0.5 + 0.5 * pulse})`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(sx, gyv, 22 + pulse * 10, 6 + pulse * 3, 0, 0, 7); ctx.stroke();
+      if (!near) { const ay = Math.max(top + 4, gyv - 150) + Math.sin(S.t * 5 + i) * 7;
+        ctx.fillStyle = '#000a'; ctx.beginPath(); ctx.moveTo(sx - 15, ay - 1); ctx.lineTo(sx + 15, ay - 1); ctx.lineTo(sx, ay + 20); ctx.fill();
+        ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(sx - 12, ay); ctx.lineTo(sx + 12, ay); ctx.lineTo(sx, ay + 17); ctx.fill();
+        ctx.font = `13px ${FONT}`; const tw = ctx.measureText(tag).width + 12; ctx.fillStyle = '#000b'; ctx.fillRect(sx - tw / 2, ay - 22, tw, 18); ctx.fillStyle = col; ctx.fillText(tag, sx, ay - 8); }
+    } else { // 화면 밖: 가장자리 화살표 + 거리
+      const right = sx >= W - 40, ex = right ? W - 22 : 22, ey = clamp((h.y - S.camY) * S.zoom + i * 46, 250, H - 70), k = 1 + pulse * 0.25;
+      ctx.fillStyle = '#000a'; ctx.beginPath(); ctx.arc(ex, ey, 19 * k, 0, 7); ctx.fill();
+      ctx.fillStyle = col; ctx.beginPath(); const d = right ? 1 : -1; ctx.moveTo(ex + d * 14 * k, ey); ctx.lineTo(ex - d * 7 * k, ey - 11 * k); ctx.lineTo(ex - d * 7 * k, ey + 11 * k); ctx.fill();
+      ctx.font = `12px ${FONT}`; const t2 = `${tag} ${dist}m`, tw = ctx.measureText(t2).width + 10, tx = right ? ex - 26 - tw / 2 : ex + 26 + tw / 2;
+      ctx.fillStyle = '#000b'; ctx.fillRect(tx - tw / 2, ey - 9, tw, 18); ctx.fillStyle = col; ctx.fillText(t2, tx, ey + 5);
+    }
+  });
+  ctx.restore();
 }
 function drawBanner() {
   const b = S.banner; if (!b) return;
@@ -3219,7 +3678,7 @@ function draw() {
   for (const s of S.snow) ctx.fillRect(s.x, s.y, s.s * 2, s.s * 2);
   drawWindStreaks();
   if (S.heli.hp < 30 && !S.heli.dead && !S.heli.wrecked) { ctx.fillStyle = `rgba(232,69,60,${0.12 + 0.1 * Math.sin(S.t * 8)})`; ctx.fillRect(0, 0, W, H); }
-  if (S !== titleS) { drawHUD(); drawRadioLog(); drawBanner(); drawAimHUD(); }
+  if (S !== titleS) { drawGoalMarkers(); drawHUD(); drawRadioLog(); drawBanner(); drawAimHUD(); }
 }
 let titleS = null;
 function drawTitleBG(t) {
@@ -3262,13 +3721,15 @@ let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.033, (now - last) / 1000); last = now;
   if (game.mode === 'play') { if (S.aim) updateAim(dt); else update(dt); draw(); const hh = S.heli; $('rkBtn').classList.toggle('ready', hh.rockets > 0); updateRespBar(); $('rkN').textContent = hh.rockets; $('amBtn').classList.toggle('ready', hh.ammo > 0 && !hh.landed); $('amN').textContent = hh.ammo; $('smBtn').classList.toggle('ready', hh.smoke > 0 && !hh.landed); $('smN').textContent = hh.smoke; $('rpBtn').classList.toggle('ready', !hh.dead && !hh.landed); $('obBtn').classList.toggle('ready', !hh.dead && !hh.landed && !S.pilot && !(S.zone && !S.zone.ready)); $('stBtn').classList.toggle('ready', !!(S.zone && S.zone.ready)); $('msN').textContent = S.missions.length + '/' + CONFIG.mission.max; document.body.classList.toggle('landed', !!(hh.landed && !hh.dead) || !!S.pilot); document.body.classList.toggle('atBase', !!(hh.landed && !hh.dead && hh.x < BASE_ZONE && !S.pilot)); $('pBtn').firstChild.textContent = S.pilot ? '탑승' : '하차'; $('rkBtn').firstChild.textContent = S.pilot ? '사격' : '로켓'; $('rkN').style.display = S.pilot ? 'none' : ''; if (S.pilot) $('rkBtn').classList.add('ready'); }
-  else if (game.mode === 'title' || game.mode === 'hub' || game.mode === 'create' || game.mode === 'brief' || game.mode === 'adv' || game.mode === 'reset') { drawTitleBG(now / 1000); if (respShown) { respShown = null; $('respBar').classList.remove('on'); } }
+  else if (game.mode === 'base') { if (respShown) { respShown = null; $('respBar').classList.remove('on'); } updateBase(dt); drawBaseScene(); }
+  else if (B && career && ['sleep', 'shop', 'coll', 'view', 'adv', 'hub', 'brief'].includes(game.mode)) { B.t += dt; drawBaseScene(); }
+  else if (game.mode === 'title' || game.mode === 'hub' || game.mode === 'create' || game.mode === 'brief' || game.mode === 'adv' || game.mode === 'reset' || game.mode === 'coll' || game.mode === 'view') { drawTitleBG(now / 1000); if (respShown) { respShown = null; $('respBar').classList.remove('on'); } }
   else if (game.mode === 'bar') { drawTitleBG(now / 1000); updateBar(dt); drawBar(); }
   else if (S) draw();
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-if (location.hash === '#dbg') window.DBG = { get S() { return S; }, get career() { return career; }, set career(v) { career = v; }, game, update, setMode, startGame, CONFIG, gy, LAND_OFF, luck, genOperation, newStage, endSortie, callHQ, report, saveCareer, newCareer, BAR, openBar, openBrief, briefGo, openAdv, advNext, advPick, AREAS, TIERS, ADV_SCENES, activeBonus, applyCareerMods, HC };
+if (location.hash === '#dbg') window.DBG = { get S() { return S; }, get career() { return career; }, set career(v) { career = v; }, game, update, setMode, startGame, CONFIG, gy, LAND_OFF, luck, genOperation, newStage, endSortie, callHQ, report, saveCareer, newCareer, BAR, openBar, openBrief, briefGo, openAdv, advNext, advPick, AREAS, TIERS, ADV_SCENES, activeBonus, applyCareerMods, HC, acceptMission, availMissions: typeof availableMissions === "function" ? availableMissions : null, enterBase, get B() { return B; }, doSleep, openColl, openShop, baseDo, storyFor, SIDE, missionGoal };
 if (document.fonts) document.fonts.load(`14px Galmuri11`).catch(() => {});
 </script>
 </body>

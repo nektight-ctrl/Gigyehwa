@@ -928,9 +928,11 @@ function startGame(ai) {
 }
 // ---------------- 호위 연습 ----------------
 const PRAC = { escort: { n: '호위 → 지상 엄호', d: '수송 헬기 편대를 착륙 지점까지 엄호하고, 내린 보병이 적 기지로 진격하면 이어서 지상 병력을 엄호해요. 기관총 진지·벙커는 로켓·네이팜(N)으로. 엄호 영역(초록 반투명) 안에 있으면 보너스.' },
-  scramble: { n: '긴급발진', d: '적이 기지를 습격했어요! 벙커에서 뛰쳐나와 헬기까지 달려가세요. 적 박격포탄이 떨어질 곳은 빨간 원으로 표시돼요. 원 위를 지나가다 포탄이 터지면 즉사! 멈췄다 뛰며 피하고, 헬기 문 앞에서 C로 탑승한 뒤 기지로 오는 적을 쓸어버리면 클리어.' },
+  scramble: { n: '긴급발진', d: '적이 기지를 습격했어요! 막사에서 뛰쳐나와 헬기까지 달려가세요. 적 박격포탄이 떨어질 곳은 빨간 원으로 표시돼요. 원 위를 지나가다 포탄이 터지면 즉사! 헬기장의 헬기 3대도 포탄에 부서질 수 있어요. 아무 헬기나 문 앞에서 C로 탑승한 뒤 기지로 오는 적을 쓸어버리면 클리어.' },
+  night: { n: '야간 기습', d: '새벽 3시, 막사에서 자다가 기습을 받아요! 어두운 기지를 가로질러 헬기장까지 달리세요. 박격포는 사람뿐 아니라 헬기도 노려요. 헬기장에 3대가 있으니 내 헬기가 터지면 남은 헬기로 뛰어가 C로 탑승. 다 부서지면 실패.' },
   assault: { n: '지상 엄호만', d: '보병이 이미 착륙 지점에 내린 상태에서 시작해요. 기관총 진지·벙커에 막히면 로켓과 네이팜(N)으로 부숴 주세요. 연료·무장은 기지에서 채워요. 제한시간 안에 적 기지를 점령하면 승리.' } };
 let pracKind = 'escort';
+const isScr = k => k === 'scramble' || k === 'night';
 function openPractice() {
   snd.unlockAudio && snd.unlockAudio();
   $('pracKinds').innerHTML = Object.entries(PRAC).map(([k, v]) => `<button class="btn big${k === pracKind ? ' go' : ''}" data-pk="${k}" style="${k === pracKind ? 'outline:3px solid #ffd166' : 'opacity:.7'}">${v.n}</button>`).join('');
@@ -948,22 +950,23 @@ function startPractice(ty = 'A') {
   for (let i = 0; i < 80 && !(st && st.escort && st.assault); i++) st = genOperation(ai);
   const lz = st.escort.lz; Object.assign(st, { name: PRAC[pracKind].n + ' 연습', area: null, posts: [], groups: [], inserts: [], ops: [], boss: null, raidChance: 0, timeLimit: Math.round((CONFIG.assault.timeLimit + (pracKind === 'escort' ? 60 : 0)) * gs('time')) });
   if (pracKind === 'assault') st.escort = null;
-  if (pracKind === 'scramble') Object.assign(st, { escort: null, assault: null, timeLimit: Math.round(300 * gs('time')) });
-  applyCareerMods(ty); newStage(st); S.practice = pracKind; S.st.waves = pracKind === 'scramble' ? [] : S.st.waves.filter((_, i) => i % 2 && i > 1);
-  if (pracKind === 'scramble') { const h = S.heli, C = CONFIG.raid, n = Math.round(rnd(SCR.n[0], SCR.n[1]));
+  if (isScr(pracKind)) Object.assign(st, { escort: null, assault: null, timeLimit: Math.round(300 * gs('time')), night: pracKind === 'night' ? true : st.night });
+  applyCareerMods(ty); newStage(st); S.practice = pracKind; S.st.waves = isScr(pracKind) ? [] : S.st.waves.filter((_, i) => i % 2 && i > 1);
+  if (isScr(pracKind)) { const h = S.heli, C = CONFIG.raid, n = Math.round(rnd(SCR.n[0], SCR.n[1])), night = pracKind === 'night';
     const hx = BASE_X; Object.assign(h, { x: hx, y: gy(hx) - LAND_OFF, vx: 0, vy: 0, face: -1, landed: true });
-    S.pilot = makePilot(BARRACKS_X + 25, 1); S.pilot.dep = 3; spawnPanic(); S.scramble = { phase: 'run', t: 0, next: 0 }; S.mortars = []; S.contact = true;
+    S.parked = SCR.parked.map(x => ({ x, face: -1, hp: HC.hp, dead: false }));
+    S.pilot = makePilot(BARRACKS_X + 25, 1); S.pilot.dep = 3; spawnPanic(); S.scramble = { phase: 'run', t: 0, next: 0, heliNext: rnd(SCR.heliFirst[0], SCR.heliFirst[1]), night, intro: night ? SCR.intro : 0 }; S.mortars = []; S.contact = true;
     S.raid = { at: 0, state: 'on', baseHp: C.baseHp, counter: false, total: n, warned: true }; S.radio.length = 0;
     for (let i = 0; i < n; i++) { const e = spawnEnemy(hx + rnd(SCR.from[0], SCR.from[1])); e.raid = true; e.stand = rnd(10, 60); e.fireT = rnd(2, 4); }
-    S.camX = BARRACKS_X - VW() * 0.3; setMode('play'); SFX.alarm(); banner('기지 습격! 긴급발진!', '막사에서 헬기장까지 달려요 · 빨간 원(박격포 탄착 지점)을 피하세요', 3.2);
-    radio('hq', '관제 · 하늘둥지', `적 습격! 박격포 낙하 중! ${sign()}, 헬기로 뛰어라!`); return; }
+    S.camX = BARRACKS_X - VW() * 0.3; setMode('play'); if (!night) scrAlarm(); return; }
   if (S.escort) S.escort.startAt = 5;
   else { const A = S.assault; for (let i = 0; i < Math.round(CONFIG.assault.troops * GSET.aTroops / 4); i++) A.troops.push(newTroop(lz - i * 24 + rnd(-6, 6))); S.heli.x = lz - 500; S.heli.y = gy(S.heli.x) - LAND_OFF - 160; S.heli.landed = false; S.camX = S.heli.x - VW() / 2; setTimeout(() => { if (S && S.assault === A) assaultBegin(); }, 2500); }
   setMode('play'); SFX.heliIn(); banner(PRAC[pracKind].n + ' 연습', pracKind === 'escort' ? '곧 수송 헬기 편대가 이륙해요 · 초록 엄호 영역 안에서 지상 적을 쓸어 주세요' : '보병이 곧 전진해요 · 막히면 로켓·네이팜으로 지원', 3);
 }
 function endPractice(kind) {
   const E = S.escort, A = S.assault, sc = Math.max(0, S.score), SG = S.scramble, ok = SG ? !!(S.raid && S.raid.state === 'done') : A ? A.state === 'won' : E && E.state === 'done';
-  const rows = SG ? [['결과', ok ? '기지 방어 성공' : S.raid && S.raid.state === 'lost' ? '실패 · 기지 함락' : S.pilot && S.pilot.hp <= 0 ? '실패 · 헬기에 닿기 전에 쓰러짐' : kind === 'crash' ? '격추됨' : '중단'],
+  const rows = SG ? [['결과', ok ? '기지 방어 성공' : S.raid && S.raid.state === 'lost' ? '실패 · 기지 함락' : SG.allLost ? '실패 · 헬기가 모두 파괴됨' : S.pilot && S.pilot.hp <= 0 ? '실패 · 헬기에 닿기 전에 쓰러짐' : kind === 'crash' ? '격추됨' : '중단'],
+    ['헬기장 피해', `${(S.parked || []).filter(p => p.dead).length}대 파괴`],
     ['기지 내구', Math.ceil(S.raid ? S.raid.baseHp : 0) + '%'], ['격파', S.kills], ['연습 점수', sc], ['기록', '연습이라 캠페인에는 남지 않아요']] : A ? [['결과', ok ? '승리 · 적 기지 점령' : E && E.state === 'fail' && A.state !== 'go' && !A.troops.length ? '실패 · 수송 편대 전멸' : A.state === 'fail' ? '실패 · ' + (A.troops.some(q => q.hp > 0) ? '시간 초과' : '진격 부대 전멸') : kind === 'crash' ? '격추됨' : '중단'],
     ...(E ? [['수송 헬기', `${E.n - E.lost}/${E.n}대 생존 · 보병 ${E.troops}명 투입`]] : []), ['엄호 보너스', '+' + (S.coverPts || 0)], ['제압한 거점', `${A.cleared}/${A.pts.length}`], ['남은 아군', `${A.troops.filter(q => q.hp > 0).length}/${A.troops.length}명`], ['후송한 부상병', `${A.saved || 0}명`], ['생존 보너스', A.surviveBonus ? `+${A.surviveBonus} (${A.survivors}명)` : '없음 (승리해야 받아요)'], ['격파', S.kills], ['연습 점수', sc], ['기록', '연습이라 캠페인에는 남지 않아요']] : [['결과', ok ? (E.lost ? `완수 · 수송 헬기 ${E.lost}대 손실` : '완수 · 편대 전원 무사') : E && E.state === 'fail' ? '실패 · 편대 전멸' : kind === 'crash' ? '격추됨' : '중단'],
     ['투입 보병', (E ? E.troops : 0) + '명'], ['격파', S.kills], ['연습 점수', sc], ['기록', '연습이라 캠페인에는 남지 않아요']];
@@ -973,7 +976,7 @@ function endPractice(kind) {
   $('bNext').textContent = '다시 하기'; resultPractice = true;
   ok ? SFX.clear() : SFX.over(); setMode('result');
 }
-const BUILD_LOG = [{"v": "v69", "d": "12-12", "t": "긴급발진 연습", "i": ["방어 초소 병사: 기지 습격·적 접근·근처 포탄이면 잡담을 멈추고 사격 위치로 뛰어가 적 쪽을 보며 긴장한 대사, 사거리에 들면 사격", "기지를 뒤로 넓힘: 막사(PX) · 관제탑 · 벙커가 헬기장 뒤쪽에, 맵이 그만큼 길어짐 · 주인공은 막사에서 출발", "습격 중 기지 병사 14명이 우왕좌왕하며 소리치고, 포탄에 맞으면 전사하거나 부상(위생병!)", "벙커~헬기장 거리 약 2150px(5배), 탄착 원은 앞뒤 깊이까지 있는 땅 위 영역 · 앞뒤(↑↓)로도 피할 수 있고 폭발은 원 안에서만", "임무 연습에 '긴급발진' 추가: 기지 습격 중 벙커에서 헬기까지 달리기", "적 박격포 탄착 지점이 빨간 원으로 표시되고, 원 위에서 터지면 즉사 · 헬기에 타면 기지로 오는 적을 막아 클리어"]}, {"v": "v68", "d": "12-12", "t": "진격 밸런스", "i": ["진격 부대 피해 완화: 아군 피해 1.8배 → 1.3배, 적 증원 7~11초 → 10~15초, 전선 적 최대 8명 → 6명", "게임 설정에 '지상 진격' 항목: 아군 보병 피해 · 적 증원 간격 · 전선 적 최대 수 · 헬기당 보병 · 보병 체력"]}, {"v": "v67", "d": "12-12", "t": "부상병 업고 뛰기", "i": ["부상병을 업은 조종사 그림(직접 그린 그림)으로 교체, 뛰는 2동작", "헬기 문 앞이 아닌 곳에서 C(내려놓기 버튼)를 누르면 부상병을 내려놓고 싸울 수 있음 · 옆에서 C로 다시 업기"]}, {"v": "v66", "d": "12-12", "t": "정부 권총", "i": ["조종사 권총을 연발 권총 '정부 권총'으로 교체: 사격 키를 누르고 있으면 연사, 탄창 9발 × 3개", "조종사 머리 위 표시: 정부 권총 (9/9) ▮▮ (▮ = 예비 탄창)"]}, {"v": "v65", "d": "12-12", "t": "부상병 업어 오기", "i": ["착륙 후 조종사가 내려(C) 숲·산비탈의 부상병 옆에서 C를 누르면 업음 · 헬기 문 앞에서 C로 태우기", "업은 동안은 걸음이 느리고 권총을 쏠 수 없음 · 조종사가 쓰러지면 부상병을 내려놓음", "진격 부대 부상병, 구조·즉석 지원 부상병 모두 가능"]}, {"v": "v64", "d": "12-11", "t": "기관총 조준 수정", "i": ["헬기 바로 아래·기관총보다 조금 뒤에 있는 가까운 적도 자동 사격", "헬기보다 살짝 높은 곳(언덕)의 적도 조준", "산에 가려 맞힐 수 없는 적 대신 보이는 적을 먼저 조준"]}, {"v": "v63", "d": "12-11", "t": "헬기 설정 · 부상병 후송", "i": ["진격 병사가 받는 피해 증가(명중률 약 1.8배) · 연막 안 아군 병사는 명중률 30%로 줄어듦", "게임 설정에 헬기별 연료 소모·병력 좌석·화물칸", "진격 중 쓰러진 병사 일부는 부상병으로 남음(빨간 십자, 150초) · 근처에 착륙하면 절뚝이며 탑승 · 기지로 후송하면 +1000", "승리하면 살아남은 아군(후송한 부상병 포함) 1명당 +400"]}, {"v": "v62", "d": "12-11", "t": "적 말풍선", "i": ["적 보병마다 성격(사악함·귀여움·집에 가고 싶음)이 있어 화면에 보이면 말풍선 대사, 맞으면 비명", "적 말풍선은 붉은 테두리로 아군과 구분"]}, {"v": "v61", "d": "12-11", "t": "진격 중 적 증원", "i": ["아군 보병이 진격하는 동안 7~11초마다 적 보병 분대(2~4명)가 앞쪽에서 나와 전선으로 밀고 옴, 가끔 측후방에서도", "전선 근처 적은 최대 8명, 진격 부대가 무전으로 엄호 요청"]}, {"v": "v60", "d": "12-11", "t": "진격 부대 대사", "i": ["진격하는 보병 말풍선: 하차·전진·교전·진지에 막힘·진지 파괴·전우 쓰러짐·헬기 접근·점령 상황별 대사"]}, {"v": "v59", "d": "12-11", "t": "헬리본", "i": ["편대 헬기가 땅에 닿는 대로 각자 보병을 내리고 바로 이탈 (다른 헬기를 기다리지 않음)"]}, {"v": "v58", "d": "12-11", "t": "LZ 비행 계획", "i": ["편대가 처음부터 LZ 상공의 각자 자리로 날아가 제자리 비행", "도착 후 10초 안에 LZ(±450)에 분홍 신호탄을 던지면 착륙, 안 던지면 작전 취소 무전과 함께 보병을 태운 채 귀환(임무 실패)", "남은 시간은 임무 표시에, 마지막 5초는 경고음"]}, {"v": "v57", "d": "12-11", "t": "코드 점검", "i": ["분홍 신호탄을 기지 보급(T)에서 다시 채울 수 있음", "전체 점검: 자동 플레이 8회·기존 테스트 통과, 겹치는 변수 이름 정리"]}, {"v": "v56", "d": "12-11", "t": "방어 초소 병력", "i": ["초소 병사들이 주변을 천천히 서성이고 방향을 바꿈", "말풍선: 평소 잡담, 헬기가 낮게 지나가면 인사, 적이 오면 전투 구호", "적이 사거리(480) 안에 오면 멈춰서 사격"]}, {"v": "v55", "d": "12-11", "t": "카메라 · LZ 정리", "i": ["높이 올라가도 카메라가 헬기를 따라와 위쪽 정보판에 가리지 않음", "지정된 LZ 주변(편대 착륙 자리)에는 소나무·바위가 없고 평평함 · 제대로 던지면 안전"]}, {"v": "v54", "d": "12-11", "t": "게임 설정", "i": ["시작 화면 '게임 설정': 맵 길이·게임 속도·제한시간·충돌 충격·기관총/로켓 파괴력·탄착군을 100 기준(10 단위)으로 조절", "바꾸면 바로 저장, 기본값으로 되돌리기 버튼, 바꾼 값은 시작 화면에 표시"]}, {"v": "v53", "d": "12-11", "t": "분홍 연막 신호탄", "i": ["호위 편대는 LZ 앞에서 선회 대기, 분홍 연막 신호탄(Z·신호탄 버튼)을 던진 자리 주변에 착륙", "신호탄을 소나무·바위·급경사 위에 던지면 내리던 헬기가 충돌하고 옆 헬기도 파편 피해 (대참사)", "적이 남아 있어도 착륙 · 강행 착륙 규칙은 없앰 · 신호탄이 다 떨어지면 20초 뒤 편대가 직접 표시"]}, {"v": "v52", "d": "12-11", "t": "아래쪽 작전 지도", "i": ["버튼 옆 빈 공간에 스테이지 전체 지도: 지형, 기지·진지·거점·적, 화면에 보이는 범위, 엄호 영역", "현재 위치는 작게 줄인 내 헬기 그림, 임무 목표는 번호와 깜빡이는 원·점선"]}, {"v": "v51", "d": "12-11", "t": "지상 시야", "i": ["땅과 지상 적이 화면 아래 버튼에 가리지 않도록 카메라가 땅을 버튼 위로 올려 보여 줌"]}, {"v": "v50", "d": "12-11", "t": "강철계란", "i": ["게임 이름을 “강철계란”으로 바꾸고 시작 화면을 타이틀과 메뉴만 남기도록 정리", "변경 사항을 모은 빌드 로그 페이지 추가", "조작법은 일시정지 화면에서 안내", "기지 안은 좌우로만 걷고, 앞에 있는 사람·물건과 ↑ 또는 탭으로 대화·조사"]}, {"v": "v49", "d": "12-11", "t": "비행 상한 수정", "i": ["산이 없는 작전에서 헬기가 화면 가운데 위로 못 오르던 버그 수정", "상한 근처에서는 헬기가 화면 위쪽까지 올라감"]}, {"v": "v48", "d": "12-11", "t": "호위 → 지상 병력 엄호", "i": ["Green Bag 편대가 내려 준 보병이 그대로 적 기지로 진격, 임무가 자동으로 지상 병력 엄호로 전환", "엄호 대상 주변을 초록 반투명 영역으로 표시, 안에 있으면 보너스", "연습 모드: 호위 → 지상 엄호 / 지상 엄호만"]}, {"v": "v47", "d": "12-11", "t": "지상 진격 · 네이팜", "i": ["기관총 진지·벙커에 막히면 지원 요청, 적 기지를 점령하면 승리", "새 장비 네이팜 수류탄(N)", "안내 문구를 화면 가운데에서 무전 기록 아래로 옮기고 키 안내는 처음 몇 번만"]}, {"v": "v46", "d": "12-11", "t": "임무 연습", "i": ["시작 화면에서 바로 하는 연습 모드(캠페인 기록에 영향 없음)"]}, {"v": "v45", "d": "12-11", "t": "수송 헬기 호위", "i": ["격전·적 후방에서 Green Bag 편대 호위 임무", "9/8 질주 행진 비행 음악(직접 합성)"]}, {"v": "v44", "d": "12-11", "t": "헬기 해금 · 정비", "i": ["처음엔 Love Ball만, 지역을 확보할 때마다 한 종씩 해금", "기체 상태 6단계 유지, 하룻밤에 2단계 정비"]}, {"v": "v43", "d": "12-11", "t": "헬기 4종", "i": ["Love Ball · Thunder Egg · Green Bag · Lunch Box", "로켓 발사기 연사, Lunch Box 전방 기관총 4정"]}, {"v": "v42", "d": "12-11", "t": "기지 어드벤처 · 콜렉션", "i": ["기지 안을 걸으며 동료·PX병과 대화, 술집, 숙소에서 잠자기", "이야기·사진·기록·도색·복장 콜렉션", "목표 지점 화살표, 지역 확보 점수 누적"]}, {"v": "v41", "d": "12-11", "t": "작전 지도 · 반격", "i": ["3×3 헥스 작전 지도, 지역 난이도별 위협, 동료와의 비리 대화", "아군 지역 보너스, 적 반격과 방어 작전"]}, {"v": "v40", "d": "12-11", "t": "캐릭터 선택", "i": ["이어서 하기·초기화, 조종사 두 명 중 선택"]}, {"v": "v39", "d": "12-11", "t": "기지 습격 · 엄폐물", "i": ["무작위 기지 습격, 바위·덤불 엄폐물, 벙커 탑승 연출, 연막 색 아이콘", "술집 3줄 미니게임, 화물은 병사가 직접 날라야 완수"]}, {"v": "v38", "d": "12-11", "t": "조종사 · 구조", "i": ["새 캐릭터 그림, 조종사 권총 탄창, 구조 헬기 요청", "즉석 지원(임무 없이 부상병 후송), 경착륙 탈출", "관측 영역 지정을 X 키로 분리"]}, {"v": "v37", "d": "12-11", "t": "헬기 그림 교체", "i": ["로터 회전·방향 전환 애니메이션"]}, {"v": "v36", "d": "12-11", "t": "무전 · 보급", "i": ["화면 위 무전 기록과 응답 버튼, 동료 잡담·적 감청", "탑재량별 연료, 기지 보급 선택, 보충병·관측조 수송, 숨은 특수부대 연막", "부상병 부축, 병사 말풍선, 대공포·대공미사일", "화물 싣기·전달, 기체 내구도 단계"]}, {"v": "v30", "d": "12-11", "t": "조종사 육성", "i": ["본부(경력·훈장·능력치), 매번 새로 만들어지는 작전과 제한시간", "진지 요청, 본부 교전·회피 명령, 후퇴 엄호, 포위 해제, 스트레스·행운, 술집"]}, {"v": "v20", "d": "12-10", "t": "비행 감각", "i": ["바람, 조작이 없으면 천천히 하강, 고도에 따른 줌", "착륙 시 비스듬한 지상 시점, 조종사 하차·도보", "연료·추락·불시착·예비 헬기"]}, {"v": "v10", "d": "12-10", "t": "임무 시스템", "i": ["무전 교신과 임무 목록, 관측 영역과 포격 요청(지점 지정)", "특수부대 투입, 기지 앞 방어 초소", "한글 입력 상태에서도 키 동작"]}, {"v": "v1", "d": "12-10", "t": "첫 빌드", "i": ["에셋으로 만든 헬기 구출 게임", "기울여 전진, 부상병 구조, 탄약·연막 투하, 산악 지형, 세로 화면 지원, 효과음"]}];
+const BUILD_LOG = [{"v": "v71", "d": "12-12", "t": "야간 기습 · 헬기장 피해", "i": ["임무 연습에 '야간 기습': 새벽 3시 막사에서 자다가 쾅! 소리에 깨어 어두운 기지를 가로질러 헬기장으로", "밤에는 화면이 어둡고 조종사 주변·폭발·불타는 헬기·경고 원만 밝게 보임", "헬기장에 헬기 3대(내 헬기 + 예비 2대), 타기 전에는 머리 위에 내구도 막대", "박격포가 헬기장도 노려 헬기 내구도가 깎이고, 0이 되면 폭발(곁에 있으면 조종사도 피해)", "내 헬기가 터지면 남은 헬기가 내 헬기가 됨 · 아무 헬기 문 앞에서나 C로 탑승 · 모두 부서지면 실패", "탄 뒤에도 땅에 있거나 낮게 뜬 헬기는 포탄 피해를 받음"]}, {"v": "v69", "d": "12-12", "t": "긴급발진 연습", "i": ["방어 초소 병사: 기지 습격·적 접근·근처 포탄이면 잡담을 멈추고 사격 위치로 뛰어가 적 쪽을 보며 긴장한 대사, 사거리에 들면 사격", "기지를 뒤로 넓힘: 막사(PX) · 관제탑 · 벙커가 헬기장 뒤쪽에, 맵이 그만큼 길어짐 · 주인공은 막사에서 출발", "습격 중 기지 병사 14명이 우왕좌왕하며 소리치고, 포탄에 맞으면 전사하거나 부상(위생병!)", "벙커~헬기장 거리 약 2150px(5배), 탄착 원은 앞뒤 깊이까지 있는 땅 위 영역 · 앞뒤(↑↓)로도 피할 수 있고 폭발은 원 안에서만", "임무 연습에 '긴급발진' 추가: 기지 습격 중 벙커에서 헬기까지 달리기", "적 박격포 탄착 지점이 빨간 원으로 표시되고, 원 위에서 터지면 즉사 · 헬기에 타면 기지로 오는 적을 막아 클리어"]}, {"v": "v68", "d": "12-12", "t": "진격 밸런스", "i": ["진격 부대 피해 완화: 아군 피해 1.8배 → 1.3배, 적 증원 7~11초 → 10~15초, 전선 적 최대 8명 → 6명", "게임 설정에 '지상 진격' 항목: 아군 보병 피해 · 적 증원 간격 · 전선 적 최대 수 · 헬기당 보병 · 보병 체력"]}, {"v": "v67", "d": "12-12", "t": "부상병 업고 뛰기", "i": ["부상병을 업은 조종사 그림(직접 그린 그림)으로 교체, 뛰는 2동작", "헬기 문 앞이 아닌 곳에서 C(내려놓기 버튼)를 누르면 부상병을 내려놓고 싸울 수 있음 · 옆에서 C로 다시 업기"]}, {"v": "v66", "d": "12-12", "t": "정부 권총", "i": ["조종사 권총을 연발 권총 '정부 권총'으로 교체: 사격 키를 누르고 있으면 연사, 탄창 9발 × 3개", "조종사 머리 위 표시: 정부 권총 (9/9) ▮▮ (▮ = 예비 탄창)"]}, {"v": "v65", "d": "12-12", "t": "부상병 업어 오기", "i": ["착륙 후 조종사가 내려(C) 숲·산비탈의 부상병 옆에서 C를 누르면 업음 · 헬기 문 앞에서 C로 태우기", "업은 동안은 걸음이 느리고 권총을 쏠 수 없음 · 조종사가 쓰러지면 부상병을 내려놓음", "진격 부대 부상병, 구조·즉석 지원 부상병 모두 가능"]}, {"v": "v64", "d": "12-11", "t": "기관총 조준 수정", "i": ["헬기 바로 아래·기관총보다 조금 뒤에 있는 가까운 적도 자동 사격", "헬기보다 살짝 높은 곳(언덕)의 적도 조준", "산에 가려 맞힐 수 없는 적 대신 보이는 적을 먼저 조준"]}, {"v": "v63", "d": "12-11", "t": "헬기 설정 · 부상병 후송", "i": ["진격 병사가 받는 피해 증가(명중률 약 1.8배) · 연막 안 아군 병사는 명중률 30%로 줄어듦", "게임 설정에 헬기별 연료 소모·병력 좌석·화물칸", "진격 중 쓰러진 병사 일부는 부상병으로 남음(빨간 십자, 150초) · 근처에 착륙하면 절뚝이며 탑승 · 기지로 후송하면 +1000", "승리하면 살아남은 아군(후송한 부상병 포함) 1명당 +400"]}, {"v": "v62", "d": "12-11", "t": "적 말풍선", "i": ["적 보병마다 성격(사악함·귀여움·집에 가고 싶음)이 있어 화면에 보이면 말풍선 대사, 맞으면 비명", "적 말풍선은 붉은 테두리로 아군과 구분"]}, {"v": "v61", "d": "12-11", "t": "진격 중 적 증원", "i": ["아군 보병이 진격하는 동안 7~11초마다 적 보병 분대(2~4명)가 앞쪽에서 나와 전선으로 밀고 옴, 가끔 측후방에서도", "전선 근처 적은 최대 8명, 진격 부대가 무전으로 엄호 요청"]}, {"v": "v60", "d": "12-11", "t": "진격 부대 대사", "i": ["진격하는 보병 말풍선: 하차·전진·교전·진지에 막힘·진지 파괴·전우 쓰러짐·헬기 접근·점령 상황별 대사"]}, {"v": "v59", "d": "12-11", "t": "헬리본", "i": ["편대 헬기가 땅에 닿는 대로 각자 보병을 내리고 바로 이탈 (다른 헬기를 기다리지 않음)"]}, {"v": "v58", "d": "12-11", "t": "LZ 비행 계획", "i": ["편대가 처음부터 LZ 상공의 각자 자리로 날아가 제자리 비행", "도착 후 10초 안에 LZ(±450)에 분홍 신호탄을 던지면 착륙, 안 던지면 작전 취소 무전과 함께 보병을 태운 채 귀환(임무 실패)", "남은 시간은 임무 표시에, 마지막 5초는 경고음"]}, {"v": "v57", "d": "12-11", "t": "코드 점검", "i": ["분홍 신호탄을 기지 보급(T)에서 다시 채울 수 있음", "전체 점검: 자동 플레이 8회·기존 테스트 통과, 겹치는 변수 이름 정리"]}, {"v": "v56", "d": "12-11", "t": "방어 초소 병력", "i": ["초소 병사들이 주변을 천천히 서성이고 방향을 바꿈", "말풍선: 평소 잡담, 헬기가 낮게 지나가면 인사, 적이 오면 전투 구호", "적이 사거리(480) 안에 오면 멈춰서 사격"]}, {"v": "v55", "d": "12-11", "t": "카메라 · LZ 정리", "i": ["높이 올라가도 카메라가 헬기를 따라와 위쪽 정보판에 가리지 않음", "지정된 LZ 주변(편대 착륙 자리)에는 소나무·바위가 없고 평평함 · 제대로 던지면 안전"]}, {"v": "v54", "d": "12-11", "t": "게임 설정", "i": ["시작 화면 '게임 설정': 맵 길이·게임 속도·제한시간·충돌 충격·기관총/로켓 파괴력·탄착군을 100 기준(10 단위)으로 조절", "바꾸면 바로 저장, 기본값으로 되돌리기 버튼, 바꾼 값은 시작 화면에 표시"]}, {"v": "v53", "d": "12-11", "t": "분홍 연막 신호탄", "i": ["호위 편대는 LZ 앞에서 선회 대기, 분홍 연막 신호탄(Z·신호탄 버튼)을 던진 자리 주변에 착륙", "신호탄을 소나무·바위·급경사 위에 던지면 내리던 헬기가 충돌하고 옆 헬기도 파편 피해 (대참사)", "적이 남아 있어도 착륙 · 강행 착륙 규칙은 없앰 · 신호탄이 다 떨어지면 20초 뒤 편대가 직접 표시"]}, {"v": "v52", "d": "12-11", "t": "아래쪽 작전 지도", "i": ["버튼 옆 빈 공간에 스테이지 전체 지도: 지형, 기지·진지·거점·적, 화면에 보이는 범위, 엄호 영역", "현재 위치는 작게 줄인 내 헬기 그림, 임무 목표는 번호와 깜빡이는 원·점선"]}, {"v": "v51", "d": "12-11", "t": "지상 시야", "i": ["땅과 지상 적이 화면 아래 버튼에 가리지 않도록 카메라가 땅을 버튼 위로 올려 보여 줌"]}, {"v": "v50", "d": "12-11", "t": "강철계란", "i": ["게임 이름을 “강철계란”으로 바꾸고 시작 화면을 타이틀과 메뉴만 남기도록 정리", "변경 사항을 모은 빌드 로그 페이지 추가", "조작법은 일시정지 화면에서 안내", "기지 안은 좌우로만 걷고, 앞에 있는 사람·물건과 ↑ 또는 탭으로 대화·조사"]}, {"v": "v49", "d": "12-11", "t": "비행 상한 수정", "i": ["산이 없는 작전에서 헬기가 화면 가운데 위로 못 오르던 버그 수정", "상한 근처에서는 헬기가 화면 위쪽까지 올라감"]}, {"v": "v48", "d": "12-11", "t": "호위 → 지상 병력 엄호", "i": ["Green Bag 편대가 내려 준 보병이 그대로 적 기지로 진격, 임무가 자동으로 지상 병력 엄호로 전환", "엄호 대상 주변을 초록 반투명 영역으로 표시, 안에 있으면 보너스", "연습 모드: 호위 → 지상 엄호 / 지상 엄호만"]}, {"v": "v47", "d": "12-11", "t": "지상 진격 · 네이팜", "i": ["기관총 진지·벙커에 막히면 지원 요청, 적 기지를 점령하면 승리", "새 장비 네이팜 수류탄(N)", "안내 문구를 화면 가운데에서 무전 기록 아래로 옮기고 키 안내는 처음 몇 번만"]}, {"v": "v46", "d": "12-11", "t": "임무 연습", "i": ["시작 화면에서 바로 하는 연습 모드(캠페인 기록에 영향 없음)"]}, {"v": "v45", "d": "12-11", "t": "수송 헬기 호위", "i": ["격전·적 후방에서 Green Bag 편대 호위 임무", "9/8 질주 행진 비행 음악(직접 합성)"]}, {"v": "v44", "d": "12-11", "t": "헬기 해금 · 정비", "i": ["처음엔 Love Ball만, 지역을 확보할 때마다 한 종씩 해금", "기체 상태 6단계 유지, 하룻밤에 2단계 정비"]}, {"v": "v43", "d": "12-11", "t": "헬기 4종", "i": ["Love Ball · Thunder Egg · Green Bag · Lunch Box", "로켓 발사기 연사, Lunch Box 전방 기관총 4정"]}, {"v": "v42", "d": "12-11", "t": "기지 어드벤처 · 콜렉션", "i": ["기지 안을 걸으며 동료·PX병과 대화, 술집, 숙소에서 잠자기", "이야기·사진·기록·도색·복장 콜렉션", "목표 지점 화살표, 지역 확보 점수 누적"]}, {"v": "v41", "d": "12-11", "t": "작전 지도 · 반격", "i": ["3×3 헥스 작전 지도, 지역 난이도별 위협, 동료와의 비리 대화", "아군 지역 보너스, 적 반격과 방어 작전"]}, {"v": "v40", "d": "12-11", "t": "캐릭터 선택", "i": ["이어서 하기·초기화, 조종사 두 명 중 선택"]}, {"v": "v39", "d": "12-11", "t": "기지 습격 · 엄폐물", "i": ["무작위 기지 습격, 바위·덤불 엄폐물, 벙커 탑승 연출, 연막 색 아이콘", "술집 3줄 미니게임, 화물은 병사가 직접 날라야 완수"]}, {"v": "v38", "d": "12-11", "t": "조종사 · 구조", "i": ["새 캐릭터 그림, 조종사 권총 탄창, 구조 헬기 요청", "즉석 지원(임무 없이 부상병 후송), 경착륙 탈출", "관측 영역 지정을 X 키로 분리"]}, {"v": "v37", "d": "12-11", "t": "헬기 그림 교체", "i": ["로터 회전·방향 전환 애니메이션"]}, {"v": "v36", "d": "12-11", "t": "무전 · 보급", "i": ["화면 위 무전 기록과 응답 버튼, 동료 잡담·적 감청", "탑재량별 연료, 기지 보급 선택, 보충병·관측조 수송, 숨은 특수부대 연막", "부상병 부축, 병사 말풍선, 대공포·대공미사일", "화물 싣기·전달, 기체 내구도 단계"]}, {"v": "v30", "d": "12-11", "t": "조종사 육성", "i": ["본부(경력·훈장·능력치), 매번 새로 만들어지는 작전과 제한시간", "진지 요청, 본부 교전·회피 명령, 후퇴 엄호, 포위 해제, 스트레스·행운, 술집"]}, {"v": "v20", "d": "12-10", "t": "비행 감각", "i": ["바람, 조작이 없으면 천천히 하강, 고도에 따른 줌", "착륙 시 비스듬한 지상 시점, 조종사 하차·도보", "연료·추락·불시착·예비 헬기"]}, {"v": "v10", "d": "12-10", "t": "임무 시스템", "i": ["무전 교신과 임무 목록, 관측 영역과 포격 요청(지점 지정)", "특수부대 투입, 기지 앞 방어 초소", "한글 입력 상태에서도 키 동작"]}, {"v": "v1", "d": "12-10", "t": "첫 빌드", "i": ["에셋으로 만든 헬기 구출 게임", "기울여 전진, 부상병 구조, 탄약·연막 투하, 산악 지형, 세로 화면 지원, 효과음"]}];
 // ---------------- 게임 설정 (밸런스 조정, 100 = 기본) ----------------
 const GSET_DEF = [
   { k: 'map', n: '맵 길이', d: '작전 지역 길이', min: 50, max: 250 },
@@ -1472,7 +1475,7 @@ function update(dt) {
     h.x += h.vx * dt; h.y += h.vy * dt;
     // 바람: 떠 있을 때 옆으로 밀리고, 셀수록 조금씩 흔들린다
     if (!h.landed) { const wa = gy(h.x) - LAND_OFF - h.y, wv = windAt(wa); h.x += wv * dt; h.y += Math.sin(S.t * 5.3) * Math.abs(wv) * 0.25 * dt; h.windLean = wv / windMax(); } else h.windLean = 0;
-    h.x = clamp(h.x, 60, st.length + 250); h.y = Math.max(h.y, ceilingY());
+    h.x = clamp(h.x, S.scramble ? WORLD_MIN + 100 : 60, st.length + 250); h.y = Math.max(h.y, ceilingY());
     h.bumpCd = (h.bumpCd || 0) - dt;
     if (!h.falling) terrainCollide(h);
     const wasLanded = h.landed, ly = groundUnder(h.x) - LAND_OFF;
@@ -2125,18 +2128,119 @@ function drawEscortHeli(c) {
 }
 // ---------------- 기지 습격 ----------------
 // ---------------- 긴급발진: 벙커 → 헬기 질주 (박격포 탄착 지점 피하기) ----------------
-const SCR = { warn: 1.5, R: 46, Rd: 2.2, every: [0.8, 1.2], amb: [1.3, 2.1], grace: 1.2, n: [10, 13], from: [2000, 2600] }; // 막사에서 헬기장까지 달린다 · R: 탄착 원 가로 반지름(px) · Rd: 앞뒤 반지름(깊이 단위) · amb: 병사들 쪽에 떨어지는 포탄 간격
+const SCR = { warn: 1.5, R: 46, Rd: 2.2, every: [0.8, 1.2], amb: [1.3, 2.1], grace: 1.2, n: [10, 13], from: [2000, 2600], parked: [-20, -230], heliFirst: [4, 6], heliEvery: [4, 6.5], heliDmg: [0.3, 0.45], heliR: 55, blast: 110, intro: 4.2, nightGrace: 3.2 }; // 막사에서 헬기장까지 달린다 · R: 탄착 원 가로 반지름(px) · Rd: 앞뒤 반지름(깊이 단위) · amb: 병사들 쪽에 떨어지는 포탄 간격
 const scrY = (x, dep) => gy(x) + dep + dOff(dep); // 지면 위 (x, 깊이) → 화면 y
 const scrDoor = () => S.heli.x - S.heli.face * 14 * HS;
+const shake = k => { S.shakeT = Math.max(S.shakeT || 0, k); };
+const doorOf = p => p.x - p.face * 14 * HS;
+function scrAlarm() {
+  SFX.alarm(); const night = S.scramble && S.scramble.night;
+  banner(night ? '야간 기습! 긴급발진!' : '기지 습격! 긴급발진!', '막사에서 헬기장까지 달려요 · 빨간 원(박격포 탄착 지점)을 피하세요', 3.2);
+  radio('hq', '관제 · 하늘둥지', night ? `전원 기상! 적 기습이다! ${sign()}, 헬기로 뛰어라! 헬기장에도 포탄이 떨어진다!` : `적 습격! 박격포 낙하 중! ${sign()}, 헬기로 뛰어라!`);
+}
+// 헬기장의 헬기: 박격포에 맞으면 내구도가 깎이고, 0이면 폭발한다
+function scrHeliHit(m) {
+  const G = S.scramble, h = S.heli, hit = (x) => Math.abs(x - m.x) < SCR.R + SCR.heliR && Math.abs(m.dep - 1.5) < SCR.Rd + 2.5;
+  const dmg = () => HC.hp * rnd(SCR.heliDmg[0], SCR.heliDmg[1]);
+  for (const p of S.parked || []) if (!p.dead && hit(p.x)) { p.hp -= dmg(); p.hurtT = 0.2; if (p.hp <= 0) scrHeliBoom(p); }
+  if (!h.wrecked && !h.dead && h.landed && hit(h.x)) {
+    if (S.pilot) { // 아직 안 탔다: 기체만 상한다
+      h.hp -= dmg(); h.hurtT = 0.2; SFX.hit();
+      if (h.hp <= 0) { const p = { x: h.x, face: h.face, hp: 0 }; scrHeliBoom(p); (S.parked = S.parked || []).push(p); scrSwapNext(); }
+    } else if (h.y > gy(h.x) - LAND_OFF - 80) hurtHeli(dmg());
+  } else if (!S.pilot && !h.landed && !h.wrecked && !h.dead && Math.abs(h.x - m.x) < SCR.R + SCR.heliR && h.y > gy(h.x) - LAND_OFF - 70) hurtHeli(dmg() * 0.6);
+}
+function scrHeliBoom(p) {
+  p.dead = true; p.hp = 0; const y = gy(p.x) - LAND_OFF;
+  for (let k = 0; k < 6; k++) addFx('boom', p.x + rnd(-60, 60), y + rnd(-30, 20), { r: rnd(24, 44) });
+  addFx('boom', p.x, y, { r: 70 }); SFX.boom(true); shake(10);
+  const P = S.pilot; if (P && P.hp > 0 && Math.abs(P.x - p.x) < SCR.blast) { P.hp -= CONFIG.pilot.hp * 0.55; P.hurtT = 0.5; if (P.hp <= 0) { P.hp = 0; if (P.carry) dropCarried(); banner('헬기 폭발에 휘말렸어요!', '불타는 헬기 곁에 있으면 위험해요', 2.2); } }
+  if (S.panic) for (const o of S.panic) if (o.state === 'run' && Math.abs(o.x - p.x) < SCR.blast) panicHit({ x: o.x, dep: o.dep });
+  if (S.scramble && S.scramble.phase === 'run') { radio('hq', '관제 · 하늘둥지', pick(['헬기 한 대 피격! 폭발했다!', '헬기장 직격! 기체 손실!', '젠장, 헬기가 터졌다!'])); FX2.radio(); }
+}
+// 내 헬기가 터지면: 남은 헬기 중 조종사에게 가장 가까운 것이 내 헬기가 된다
+function scrSwapNext() {
+  const h = S.heli, P = S.pilot, live = (S.parked || []).filter(p => !p.dead);
+  if (!live.length) { h.wrecked = true; h.landed = false; S.scramble.allLost = true; banner('헬기가 모두 파괴됐어요!', '긴급발진 실패', 2.6);
+    setTimeout(() => { if (S && !S.ended && S.scramble && S.scramble.allLost) { S.ended = true; endSortie('crash'); } }, 2600); return; }
+  const px = P ? P.x : h.x, q = live.sort((a, b) => Math.abs(doorOf(a) - px) - Math.abs(doorOf(b) - px))[0];
+  S.parked.splice(S.parked.indexOf(q), 1);
+  Object.assign(h, { x: q.x, y: gy(q.x) - LAND_OFF, face: q.face, hp: q.hp, vx: 0, vy: 0, landed: true });
+  h.cap = Math.min(h.cap || HULL_N, hullTier(h.hp));
+  banner('내 헬기가 터졌어요!', '남은 헬기로 뛰어가세요', 2.0);
+}
+// 조종사가 서 있는 문 앞의 다른 헬기로 갈아타기
+function scrBoardOther() {
+  const P = S.pilot, h = S.heli; if (!P || !S.parked) return false;
+  const q = S.parked.find(p => !p.dead && Math.abs(P.x - doorOf(p)) < 70); if (!q) return false;
+  const old = { x: h.x, face: h.face, hp: h.hp, dead: false };
+  S.parked.splice(S.parked.indexOf(q), 1, old);
+  Object.assign(h, { x: q.x, y: gy(q.x) - LAND_OFF, face: q.face, hp: q.hp, vx: 0, vy: 0, landed: true });
+  h.cap = Math.min(HULL_N, hullTier(h.hp)); return true;
+}
+function drawParked(p) {
+  const x = p.x - S.camX; if (x < -200 || x > W + 200) return;
+  const sb = (HELI_TYPES[S.heliType] || HELI_TYPES.B).spr, y = gy(p.x) - LAND_OFF;
+  ctx.save();
+  if (p.dead) { ctx.filter = 'brightness(0.3) sepia(0.6)'; spr(sb + 1, x, y + 16, p.face < 0, 1, HS, HELI_LEVEL + 0.22); }
+  else { if (p.hurtT > 0) ctx.filter = 'brightness(1.8)'; spr(sb + 1, x, y, p.face < 0, 1, HS, HELI_LEVEL); }
+  ctx.restore();
+  if (!p.dead && S.scramble && S.scramble.phase === 'run') scrHpBar(x, y, p.hp, false);
+}
+function scrHpBar(x, y, hp, mine) {
+  const by = y - 62, k = clamp(hp / HC.hp, 0, 1);
+  ctx.fillStyle = '#000a'; ctx.fillRect(x - 30, by - 12, 60, 18); ctx.fillStyle = '#331'; ctx.fillRect(x - 26, by + 1, 52, 4);
+  ctx.fillStyle = k > 0.5 ? '#7ee081' : k > 0.25 ? '#ffd166' : '#ff6b5b'; ctx.fillRect(x - 26, by + 1, 52 * k, 4);
+  ctx.fillStyle = mine ? '#ffd166' : '#cfe8ff'; ctx.font = `bold 10px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(mine ? '내 헬기' : '예비', x, by - 2); ctx.textAlign = 'left';
+}
+// 야간: 어둠 + 불빛 (조종사 손전등, 폭발·화재·경고 원, 막사 창문)
+let nightC = null;
+function drawNightDark() {
+  if (!nightC) nightC = document.createElement('canvas');
+  if (nightC.width !== cv.width || nightC.height !== cv.height) { nightC.width = cv.width; nightC.height = cv.height; }
+  const n = nightC.getContext('2d'); n.setTransform(1, 0, 0, 1, 0, 0); n.clearRect(0, 0, nightC.width, nightC.height);
+  n.setTransform(ctx.getTransform()); n.globalCompositeOperation = 'source-over'; n.fillStyle = 'rgba(2,4,14,0.58)'; n.fillRect(-W, -3000, W * 3, 7000);
+  n.globalCompositeOperation = 'destination-out';
+  const hole = (wx, y, r, a = 1) => { const x = wx - S.camX; if (x < -r || x > W + r) return; const g = n.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)'); n.fillStyle = g; n.beginPath(); n.arc(x, y, r, 0, 7); n.fill(); };
+  const P = S.pilot; if (P) hole(P.x + P.face * 40, P.y - 30, 170, 0.9);
+  const h = S.heli; if (!h.wrecked) hole(h.x, h.y + 10, 130, 0.7);
+  for (const f of S.fx) if (f.kind === 'boom') hole(f.x, f.y, f.r * 5, 1);
+  for (const m of S.mortars || []) hole(m.x, scrY(m.x, m.dep), 80, 0.8);
+  for (const p of S.parked || []) if (p.dead) hole(p.x, gy(p.x) - 30, 150 + Math.sin(S.t * 13 + p.x) * 12, 0.85);
+  for (const f of S.fires || []) hole(f.x, gy(f.x) - 10, 120, 0.8);
+  hole(BARRACKS_X, gy(BARRACKS_X) - 50, 200, 0.6); hole(BASE_X, gy(BASE_X) - 60, 160, 0.5);
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(nightC, 0, 0); ctx.restore();
+}
+function drawScrIntro() {
+  const G = S.scramble; if (!G || !(G.intro > 0)) return;
+  const e = SCR.intro - G.intro; // 경과
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); const cw = cv.width, ch = cv.height, sc = cw / W;
+  const a = e < 2.2 ? 0.97 : e < 2.5 ? 0.3 : Math.max(0, 0.97 - (e - 2.5) * 0.6);
+  ctx.fillStyle = e >= 2.2 && e < 2.5 ? `rgba(255,170,90,${0.8 - (e - 2.2) * 2})` : `rgba(0,0,0,${a})`; ctx.fillRect(0, 0, cw, ch);
+  ctx.scale(sc, sc); ctx.textAlign = 'center'; const cx = W / 2, cy = H / 2;
+  if (e < 2.2) { ctx.fillStyle = '#8b93b8'; ctx.font = `bold 16px ${FONT}`; ctx.fillText('03:12 · 하늘둥지 기지 · 막사', cx, cy - 60);
+    ctx.fillStyle = '#cfd6ff'; ctx.font = `bold ${30 + Math.sin(e * 3) * 2}px ${FONT}`; ctx.fillText('쿨… 쿨…', cx, cy); ctx.font = `20px ${FONT}`; ctx.fillStyle = '#9aa3cc';
+    for (let k = 0; k < 3; k++) { const t = (e * 0.8 + k / 3) % 1; ctx.globalAlpha = 1 - t; ctx.fillText('z', cx + 90 + t * 40, cy - 20 - t * 50 - k * 4); } ctx.globalAlpha = 1; }
+  else if (e < 3.4) { const k = 1 + Math.max(0, 0.4 - (e - 2.2)) * 1.5; ctx.fillStyle = '#ffd166'; ctx.font = `bold ${Math.round(64 * k)}px ${FONT}`; ctx.fillText('쾅!!', cx + rnd(-4, 4), cy + rnd(-4, 4)); }
+  else { ctx.fillStyle = '#ff6b5b'; ctx.font = `bold 34px ${FONT}`; ctx.globalAlpha = Math.floor(e * 6) % 2 ? 1 : 0.5; ctx.fillText('적 기습!', cx, cy); ctx.globalAlpha = 1; }
+  ctx.textAlign = 'left'; ctx.restore();
+}
 function updateScramble(dt) {
-  const G = S.scramble; if (!G) return; G.t += dt;
+  const G = S.scramble; if (!G) return; if (S.shakeT > 0) S.shakeT = Math.max(0, S.shakeT - dt * 25);
+  if (G.intro > 0) { const e0 = SCR.intro - G.intro; G.intro -= dt; const e1 = SCR.intro - G.intro;
+    if (e0 < 2.2 && e1 >= 2.2) { SFX.boom(true); shake(14); } if (e0 < 3.4 && e1 >= 3.4) SFX.alarm();
+    if (G.intro <= 0) { G.intro = 0; scrAlarm(); } return; }
+  G.t += dt;
+  for (const p of S.parked || []) { p.hurtT = (p.hurtT || 0) - dt; if (p.dead && Math.random() < dt * 6) addFx(Math.random() < 0.3 ? 'boom' : 'smoke', p.x + rnd(-40, 40), gy(p.x) - LAND_OFF + rnd(-10, 20), { r: rnd(6, 12), life: 1.2 });
+    else if (!p.dead && p.hp < HC.hp * 0.5 && Math.random() < dt * 3) addFx('smoke', p.x + rnd(-20, 20), gy(p.x) - LAND_OFF - 20, { life: 1.2 }); }
+  if (G.phase === 'run' && S.heli.hp < HC.hp * 0.5 && Math.random() < dt * 3) addFx('smoke', S.heli.x + rnd(-20, 20), S.heli.y - 20, { life: 1.2 });
   for (const m of S.mortars) {
     const before = m.t; m.t += dt;
     if (before < -0.75 && m.t >= -0.75) FX2.whistle();
     if (before < 0 && m.t >= 0) {
       // 폭발은 표시한 원 안에서만: 가로 R, 앞뒤 Rd
       const yc = scrY(m.x, m.dep); for (let k = 0; k < 4; k++) addFx('boom', m.x + rnd(-0.55, 0.55) * SCR.R, yc - rnd(0, 14), { r: rnd(14, 22) });
-      addFx('boom', m.x, yc - 6, { r: 26 }); SFX.boom(false); if (S.panic) panicHit(m); const P = S.pilot;
+      addFx('boom', m.x, yc - 6, { r: 26 }); SFX.boom(false); if (S.panic) panicHit(m); scrHeliHit(m); const P = S.pilot;
       if (P && P.hp > 0 && (((P.x - m.x) / SCR.R) ** 2 + ((P.dep - m.dep) / SCR.Rd) ** 2) < 1) { P.hp = 0; P.hurtT = 0.3; if (P.carry) dropCarried(); banner('박격포에 맞았어요!', '빨간 원 위를 지나가면 안 돼요', 2.2); }
     }
   }
@@ -2146,14 +2250,21 @@ function updateScramble(dt) {
     if (!P) { G.phase = 'air'; banner('긴급발진!', '기지를 습격한 적을 쓸어버리세요', 2.6); radio('hq', '관제 · 하늘둥지', `${sign()}, 이륙 확인! 기지로 오는 적을 막아라!`); FX2.radio(); return; }
     if (P.hp <= 0) return;
     G.next -= dt;
-    if (G.next <= 0 && G.t > SCR.grace) {
+    const grace = G.night ? SCR.nightGrace : SCR.grace;
+    if (G.next <= 0 && G.t > grace) {
       G.next = rnd(SCR.every[0], SCR.every[1]);
-      const door = scrDoor(), dir = Math.sign(door - P.x) || 1; const onMe = Math.random() < 0.25; // 가끔은 지금 서 있는 자리에 → 멈춰 있으면 위험
+      const doors = [S.heli, ...(S.parked || []).filter(p => !p.dead)].map(doorOf), near = doors.sort((a, b) => Math.abs(a - P.x) - Math.abs(b - P.x))[0];
+      const door = Math.max(...doors), dir = Math.sign(near - P.x) || 1; const onMe = Math.random() < 0.25; // 가끔은 지금 서 있는 자리에 → 멈춰 있으면 위험
       let x = onMe ? P.x + rnd(-20, 20) : P.x + dir * rnd(60, 300), dep = onMe ? P.dep + rnd(-1, 1) : rnd(-3, 8);
-      if (Math.abs(x - door) < 70) x = door - dir * rnd(90, 160);
+      for (const d of doors) if (Math.abs(x - d) < 70) x = d - dir * rnd(90, 160);
       x = clamp(x, WORLD_MIN + 100, door + 160);
       S.mortars.push({ x, dep: clamp(dep, -3, 8), t: -SCR.warn });
     }
+    // 헬기장 포격: 서 있는 헬기 중 하나를 노린다
+    G.heliNext -= dt;
+    if (G.heliNext <= 0 && G.t > grace) { G.heliNext = rnd(SCR.heliEvery[0], SCR.heliEvery[1]);
+      const tg = [S.heli, ...(S.parked || []).filter(p => !p.dead)]; const q = pick(tg);
+      S.mortars.push({ x: q.x + rnd(-45, 45), dep: clamp(1.5 + rnd(-1.5, 1.5), -3, 8), t: -SCR.warn, heli: true }); }
   }
   if (S.panic) { updatePanic(dt);
     // 병사들 쪽에도 포탄: 화면 안에서 뛰어다니는 병사를 노린다 (기지 습격이 끝날 때까지)
@@ -2731,6 +2842,7 @@ function togglePilot() {
       const v = P.carry.q || P.carry.a; dropCarried(); SFX.step(); say(P, pick(['잠깐 여기 있어요!', '금방 올게요!', '엎드려 있어요!']), 1.4); setTimeout(() => S && say(v, pick(['빨리 와…', '조심해요…', '기다릴게…']), 1.6), 600); banner('부상병 내려놓음', '옆에서 C를 누르면 다시 업어요', 1.2); return; }
     const w = nearWounded(); if (w) { P.carry = w; if (w.q) w.q.carried = true; else w.a.state = 'carried'; SFX.step(); say(P, pick(['잡아요!', '꽉 잡아요!', '같이 가요!']), 1.4); const v = w.q || w.a; setTimeout(() => S && say(v, pick(['고마워…', '살았다…', '두고 가지 마…']), 1.6), 600); return; }
     if (h.wrecked) { banner('헬기가 부서졌어요', S.spares > 0 ? '기지로 걸어가 예비 헬기를 받으세요' : '예비 헬기가 없어요', 1.6); FX2.radioNo(); return; }
+    if (S.scramble && !nearDoor() && scrBoardOther()) { S.pilot = null; SFX.reloadOut(); banner('조종사 탑승', '다른 헬기로 탔어요', 1.0); return; }
     if (!nearDoor()) { banner('헬기 문 앞으로 가세요', '헬기 가까이에서 다시 누르면 탑승', 1.4); FX2.radioNo(); return; }
     S.pilot = null; SFX.reloadOut(); banner('조종사 탑승', '', 1.0); return;
   }
@@ -2753,7 +2865,7 @@ function pilotShoot() {
   addFx('flash', mx, my, { a: ang, life: 0.06 }); SFX.pistol();
 }
 function updatePilot(dt) {
-  const P = S.pilot; if (!P) return;
+  const P = S.pilot; if (!P) return; if (S.scramble && S.scramble.intro > 0) return;
   const C = CONFIG.pilot, inp = readInput();
   P.fireT -= dt; P.shotT -= dt; P.hurtT -= dt;
   if ((keys[' '] || keys['j'] || fireHeld) && P.fireT <= 0 && P.reloadT <= 0 && P.rounds > 0 && !P.carry && P.hp > 0) pilotShoot(); // 연발: 누르고 있으면 계속 쏜다
@@ -3908,7 +4020,7 @@ function drawBG() {
       ctx.fillStyle = night ? '#0d0e18' : '#211f2c';
     } }
   // 여기부터 월드 좌표 (세로 카메라 적용). draw()에서 restore
-  ctx.save(); ctx.scale(S.zoom, S.zoom); ctx.translate(0, -S.camY);
+  ctx.save(); if (S.shakeT > 0) ctx.translate(rnd(-1, 1) * S.shakeT * 2, rnd(-1, 1) * S.shakeT * 2); ctx.scale(S.zoom, S.zoom); ctx.translate(0, -S.camY);
   W = VW(); VB = S.camY + H / S.zoom + 20; // 월드 그리기 동안의 보이는 폭·아래 끝
   // 땅 (산 포함 지형): 높은 곳일수록 눈이 많다
   const gg = ctx.createLinearGradient(0, GROUND - 620, 0, H);
@@ -4222,6 +4334,7 @@ function drawHeli() {
   if (h.hurtT > 0) ctx.filter = 'brightness(1.8)';
   TINT = S === titleS ? null : curSkin(); spr(id, x, h.y + (h.landed ? 0 : Math.sin(S.t * 3) * 2), flip, 1, HS, tilt); TINT = null;
   ctx.restore();
+  if (S.scramble && S.scramble.phase === 'run' && S.pilot && (S.parked || []).length) scrHpBar(x, h.y, h.hp, true);
 }
 function drawFx(f) {
   const x = f.x - S.camX, p = f.t / (f.life || (f.kind === 'boom' ? 0.7 : 0.4));
@@ -4475,6 +4588,7 @@ function draw() {
     ...(S.rescue ? [{ wx: S.rescue.x, y: gy(S.rescue.x) - 2, d: drawRescue }] : []),
     ...(S.escort ? S.escort.helis.map(c => ({ y: c.landed || c.wreck ? gy(c.x) + 1 + dOff(1.5) : 1e9 - 1, d: () => drawEscortHeli(c) })) : []),
     { y: hh.landed ? gy(hh.x) + 1 + dOff(1.5) : 1e9, d: () => drawHeli() },
+    ...(S.parked || []).map(p => ({ wx: p.x, y: gy(p.x) + 1 + dOff(1.5), d: () => drawParked(p) })),
     ...S.wrecks.map(w => ({ wx: w.x, y: gy(w.x) + 1 + dOff(1.5), d: () => { const x = w.x - S.camX; if (x < -200 || x > W + 200) return; ctx.save(); ctx.filter = 'brightness(0.32) sepia(0.5)'; spr(21, x, gy(w.x) - LAND_OFF + 14, w.face < 0, 1, HS, HELI_LEVEL + 0.2); ctx.restore(); } })),
     ...S.walkers.map(w => ({ wx: w.x, y: w.y, d: () => { const x = w.x - S.camX; spr((Math.floor(w.anim * 6) % 2 ? 1 : 0) + (w.wounded ? 37 : w.sf ? 35 : 31), x, w.y, true); } })),
     ...S.carriers.map(c => ({ wx: c.x, y: c.y, d: () => { const x = c.x - S.camX; if (x < -80 || x > W + 80) return; spr(c.carry ? 31 : (Math.floor(c.anim * 6) % 2 ? 32 : 31), x, c.y, c.face < 0); if (c.carry) drawCrateBox(x, c.y - 46, c.q.cargo); } })),
@@ -4508,12 +4622,13 @@ function draw() {
     ctx.restore();
   }
   for (const f of S.fx) drawFx(f);
+  if (S.scramble && S.scramble.night) drawNightDark();
   ctx.restore(); W = SW; // 월드 좌표 끝
   ctx.fillStyle = S.st.night ? '#dfe4f5aa' : '#f3eef8cc';
   for (const s of S.snow) ctx.fillRect(s.x, s.y, s.s * 2, s.s * 2);
   drawWindStreaks();
   if (S.heli.hp < 30 && !S.heli.dead && !S.heli.wrecked) { ctx.fillStyle = `rgba(232,69,60,${0.12 + 0.1 * Math.sin(S.t * 8)})`; ctx.fillRect(0, 0, W, H); }
-  if (S !== titleS) { drawGoalMarkers(); drawHUD(); drawRadioLog(); drawBanner(); drawAimHUD(); }
+  if (S !== titleS) { drawGoalMarkers(); drawHUD(); drawRadioLog(); drawBanner(); drawAimHUD(); drawScrIntro(); }
 }
 let titleS = null;
 function drawTitleBG(t) {

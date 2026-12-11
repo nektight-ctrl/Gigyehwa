@@ -270,7 +270,7 @@ const CONFIG = {
 // =====================================================================
 
 const ASSET = (document.querySelector('meta[name=asset-base]') || {}).content || '../assets/';
-const SPR = {"1":{"w":106,"h":114,"ax":33.8,"ay":112,"mx":70.2,"my":-48},"2":{"w":106,"h":114,"ax":33.8,"ay":112,"mx":69.2,"my":-50},"3":{"w":106,"h":114,"ax":33.8,"ay":112,"mx":51.2,"my":-18},"4":{"w":107,"h":60,"ax":53.5,"ay":59},"5":{"w":120,"h":127,"ax":42.0,"ay":124,"mx":54.0,"my":-69},"6":{"w":120,"h":127,"ax":42.0,"ay":124,"mx":55.0,"my":-59},"7":{"w":120,"h":127,"ax":42.0,"ay":124,"mx":76.0,"my":-61},"8":{"w":120,"h":127,"ax":42.0,"ay":113,"mx":46,"my":-61},"9":{"w":120,"h":127,"ax":42.0,"ay":113,"mx":48,"my":-63},"10":{"w":152,"h":102,"ax":88.0,"ay":100,"mx":-80.0,"my":-33},"11":{"w":152,"h":102,"ax":88.0,"ay":100,"mx":-87.0,"my":-35},"12":{"w":152,"h":102,"ax":88.0,"ay":100,"mx":-47.0,"my":-59},"13":{"w":45,"h":64,"ax":22.5,"ay":32.0},"14":{"w":14,"h":29,"ax":7.0,"ay":14.5},"15":{"w":356,"h":292,"ax":178.0,"ay":290,"mx":-178.0,"my":-133},"16":{"w":356,"h":292,"ax":178.0,"ay":290,"mx":-178.0,"my":-125},"17":{"w":271,"h":194,"ax":141.4,"ay":95.55},"18":{"w":271,"h":194,"ax":141.4,"ay":95.55}};
+const SPR = {"1":{"w":106,"h":114,"ax":33.8,"ay":112,"mx":70.2,"my":-48},"2":{"w":106,"h":114,"ax":33.8,"ay":112,"mx":69.2,"my":-50},"3":{"w":106,"h":114,"ax":33.8,"ay":112,"mx":51.2,"my":-18},"4":{"w":107,"h":60,"ax":53.5,"ay":59},"5":{"w":120,"h":127,"ax":42.0,"ay":124,"mx":54.0,"my":-69},"6":{"w":120,"h":127,"ax":42.0,"ay":124,"mx":55.0,"my":-59},"7":{"w":120,"h":127,"ax":42.0,"ay":124,"mx":76.0,"my":-61},"8":{"w":120,"h":127,"ax":42.0,"ay":113,"mx":46,"my":-61},"9":{"w":120,"h":127,"ax":42.0,"ay":113,"mx":48,"my":-63},"10":{"w":152,"h":102,"ax":88.0,"ay":100,"mx":-80.0,"my":-33},"11":{"w":152,"h":102,"ax":88.0,"ay":100,"mx":-87.0,"my":-35},"12":{"w":152,"h":102,"ax":88.0,"ay":100,"mx":-47.0,"my":-59},"13":{"w":45,"h":64,"ax":22.5,"ay":32.0},"14":{"w":14,"h":29,"ax":7.0,"ay":14.5},"15":{"w":356,"h":292,"ax":178.0,"ay":290,"mx":-178.0,"my":-133},"16":{"w":356,"h":292,"ax":178.0,"ay":290,"mx":-178.0,"my":-125},"17":{"w":271,"h":194,"ax":141.4,"ay":95.55},"18":{"w":271,"h":194,"ax":141.4,"ay":95.55},"21":{"w":327,"h":162,"ax":143.8,"ay":100},"22":{"w":327,"h":162,"ax":143.8,"ay":100},"25":{"w":320,"h":160,"ax":156.8,"ay":98},"23":{"w":280,"h":211,"ax":103.5,"ay":149},"24":{"w":250,"h":209,"ax":94.5,"ay":147},"26":{"w":326,"h":163,"ax":157.7,"ay":101}};
 const IMG = {};
 for (const k in SPR) { const im = new Image(); im.src = ASSET + 'sprites/' + String(k).padStart(2, '0') + '.png'; IMG[k] = im; }
 const FACE_SRC = ASSET + 'portraits/pilot.png', FACE = new Image(); FACE.src = FACE_SRC;
@@ -410,7 +410,7 @@ const FX2 = {
 };
 
 const H = CONFIG.view.h, GROUND = CONFIG.view.ground, D = CONFIG.spriteScale, HC = CONFIG.heli, HS = HC.scale;
-const LANDY = GROUND - (SPR[17].h - SPR[17].ay - 38) * HS; // 평지 착륙 시 헬기 기준점 높이
+const LANDY = GROUND - (SPR[21].h - 1 - SPR[21].ay) * HS; // 평지 착륙 시 헬기 기준점 높이 (스키드 바닥)
 const LAND_OFF = GROUND - LANDY;                              // 땅에서 헬기 기준점까지 높이
 // 지형: 산 높이를 더한 땅 높이(발 위치). 산 꼭대기는 평평해서 착륙할 수 있다
 function hillH(x) {
@@ -426,7 +426,9 @@ function hillH(x) {
 }
 const gy = x => GROUND - hillH(x);
 const ceilingY = () => GROUND - Math.max(0, ...(S.st.hills || []).map(m => m.h)) - 240; // 비행 상한 (가장 높은 산 위 여유)
-const HELI_LEVEL = 0.24; // 원본 그림이 기수를 든 자세라 이만큼 돌려서 수평으로 그린다
+const HELI_LEVEL = 0; // 헬기 그림(21~26)은 수평 자세
+// 헬기 그림: 21·22 옆모습(전진), 23·24 돌아서는 중(비스듬히), 25·26 정면. 두 장을 번갈아 그려 로터가 도는 것처럼 보인다
+const HELI_TURN = 0.42; // 방향 바꾸기 애니메이션 시간(초)
 const BASE_X = 170, BASE_ZONE = 340;
 let W = 960, SW = 960, VB = 540, portrait = false; // W: 지금 그리는 폭(월드 그릴 땐 줌 반영), SW: 화면 폭
 const VW = () => SW / (S ? S.zoom || 1 : 1); // 줌을 반영한 화면에 보이는 월드 폭
@@ -2537,16 +2539,21 @@ function drawBoss(b) {
 function drawHeli() {
   const h = S.heli, x = h.x - S.camX; if (h.wrecked) return;
   if (h.dead && h.crashed) {
-    ctx.save(); ctx.filter = 'brightness(0.25)'; spr(17, x, gy(h.x) - LAND_OFF + 22, h.face < 0, 1, HS, HELI_LEVEL + 0.25); ctx.restore(); return;
+    ctx.save(); ctx.filter = 'brightness(0.25)'; spr(21, x, gy(h.x) - LAND_OFF + 22, h.face < 0, 1, HS, HELI_LEVEL + 0.25); ctx.restore(); return;
   }
   const g0 = gy(h.x), alt = clamp((g0 - LAND_OFF - h.y) / 350, 0, 1);
   if (alt < 1) shadow(x, g0 + 3, 45 * (1 - alt * 0.5), 0.35 * (1 - alt));
   if (h.landed && Math.random() < 0.3) { const dx = h.x + rnd(-70, 70); addFx('dust', dx, gy(dx) + 2, { r: 10, life: 0.4 }); }
-  const id = Math.floor(S.t / 0.045) % 2 ? 18 : 17;
-  const tilt = h.dead ? h.spin : HELI_LEVEL + h.pitch * h.face * HC.leanAngle + (h.windLean ? Math.sin(S.t * 6.1) * 0.06 * Math.abs(h.windLean) : 0) + (h.falling ? Math.sin(S.t * 9) * 0.14 : 0); // 바람·추락에 흔들림
+  // 방향이 바뀌면: 옆(이전 방향) → 비스듬히(23·24) → 정면(25·26) → 비스듬히(새 방향) → 옆
+  if (h.drawFace === undefined) h.drawFace = h.face;
+  if (h.drawFace !== h.face) { h.turnFrom = h.drawFace; h.turnAt = S.t; h.drawFace = h.face; }
+  const alt2 = Math.floor(S.t / 0.05) % 2, tp = h.turnAt !== undefined && !h.dead ? (S.t - h.turnAt) / HELI_TURN : 1;
+  let id = alt2 ? 22 : 21, flip = h.face < 0, front = false;
+  if (tp < 1) { if (tp < 0.3) { id = alt2 ? 24 : 23; flip = h.turnFrom < 0; } else if (tp < 0.7) { id = alt2 ? 26 : 25; flip = false; front = true; } else { id = alt2 ? 24 : 23; flip = h.face < 0; } }
+  const tilt = h.dead ? h.spin : front ? (h.windLean ? Math.sin(S.t * 6.1) * 0.06 * Math.abs(h.windLean) : 0) + (h.falling ? Math.sin(S.t * 9) * 0.14 : 0) : HELI_LEVEL + h.pitch * h.face * HC.leanAngle + (h.windLean ? Math.sin(S.t * 6.1) * 0.06 * Math.abs(h.windLean) : 0) + (h.falling ? Math.sin(S.t * 9) * 0.14 : 0); // 바람·추락에 흔들림
   ctx.save();
   if (h.hurtT > 0) ctx.filter = 'brightness(1.8)';
-  spr(id, x, h.y + (h.landed ? 0 : Math.sin(S.t * 3) * 2), h.face < 0, 1, HS, tilt);
+  spr(id, x, h.y + (h.landed ? 0 : Math.sin(S.t * 3) * 2), flip, 1, HS, tilt);
   ctx.restore();
 }
 function drawFx(f) {
@@ -2678,7 +2685,7 @@ function draw() {
     ...S.sfTeam.map(m => ({ wx: m.x, y: m.y, d: () => drawSF(m) })),
     ...(S.pilot ? [{ wx: S.pilot.x, y: S.pilot.y, d: () => drawPilot(S.pilot) }] : []),
     { y: hh.landed ? gy(hh.x) + 1 + dOff(1.5) : 1e9, d: () => drawHeli() },
-    ...S.wrecks.map(w => ({ wx: w.x, y: gy(w.x) + 1 + dOff(1.5), d: () => { const x = w.x - S.camX; if (x < -200 || x > W + 200) return; ctx.save(); ctx.filter = 'brightness(0.32) sepia(0.5)'; spr(17, x, gy(w.x) - LAND_OFF + 14, w.face < 0, 1, HS, HELI_LEVEL + 0.2); ctx.restore(); } })),
+    ...S.wrecks.map(w => ({ wx: w.x, y: gy(w.x) + 1 + dOff(1.5), d: () => { const x = w.x - S.camX; if (x < -200 || x > W + 200) return; ctx.save(); ctx.filter = 'brightness(0.32) sepia(0.5)'; spr(21, x, gy(w.x) - LAND_OFF + 14, w.face < 0, 1, HS, HELI_LEVEL + 0.2); ctx.restore(); } })),
     ...S.walkers.map(w => ({ wx: w.x, y: w.y, d: () => { const x = w.x - S.camX; spr(w.leader ? (Math.floor(w.anim * 6) % 2 ? 6 : 5) : w.wounded ? 3 : (Math.floor(w.anim * 6) % 2 ? 2 : 1), x, w.y, true); } }))];
   for (const t of S.trees) drawTree(t);
   for (const c of S.crates) drawCrate(c.x - S.camX, c.y, false);

@@ -96,6 +96,9 @@ body.portrait #respBar{top:auto;bottom:calc(100% - var(--padTop,60vh) + 8px);pos
 #rk #amBtn.ready{background:#8a6a2a;border-color:#ffe4a8}
 #rk #pBtn{display:none;width:clamp(48px,13cqh,74px);background:#2a4a6a;border-color:#9fd0ff;color:#e8f4ff;opacity:1}
 body.landed #rk #pBtn{display:block}
+#rk #bsBtn{display:none;width:clamp(48px,13cqh,74px);background:#6a4a1a;border-color:#ffd166;color:#fff3d6;opacity:1;animation:bubPulse .8s ease-in-out infinite alternate}
+body.atBase #rk #bsBtn{display:block}
+body.portrait #rk #bsBtn{width:clamp(60px,17vw,80px);font-size:13px}
 body.landed #rk #amBtn,body.landed #rk #smBtn{display:none}
 body.portrait #rk #pBtn{width:clamp(60px,17vw,80px);font-size:13px}
 #rk #smBtn.ready{background:#5a6270;border-color:#dfe4f5}
@@ -161,7 +164,7 @@ body.portrait .hcols{grid-template-columns:1fr}
 <div id="wrap"><div id="stage">
 <canvas id="cv" width="960" height="540"></canvas>
 <div id="touch"><div id="stickHint">비행</div><div id="stickBase"><div id="stickKnob"></div></div></div>
-<div id="rk"><div id="rkRow"><button id="pBtn" aria-label="조종사 하차·탑승">하차<i class="pc">C</i></button><button id="amBtn" aria-label="탄약 투하">탄약<br><span id="amN">2</span><i class="pc">Q</i></button><button id="smBtn" aria-label="연막 투하">연막<br><span id="smN">2</span><i class="pc">R</i></button></div><div id="radio"><button id="rpBtn" class="bub" aria-label="무전 교신">교신<i class="pc">F</i></button><button id="stBtn" class="bub" aria-label="무전 포격 요청">포격 요청<i class="pc">G</i></button></div><button id="rkBtn" aria-label="로켓 발사">로켓<br><span id="rkN">6</span><i class="pc">Space</i></button></div>
+<div id="rk"><div id="rkRow"><button id="bsBtn" aria-label="기지 보급·화물">보급<i class="pc">T</i></button><button id="pBtn" aria-label="조종사 하차·탑승">하차<i class="pc">C</i></button><button id="amBtn" aria-label="탄약 투하">탄약<br><span id="amN">2</span><i class="pc">Q</i></button><button id="smBtn" aria-label="연막 투하">연막<br><span id="smN">2</span><i class="pc">R</i></button></div><div id="radio"><button id="rpBtn" class="bub" aria-label="무전 교신">교신<i class="pc">F</i></button><button id="stBtn" class="bub" aria-label="무전 포격 요청">포격 요청<i class="pc">G</i></button></div><button id="rkBtn" aria-label="로켓 발사">로켓<br><span id="rkN">6</span><i class="pc">Space</i></button></div>
 <div id="respBar"><div id="respWho"></div><div id="respBtns"></div><div id="respTime"><i></i></div></div>
 <div id="aimLayer"><div id="aimTop">포격 지점을 누르세요 <button class="btn" id="aimCancel">취소</button></div></div>
 <div class="top"><button class="btn" id="bFull" style="display:none">전체화면</button><button class="btn" id="bQuit" style="display:none">중단</button><button class="btn" id="bMission" style="display:none">임무 <span id="msN">0/2</span></button><button class="btn" id="bPause" style="display:none">일시정지</button><button class="btn" id="bSound">소리 켬</button></div>
@@ -707,6 +710,7 @@ function togglePause() { if (game.mode === 'play') setMode('pause'); else if (ga
 function toggleSound() { soundOn = !soundOn; snd.setSoundOn(soundOn); $('bSound').textContent = soundOn ? '소리 켬' : '소리 끔'; if (!soundOn) snd.stopMusic(); else if (game.mode === 'play') snd.startMusic(); }
 $('bStart').onclick = () => { snd.unlockAudio && snd.unlockAudio(); career ? setMode('hub') : openCreate(); };
 $('rkBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (S && S.pilot) pilotShoot(); else fireRocket(); });
+$('bsBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); openMission(); });
 $('pBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); togglePilot(); });
 $('amBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); dropSupply('ammo'); });
 $('smBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); dropSupply('smoke'); });
@@ -1295,7 +1299,7 @@ function update(dt) {
     else if (np && !np.known) S.hint = '교신(F)으로 ' + np.name + '와 교신';
     else if (near && needsContact(near)) S.hint = '교신(F)으로 ' + near.name + '와 교신';
     else if (S.contact && !S.order) S.hint = '적 발견 · 교신(F)으로 본부에 보고';
-    else if (h.landed && h.x < BASE_ZONE && !h.job && (h.rockets < HC.rockets || h.ammo < HC.ammoCrates || h.smoke < HC.smokes)) S.hint = '보급은 교신(F)·임무(T) 창에서 골라요';
+    else if (h.landed && h.x < BASE_ZONE && !h.job && (h.rockets < HC.rockets || h.ammo < HC.ammoCrates || h.smoke < HC.smokes || cargoChoices().some(c => !c.m))) S.hint = '기지 · 보급 버튼(T)에서 탄약·식량 화물과 보급품을 골라요';
     else if (h.landed && h.x < BASE_ZONE && !S.missions.length) S.hint = '정찰 비행으로 진지·아군을 찾아 교신(F)';
     else if (!S.missions.length) S.hint = '정찰 비행 · 진지나 연막이 보이면 그 위에서 교신(F)';
   }
@@ -1316,6 +1320,9 @@ function baseLoadTarget() {
   return null;
 }
 const cargoLoadTarget = () => baseLoadTarget();
+// 기지에서 고를 수 있는 화물: 탄약·식량이 필요한 진지 (본부가 알고 있으니 교신 전이어도 표시)
+const cargoChoices = () => S.posts.filter(p => !p.fallen).flatMap(p => p.needs.filter(nd => !nd.done && (nd.kind === 'ammo' || nd.kind === 'food'))
+  .map(nd => ({ p, kind: nd.kind, m: S.missions.find(m => m.type === 'cargo' && m.o === p && m.kind === nd.kind) })));
 const radioable = g => g.kind === 'medevac' ? false : g.kind === 'retreat' ? g.started && !g.done && g.members.some(a => a.state === 'retreat') : groupLeft(g).length > 0;
 // ---------------- 작전 진행: 제한시간 · 적 발견/본부 명령 · 진지 · 후퇴 · 화물 ----------------
 function updateOps(dt) {
@@ -1553,6 +1560,15 @@ function renderMission() {
         b.onclick = () => { for (let i = 0; i < n && cnt(it) < cap; i++) h.supplyQ.push(it); SFX.reloadOut(); renderMission(); }; d.appendChild(b); }
       body.appendChild(d);
     }
+    head('화물 싣기 · 진지로 수송 (한 상자에 한 자리)');
+    const cc = cargoChoices();
+    if (!cc.length) { const e = document.createElement('div'); e.className = 'mempty'; e.textContent = '지금 탄약·식량을 요청한 진지가 없어요'; body.appendChild(e); }
+    for (const c of cc) { const k = c.kind === 'ammo' ? '탄약' : '식량', d = document.createElement('div'); d.className = 'mitem' + (c.m ? ' act' : '');
+      d.innerHTML = `<div class="mt">${k} ${CONFIG.cargo.n}상자 → ${c.p.name}<small>${c.m ? `적재 ${aboard(c.m)}/${c.m.n - c.m.got} · 다 실으면 ${c.p.name} 근처에 착륙해 내리기` : `싣기를 누르면 수송 임무가 되고 바로 실어요 · 상자당 연료 +15%`}</small></div>`;
+      const b = document.createElement('button'); b.className = 'btn go'; b.textContent = c.m ? '싣는 중' : `${k} 싣기`; b.disabled = !!c.m || S.missions.length >= M.max;
+      if (!c.m && S.missions.length >= M.max) b.textContent = '임무 가득';
+      b.onclick = () => { c.p.known = true; if (acceptMission({ type: 'cargo', o: c.p, kind: c.kind, n: CONFIG.cargo.n, got: 0 })) SFX.reloadOut(); renderMission(); };
+      d.appendChild(b); body.appendChild(d); }
     const tl = S.overtime ? '시간 종료' : `남은 시간 ${fmtTime(S.timeLeft)}`;
     act('작전 종료 · 귀환 보고', `${tl} · 지금 출격을 마치고 본부로 (진행 중 임무는 미완료)`, '종료', () => { closeMission(); if (!S.ended) { S.ended = true; endSortie('rtb'); } }, rescuedPax() > 0 || !!S.pilot);
   }
@@ -2681,7 +2697,7 @@ for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEve
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.033, (now - last) / 1000); last = now;
-  if (game.mode === 'play') { if (S.aim) updateAim(dt); else update(dt); draw(); const hh = S.heli; $('rkBtn').classList.toggle('ready', hh.rockets > 0); updateRespBar(); $('rkN').textContent = hh.rockets; $('amBtn').classList.toggle('ready', hh.ammo > 0 && !hh.landed); $('amN').textContent = hh.ammo; $('smBtn').classList.toggle('ready', hh.smoke > 0 && !hh.landed); $('smN').textContent = hh.smoke; $('rpBtn').classList.toggle('ready', !hh.dead && !hh.landed); $('stBtn').classList.toggle('ready', !!(S.zone && S.zone.ready)); $('msN').textContent = S.missions.length + '/' + CONFIG.mission.max; document.body.classList.toggle('landed', !!(hh.landed && !hh.dead) || !!S.pilot); $('pBtn').firstChild.textContent = S.pilot ? '탑승' : '하차'; $('rkBtn').firstChild.textContent = S.pilot ? '사격' : '로켓'; $('rkN').style.display = S.pilot ? 'none' : ''; if (S.pilot) $('rkBtn').classList.add('ready'); }
+  if (game.mode === 'play') { if (S.aim) updateAim(dt); else update(dt); draw(); const hh = S.heli; $('rkBtn').classList.toggle('ready', hh.rockets > 0); updateRespBar(); $('rkN').textContent = hh.rockets; $('amBtn').classList.toggle('ready', hh.ammo > 0 && !hh.landed); $('amN').textContent = hh.ammo; $('smBtn').classList.toggle('ready', hh.smoke > 0 && !hh.landed); $('smN').textContent = hh.smoke; $('rpBtn').classList.toggle('ready', !hh.dead && !hh.landed); $('stBtn').classList.toggle('ready', !!(S.zone && S.zone.ready)); $('msN').textContent = S.missions.length + '/' + CONFIG.mission.max; document.body.classList.toggle('landed', !!(hh.landed && !hh.dead) || !!S.pilot); document.body.classList.toggle('atBase', !!(hh.landed && !hh.dead && hh.x < BASE_ZONE && !S.pilot)); $('pBtn').firstChild.textContent = S.pilot ? '탑승' : '하차'; $('rkBtn').firstChild.textContent = S.pilot ? '사격' : '로켓'; $('rkN').style.display = S.pilot ? 'none' : ''; if (S.pilot) $('rkBtn').classList.add('ready'); }
   else if (game.mode === 'title' || game.mode === 'hub' || game.mode === 'create') { drawTitleBG(now / 1000); if (respShown) { respShown = null; $('respBar').classList.remove('on'); } }
   else if (game.mode === 'bar') { drawTitleBG(now / 1000); updateBar(dt); drawBar(); }
   else if (S) draw();

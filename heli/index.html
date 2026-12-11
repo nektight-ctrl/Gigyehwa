@@ -251,7 +251,7 @@ body.portrait #bL{order:1!important}body.portrait #bBaseAct{order:2!important}bo
 <div class="ov" id="oResult"><div class="rpanel scroll"><h2 id="rTitle">작전 완료</h2><table id="rTable"></table><div class="row"><button class="btn big" id="bNext">기지로</button></div></div><img id="rArt" alt=""></div>
 <div class="ov" id="oReset"><h2>모든 기록을 지울까요?</h2><p>조종사·경력·훈장·작전 지도·동료와의 대화 진행이 모두 지워지고 캐릭터 선택부터 다시 시작해요.</p><div class="row"><button class="btn big" id="bResetYes">초기화</button><button class="btn big" id="bResetNo">취소</button></div></div>
 <div id="baseUI"><button class="btn" id="bL" aria-label="왼쪽으로 걷기">◀ 걷기</button><button class="btn" id="bBaseAct">조사·대화<i class="pc">E</i></button><button class="btn" id="bBaseColl">콜렉션<i class="pc">C</i></button><button class="btn" id="bBaseRec">조종사 기록</button><button class="btn" id="bR" aria-label="오른쪽으로 걷기">걷기 ▶</button></div>
-<div class="ov" id="oSleep"><h2>내 숙소</h2><p>오늘은 여기까지. 잠자고 다음 날 아침 출격 준비를 할까요? (스트레스 −4)</p><div class="row"><button class="btn big" id="bSleepYes">잠자기</button><button class="btn big" id="bSleepNo">아직 할 일이 있어요</button></div></div>
+<div class="ov" id="oSleep"><h2>내 숙소</h2><p>오늘은 여기까지. 잠자고 다음 날 아침 출격 준비를 할까요? (스트레스 −4 · 밤사이 헬기마다 2단계씩 정비)</p><div class="row"><button class="btn big" id="bSleepYes">잠자기</button><button class="btn big" id="bSleepNo">아직 할 일이 있어요</button></div></div>
 <div class="ov scroll" id="oShop"><div class="hub" id="shopBody"></div></div>
 <div class="ov scroll" id="oColl"><div class="hub" id="collBody"></div></div>
 <div class="ov" id="oView"><img id="viewImg" alt=""><p id="viewCap"></p><button class="btn big" id="viewX">닫기</button></div>
@@ -677,6 +677,7 @@ const areaOpen = (M, i) => M.own[i] || areaRC(i)[0] === MAP_ROWS - 1 || areaNbrs
 function fixCareer(C) {
   if (!C) return C;
   C.face = C.face || 'p1'; C.map = C.map || newMap(); C.adv = C.adv || { seen: 0, just: 0, end: '' };
+  C.heliCond = Object.assign({ A: 6, B: 6, C: 6, D: 6 }, C.heliCond || {}); C.heliUnl = Math.max(C.heliUnl || 1, Math.min(4, 1 + C.map.own.filter(Boolean).length)); if (!C.heliType || HELI_ORDER.indexOf(C.heliType) >= C.heliUnl) C.heliType = 'A';
   C.day = C.day || (C.sorties || 0) + 1; C.pay = C.pay || 0; C.seen = C.seen || []; C.coll = Object.assign({ img: [], lore: [], heli: 'base', outfit: 'base', bought: [] }, C.coll || {});
   return C;
 }
@@ -702,13 +703,16 @@ function addStress(n) {
 const HELI_TYPES = {
   A: { n: 'Love Ball', d: '작고 빠른 정찰 헬기 · 기관총만', spr: 50, seats: 4, cargo: 2, rockets: 0, hp: 85, fuel: 100, speed: 1.08, accel: 1.1, mg: 1, spare: true },
   B: { n: 'Thunder Egg', d: '기관총과 로켓 발사기 · 좁은 객실', spr: 20, seats: 2, cargo: 1, rockets: 6, hp: 100, fuel: 100, speed: 1, accel: 1, mg: 1, spare: true },
-  C: { n: 'Green Bag', d: '큰 수송 헬기 · 기관총만 · 큰 연료통·튼튼한 기체', spr: 60, seats: 6, cargo: 4, rockets: 0, hp: 150, fuel: 160, speed: 0.88, accel: 0.85, mg: 1, spare: false, price: 2000 },
-  D: { n: 'Lunch Box', d: '기관총 4정(앞쪽 좁은 각도만, 강력) + 로켓 발사기 · 큰 연료통·튼튼한 기체', spr: 70, seats: 4, cargo: 2, rockets: 6, hp: 170, fuel: 150, speed: 0.9, accel: 0.9, mg: 4, arc: 0.22, spare: false, price: 3500 },
+  C: { n: 'Green Bag', d: '큰 수송 헬기 · 기관총만 · 큰 연료통·튼튼한 기체', spr: 60, seats: 6, cargo: 4, rockets: 0, hp: 150, fuel: 160, speed: 0.88, accel: 0.85, mg: 1, spare: false },
+  D: { n: 'Lunch Box', d: '기관총 4정(앞쪽 좁은 각도만, 강력) + 로켓 발사기 · 큰 연료통·튼튼한 기체', spr: 70, seats: 4, cargo: 2, rockets: 6, hp: 170, fuel: 150, speed: 0.9, accel: 0.9, mg: 4, arc: 0.22, spare: false },
 };
 HC.cargoCap = HC.cargoCap || 1;
-const SPARE_TYPE = 'B'; // 큰 헬기(C·D)를 잃으면 예비로는 이 기체가 나온다
-const heliTypeOwned = (k, C = career) => !HELI_TYPES[k].price || !!(C && (C.coll.bought || []).includes('type:' + k));
-const selHeli = () => (career && career.heliType) || 'B'; // 고른 기체 (기지·지도)
+const HELI_ORDER = ['A', 'B', 'C', 'D']; // 처음엔 A, 작전 지역을 하나 확보할 때마다 다음 기체가 풀린다
+const heliUnlocks = C => C ? Math.max(C.heliUnl || 1, Math.min(4, 1 + C.map.own.filter(Boolean).length)) : 1;
+const heliTypeOwned = (k, C = career) => HELI_ORDER.indexOf(k) < heliUnlocks(C);
+const spareType = () => heliTypeOwned('B') ? 'B' : 'A'; // 큰 헬기(C·D)는 예비로 안 나온다
+const heliCond = (k, C = career) => C && C.heliCond ? C.heliCond[k] ?? HULL_N : HULL_N; // 기체 상태(내구 단계), 출격이 끝나도 남는다
+const selHeli = () => (career && career.heliType) || 'A'; // 고른 기체 (기지·지도)
 const curHeliType = () => (game.mode === 'play' && S && S.heliType) || selHeli();
 const HC0 = { speed: HC.speed, accel: HC.accel, mgDmg: HC.mgDmg, hp: HC.hp, fuel: HC.fuel, mgSpread: HC.mgSpread, rockets: HC.rockets, ammoCrates: HC.ammoCrates, smokes: HC.smokes, spares: HC.spares, mgInterval: HC.mgInterval, seats: HC.seats };
 function applyCareerMods(type) {
@@ -790,7 +794,7 @@ let S = null;
 function newStage(st) {
   S = {
     st, t: 0, camX: 0, heliType: HC.type || 'B',
-    camY: 0, zoom: 1, wind: { v: 0, target: 0, t: 4, cur: 0, streaks: [] }, tilt: 0, pilot: null, zone: null, strikeSpots: [], missions: [], doneMissions: 0, spares: HC.spares, wrecks: [], heli: { fuel: HC.fuel, falling: null, fallT: 0, wrecked: false, x: BASE_X, y: LANDY, vx: 0, vy: 0, face: 1, cap: 3, hp: HC.hp, pax: [], rockets: HC.rockets, ammo: HC.ammoCrates, smoke: HC.smokes, pitch: 0, job: null, fireT: 0, rocketCd: 0, dropCd: 0, hurtT: 0, landed: true, dead: false, deadT: 0, spin: 0, unloadT: 0, rotorT: 0 },
+    camY: 0, zoom: 1, wind: { v: 0, target: 0, t: 4, cur: 0, streaks: [] }, tilt: 0, pilot: null, zone: null, strikeSpots: [], missions: [], doneMissions: 0, spares: HC.spares, wrecks: [], heli: { fuel: HC.fuel, falling: null, fallT: 0, wrecked: false, x: BASE_X, y: LANDY, vx: 0, vy: 0, face: 1, cap: HULL_N, hp: HC.hp, pax: [], rockets: HC.rockets, ammo: HC.ammoCrates, smoke: HC.smokes, pitch: 0, job: null, fireT: 0, rocketCd: 0, dropCd: 0, hurtT: 0, landed: true, dead: false, deadT: 0, spin: 0, unloadT: 0, rotorT: 0 },
     groups: [], allies: [], enemies: [], sfTeam: [], sfLoadT: 0, bullets: [], rockets: [], eRockets: [], fx: [], walkers: [], drops: [], shells: [], clouds: [], crates: [],
     waveIdx: 0, queue: [], spawnT: 0, ambientT: 2, boss: null, bossSpawned: false,
     barrages: 0, score: 0, kills: 0, rescued: 0, lost: 0, total: 0, delivered: 0, banner: null, ended: false, endT: 0, hint: '',
@@ -858,7 +862,10 @@ function startGame(ai) {
   if (!career) { openCreate(); return; }
   const M = career.map; if (ai == null) ai = M.sel; if (!areaOpen(M, ai)) ai = AREAS.findIndex((_, i) => areaOpen(M, i));
   M.sel = ai; saveCareer(); syncFace();
-  applyCareerMods(career.heliType || 'B'); newStage(genOperation(ai, !!(M.threat && M.threat.a === ai))); setMode('play'); SFX.heliIn();
+  if (!heliTypeOwned(career.heliType) || heliCond(career.heliType) < 1) career.heliType = HELI_ORDER.find(k => heliTypeOwned(k) && heliCond(k) >= 1) || 'A';
+  const ty = career.heliType; applyCareerMods(ty); newStage(genOperation(ai, !!(M.threat && M.threat.a === ai)));
+  { const h = S.heli, c = Math.max(1, heliCond(ty)); S.origType = ty; S.condStart = c; h.cap = c; h.hp = HC.hp * c / HULL_N; }
+  setMode('play'); SFX.heliIn();
 }
 function setMode(m) {
   game.mode = m; document.body.classList.toggle('ingame', m === 'play' || m === 'pause' || m === 'quit' || m === 'mission');
@@ -1147,13 +1154,14 @@ function hurtAlly(a, dmg) {
   a.hp -= dmg; a.hurtT = 0.3; SFX.allyHit();
   if (a.hp <= 0) { a.state = 'dead'; a.deadT = 0; S.lost++; SFX.allyDie(); }
 }
-const hullTier = hp => Math.max(1, Math.ceil(hp / (HC.hp / 3) - 1e-6));
-const hullMax = h => HC.hp * (h.cap || 3) / 3;
+const HULL_N = 6; // 기체 내구 단계 수. 하루(숙소에서 잠)에 2단계씩 정비
+const hullTier = hp => Math.max(1, Math.ceil(hp / (HC.hp / HULL_N) - 1e-6));
+const hullMax = h => HC.hp * (h.cap || HULL_N) / HULL_N;
 function hurtHeli(dmg) {
   const h = S.heli; if (h.dead || h.wrecked) return;
   h.hp -= dmg; h.hurtT = 0.15; SFX.hit(); addStress(dmg * CONFIG.stress.dmg); if (S.order) S.order.dmg += dmg;
   // 내구도 3단계: 한 단계 아래로 떨어지면 그 단계가 수리 한계가 된다 (이번 출격 동안)
-  const tier = hullTier(h.hp); if (h.hp > 0 && tier < (h.cap || 3)) { h.cap = tier; banner(`기체 손상 · 내구 ${tier}단계`, `수리해도 ${tier}단계(${Math.round(tier / 3 * 100)}%)까지만 복구돼요`, 2.0); SFX.alarm(); }
+  const tier = hullTier(h.hp); if (h.hp > 0 && tier < (h.cap || HULL_N)) { h.cap = tier; banner(`기체 손상 · 내구 ${tier}/${HULL_N}단계`, `오늘은 기지에서 수리해도 ${tier}단계(${Math.round(tier / HULL_N * 100)}%)까지만 복구돼요`, 2.0); SFX.alarm(); }
   if (h.hp <= 0) { h.hp = 0; if (!h.falling) startFall('damage'); }
 }
 // ---------------- 추락 · 불시착 ----------------
@@ -1190,8 +1198,8 @@ function updateWrecks(dt) {
   // 부서진 기체를 두고 걸어서 기지에 오면 예비 헬기
   if (h.wrecked && P && P.hp > 0 && P.x < BASE_ZONE && S.spares > 0) {
     S.spares--;
-    if (!HELI_TYPES[S.heliType].spare) { S.heliType = SPARE_TYPE; applyCareerMods(SPARE_TYPE); }
-    Object.assign(h, { x: BASE_X, y: LANDY, vx: 0, vy: 0, face: 1, cap: 3, hp: HC.hp, fuel: HC.fuel, rockets: HC.rockets, ammo: HC.ammoCrates, smoke: HC.smokes, pitch: 0, job: null, landed: true, wrecked: false, falling: null, fallT: 0, pax: [] });
+    S.origLost = true; if (!HELI_TYPES[S.heliType].spare) { S.heliType = spareType(); applyCareerMods(S.heliType); }
+    Object.assign(h, { x: BASE_X, y: LANDY, vx: 0, vy: 0, face: 1, cap: HULL_N, hp: HC.hp, fuel: HC.fuel, rockets: HC.rockets, ammo: HC.ammoCrates, smoke: HC.smokes, pitch: 0, job: null, landed: true, wrecked: false, falling: null, fallT: 0, pax: [] });
     banner('예비 헬기 지급 · ' + HELI_TYPES[S.heliType].n, `헬기 문 앞에서 탑승(C) · 남은 예비 ${S.spares}대`, 2.4); FX2.radio();
   }
   if (S.noSpareT !== undefined && !S.ended) { S.noSpareT -= dt; if (S.noSpareT <= 0) { S.ended = true; endSortie('crash'); } }
@@ -2431,6 +2439,9 @@ function endSortie(kind) {
   C.stress = clamp(Math.round(C.stress + S.stressGain), 0, 100); S.stressGain = 0;
   if (kind === 'rtb' && C.stress >= 80) C.iron++;
   C.cp += score; C.best = Math.max(C.best, score);
+  let condRow = null; if (S.origType && C.heliCond) { const k = S.origType, h0 = S.heli, before = S.condStart;
+    const after = S.origLost || h0.wrecked || h0.dead || h0.hp <= 0 ? 0 : Math.min(h0.cap || HULL_N, hullTier(h0.hp)); C.heliCond[k] = after;
+    condRow = ['기체 상태 · ' + HELI_TYPES[k].n, `${before} → ${after}/${HULL_N}단계${after < HULL_N ? ` · 하룻밤 정비에 +2단계${after < 1 ? ' (지금은 출격 불가)' : ''}` : ''}`]; }
   const pay = Math.round(score / 8) + (kind === 'rtb' ? 100 : 0); C.pay = (C.pay || 0) + pay; C.rested = false;
   C.barPts += score; let tok = 0;
   while (C.barPts >= CONFIG.bar.cost) { C.barPts -= CONFIG.bar.cost; if (C.tokens < CONFIG.bar.maxTokens) { C.tokens++; tok++; } }
@@ -2455,6 +2466,7 @@ function endSortie(kind) {
       if (F.length && Math.random() < Math.min(CONTER.max, CONTER.chance + CONTER.per * M.own.filter(Boolean).length)) {
         const a = pick(F); M.threat = { a, left: CONTER.sorties }; counterRows.push(['적 반격!', `적이 ${AREAS[a].n}을(를) 노려요 · ${CONTER.sorties}번 출격 안에 방어 작전`]); } } }
   const advBefore = C.adv ? C.adv.seen : 0, advReady = !!ADV_SCENES[advBefore] && C.cp >= ADV_SCENES[advBefore].at && C.cp - score < ADV_SCENES[advBefore].at;
+  const unl0 = C.heliUnl || 1; C.heliUnl = heliUnlocks(C); const newHeli = C.heliUnl > unl0 ? HELI_TYPES[HELI_ORDER[C.heliUnl - 1]].n : null;
   const rank1 = rankOf(C.cp), promoted = rank1 !== rank0, pts = (kind === 'rtb' ? 1 : 0) + (promoted ? 1 : 0) + (captured ? 1 : 0); C.statPts += pts;
   const medals = MEDALS.filter(m => !C.medals.includes(m.id) && m.ok(C)); for (const m of medals) C.medals.push(m.id);
   C.history.unshift({ n: S.st.name, k: kind, s: score, m: S.doneMissions, r: S.rescued }); C.history = C.history.slice(0, 8);
@@ -2463,7 +2475,7 @@ function endSortie(kind) {
     ['작전', S.st.name], ...(areaRow ? [areaRow] : []), ...counterRows, ['완료한 임무', S.doneMissions], ['구조', S.rescued + '명'], ['진지 수송', S.deliveries + '회'],
     ['격파 (점수 인정/전체)', `${S.scoredKills} / ${S.kills}`], ...(S.violations ? [['명령 위반', S.violations + '회']] : []),
     ...(bonus ? [['기체 보존 보너스', '+' + bonus]] : []), ['작전 점수', score + (kind === 'crash' ? ' (격추 −50%)' : kind === 'late' ? ' (지연 −20%)' : kind === 'rescue' ? ' (구조 −30%)' : kind === 'captured' ? ' (기지 함락 −70%)' : '')],
-    ['봉급', `+${pay} (보유 ${C.pay})`], ['스트레스', `${stress0} → ${C.stress}`], ['행운', `${luck0} → ${luck()}`],
+    ...(condRow ? [condRow] : []), ...(newHeli ? [['새 헬기 해금!', newHeli + ' · 격납고에서 골라요']] : []), ['봉급', `+${pay} (보유 ${C.pay})`], ['스트레스', `${stress0} → ${C.stress}`], ['행운', `${luck0} → ${luck()}`],
     ['계급', promoted ? `${rank0[1]} → ${rank1[1]} 진급!` : rank1[1]], ...(pts ? [['능력치 포인트', '+' + pts]] : []),
     ['술집 쿠폰', tok ? `+${tok}장 (보유 ${C.tokens})` : `보유 ${C.tokens} · 다음까지 ${CONFIG.bar.cost - C.barPts}점`],
     ...(medals.length ? [['새 훈장', medals.map(m => m.n).join(', ')]] : []),
@@ -2534,7 +2546,7 @@ syncFace();
 const BRIEF_MOVE = { arrowleft: [0, -1], a: [0, -1], arrowright: [0, 1], d: [0, 1], arrowup: [-1, 0], w: [-1, 0], arrowdown: [1, 0], s: [1, 0] };
 function openBrief() { if (!career) return openCreate(); renderBrief(); setMode('brief'); }
 function briefMove([dr, dc]) { const M = career.map, [r, c] = areaRC(M.sel), R = clamp(r + dr, 0, MAP_ROWS - 1), C = clamp(c + dc, 0, MAP_COLS - 1); M.sel = R * MAP_COLS + C; renderBrief(); }
-function briefGo() { const M = career.map; if (!areaOpen(M, M.sel)) { SFX.ping && SFX.ping(); return; } startGame(M.sel); }
+function briefGo() { const M = career.map; if (!areaOpen(M, M.sel) || heliCond(selHeli()) < 1) { SFX.ping && SFX.ping(); return; } startGame(M.sel); }
 function hexPts(cx, cy, R) { const p = []; for (let i = 0; i < 6; i++) { const a = Math.PI / 180 * (60 * i - 30); p.push((cx + R * Math.cos(a)).toFixed(1) + ',' + (cy + R * Math.sin(a)).toFixed(1)); } return p.join(' '); }
 function renderBrief() {
   const C = career, M = C.map, R = 56, w = Math.sqrt(3) * R, ox = 14 + w / 2, oy = 14 + R;
@@ -2559,7 +2571,7 @@ function renderBrief() {
   <div class="brief"><div class="card"><svg id="hexSvg" viewBox="0 0 ${W2} ${H2}" role="group" aria-label="작전 지도">${svg}</svg>
     <div class="note">지역을 눌러 고르세요<span class="pc"> (방향키로 이동 · Enter 출격 · Esc 본부)</span> · 확보한 지역 옆 지역이 열려요 · 확보 ${M.own.filter(Boolean).length}/${AREAS.length}</div>
     <div class="note">받는 보너스: ${bonusText(C) || '없음'}</div>
-    <div class="note">출격 기체: <b style="color:#ffd166">${HELI_TYPES[C.heliType || 'B'].n}</b> (병력 ${HELI_TYPES[C.heliType || 'B'].seats} · 화물 ${HELI_TYPES[C.heliType || 'B'].cargo}${HELI_TYPES[C.heliType || 'B'].rockets ? ' · 로켓' : ''}) <button class="btn" id="bfHeli">기체 바꾸기</button></div></div>
+    <div class="note">출격 기체: <b style="color:#ffd166">${HELI_TYPES[selHeli()].n}</b> (병력 ${HELI_TYPES[selHeli()].seats} · 화물 ${HELI_TYPES[selHeli()].cargo}${HELI_TYPES[selHeli()].rockets ? ' · 로켓' : ''}) · 상태 <b style="color:${heliCond(selHeli()) >= 5 ? '#7ee081' : heliCond(selHeli()) >= 3 ? '#ffd166' : '#ff6b5b'}">${heliCond(selHeli())}/${HULL_N}단계</b>${heliCond(selHeli()) < 1 ? ' <span style="color:#ff8a7a">정비 중 · 다른 기체를 고르세요</span>' : ''} <button class="btn" id="bfHeli">기체 바꾸기</button></div></div>
   <div class="card"><h3>${A.n}<span class="tierTag" style="background:${T.col}">${A.tier}단계 · ${T.n}</span></h3>
     <div class="note">${thr ? '적 반격 작전: 기지 습격이 반드시 일어나요 (적 25% 더 많음)' : T.d}</div>
     <div class="note">지역 보너스: <b style="color:${own && !thr ? '#7ee081' : '#9fa7b8'}">${AREA_BONUS[A.b].n}</b> (${AREA_BONUS[A.b].d}) · ${own ? (thr ? '반격 중이라 끊김' : '받는 중') : '확보하면 매 출격에 붙어요'}</div>
@@ -2567,7 +2579,7 @@ function renderBrief() {
     <div class="note">${own ? '' : `${M.prog[i]} / ${T.need}점 · 한 번 출격에 최대 ${Math.round(T.need * CAP_SHARE)}점까지 쌓여요 (최소 ${Math.ceil(1 / CAP_SHARE)}번 출격) · `}${status}</div>
     <h3>예상 위협</h3><ul class="threats">${th.map(([n, y]) => `<li class="${y ? 'yes' : 'no'}">${n}: ${y ? '있음' : '없음'}</li>`).join('')}<li>적 병력: ${['', '적음', '보통', '많음', '아주 많음'][A.tier]}</li></ul>
   </div></div>
-  <div class="row"><button class="btn big" id="bfGo" ${open ? '' : 'disabled'}>${!open ? '잠김' : thr ? '방어 출격' : '출격'}</button><button class="btn big" id="bfBack">본부로</button></div>`;
+  <div class="row"><button class="btn big" id="bfGo" ${open && heliCond(selHeli()) >= 1 ? '' : 'disabled'}>${!open ? '잠김' : heliCond(selHeli()) < 1 ? '기체 정비 중' : thr ? '방어 출격' : '출격'}</button><button class="btn big" id="bfBack">본부로</button></div>`;
   for (const g of $('briefBody').querySelectorAll('.hex')) g.addEventListener('click', () => { M.sel = +g.dataset.a; saveCareer(); renderBrief(); });
   $('bfGo').onclick = () => briefGo(); $('bfHeli').onclick = () => openColl('heli', 'brief'); $('bfBack').onclick = () => enterBase();
 }
@@ -2875,7 +2887,7 @@ const HOTSPOTS = [
   { id: 'locker', x: 330, n: () => '사물함 · 콜렉션' },
   { id: 'board', x: 800, n: () => '게시판 · 조종사 기록' },
   { id: 'bar', x: 1250, n: () => '바 · 술 마시기' },
-  { id: 'heli', x: 2060, n: () => `격납고 · ${HELI_TYPES[selHeli()].n} (기체·도색)` },
+  { id: 'heli', x: 2060, n: () => `격납고 · ${HELI_TYPES[selHeli()].n} 상태 ${heliCond(selHeli())}/${HULL_N} (기체·도색)` },
 ];
 let B = null;
 function enterBase(msg) {
@@ -3008,7 +3020,7 @@ function baseClick(e) {
 }
 cv.addEventListener('pointerdown', baseClick);
 function doSleep() {
-  const C = career; C.day = (C.day || C.sorties + 1) + 1; C.rested = true; C.stress = clamp(C.stress - 4, 0, 100); saveCareer();
+  const C = career; C.day = (C.day || C.sorties + 1) + 1; C.rested = true; for (const k of HELI_ORDER) C.heliCond[k] = Math.min(HULL_N, heliCond(k) + 2); // 하룻밤 정비: 2단계 C.stress = clamp(C.stress - 4, 0, 100); saveCareer();
   setMode('base'); B.fade = { t: 0 }; SFX.ping && SFX.ping();
 }
 // ---------------- PX ----------------
@@ -3058,8 +3070,9 @@ function renderColl() {
     const isH = collTab === 'heli', list = isH ? HELI_SKINS : OUTFITS, cur = isH ? C.coll.heli : C.coll.outfit;
     if (isH) body = `<h3 style="color:#ffd166;margin:4px 0">기체 고르기 · 출격할 헬기</h3><div class="collGrid">${Object.entries(HELI_TYPES).map(([k, T]) => { const ok = heliTypeOwned(k), on = (C.heliType || 'B') === k;
       return `<div class="card collIt${ok ? '' : ' lock'}${on ? ' sel' : ''}"><canvas class="sw" width="170" height="90" data-ty="${k}"></canvas><b>${k} · ${T.n}${on ? ' (출격 기체)' : ''}</b><small>${T.d}</small>
-      <small>병력 ${T.seats}명 또는 화물 ${T.cargo}상자 · 무장 ${T.mg > 1 ? '기관총 4정' : '기관총'}${T.rockets ? ' + 로켓 발사기' : ''} · 내구도 ${T.hp} · 연료 ${T.fuel} · 속도 ${Math.round(T.speed * 100)}%${T.spare ? '' : ' · 잃으면 예비로는 Thunder Egg'}</small>
-      ${ok ? (on ? '' : `<button class="btn" data-ty-sel="${k}">이 헬기로 출격</button>`) : `<small>PX에서 ${T.price} 봉급</small>`}</div>`; }).join('')}</div><h3 style="color:#ffd166;margin:8px 0 4px">도색</h3>`;
+      <small>병력 ${T.seats}명 또는 화물 ${T.cargo}상자 · 무장 ${T.mg > 1 ? '기관총 4정' : '기관총'}${T.rockets ? ' + 로켓 발사기' : ''} · 내구도 ${T.hp} · 연료 ${T.fuel} · 속도 ${Math.round(T.speed * 100)}%${T.spare ? '' : ' · 예비 헬기로는 안 나와요'}</small>
+      ${ok ? `<div class="meter"><span>상태</span><div class="bar"><i style="width:${heliCond(k) / HULL_N * 100}%;background:${heliCond(k) >= 5 ? '#7ee081' : heliCond(k) >= 3 ? '#ffd166' : '#ff6b5b'}"></i></div><em>${heliCond(k)}/${HULL_N}</em></div>` : ''}
+      ${ok ? (heliCond(k) < 1 ? '<small style="color:#ff8a7a">정비 중 · 하룻밤 자면 출격 가능</small>' : on ? '' : `<button class="btn" data-ty-sel="${k}">이 헬기로 출격</button>`) : `<small>잠김 · 작전 지역 ${HELI_ORDER.indexOf(k)}곳 확보하면 풀려요</small>`}</div>`; }).join('')}</div><h3 style="color:#ffd166;margin:8px 0 4px">도색</h3>`;
     body += `<div class="collGrid">${list.map(it => { const ok = owns(list, isH ? 'heli' : 'outfit', it); return `<div class="card collIt${ok ? '' : ' lock'}"><canvas class="sw" width="150" height="${isH ? 80 : 110}" data-sw="${it.id}"></canvas><b>${it.n}</b><small>${ok ? (it.id === cur ? '사용 중' : '보유') : it.price ? `PX에서 ${it.price} 봉급` : '얻는 법: ' + it.how}</small>${ok && it.id !== cur ? `<button class="btn" data-eq="${it.id}">${isH ? '도색 바꾸기' : '갈아입기'}</button>` : ''}</div>`; }).join('')}</div>`;
   }
   $('collBody').innerHTML = `<div class="mhead"><h2>콜렉션</h2><button class="btn" id="collX">✕ 닫기</button></div>
@@ -3069,7 +3082,7 @@ function renderColl() {
   for (const b of $('collBody').querySelectorAll('[data-replay]')) b.onclick = () => { const id = b.dataset.replay; openAdv(STORY_OF(id), { id, replay: true, ret: 'coll' }); };
   for (const b of $('collBody').querySelectorAll('[data-eq]')) b.onclick = () => { if (collTab === 'heli') C.coll.heli = b.dataset.eq; else C.coll.outfit = b.dataset.eq; saveCareer(); renderColl(); };
   for (const im of $('collBody').querySelectorAll('[data-view]')) im.onclick = () => { $('viewImg').src = im.src; $('viewCap').textContent = im.alt; setMode('view'); };
-  for (const b of $('collBody').querySelectorAll('[data-ty-sel]')) b.onclick = () => { C.heliType = b.dataset.tySel; saveCareer(); renderColl(); };
+  for (const b of $('collBody').querySelectorAll('[data-ty-sel]')) b.onclick = () => { if (heliTypeOwned(b.dataset.tySel) && heliCond(b.dataset.tySel) >= 1) { C.heliType = b.dataset.tySel; saveCareer(); } renderColl(); };
   for (const c of $('collBody').querySelectorAll('canvas[data-ty]')) { const id = HELI_TYPES[c.dataset.ty].spr + 1, x = c.getContext('2d');
     const draw = () => { const s = SPR[id], k = Math.min(c.width / s.w, c.height / s.h) * 0.92; x.clearRect(0, 0, c.width, c.height); const sk = curSkin(); x.drawImage(sk ? tinted(id, sk) : IMG[id], (c.width - s.w * k) / 2, (c.height - s.h * k) / 2, s.w * k, s.h * k); };
     if (IMG[id].complete) draw(); else IMG[id].addEventListener('load', draw, { once: true }); }
@@ -3515,10 +3528,10 @@ function drawHUD() {
   ctx.fillStyle = '#000a'; ctx.fillRect(10, 10, isTouch ? 262 : 318, 138 + (h.job ? 24 : 0));
   ctx.fillStyle = '#f3e6c8'; ctx.fillText('기체', 18, 16);
   ctx.fillStyle = '#331'; ctx.fillRect(70, 18, 190, 12);
-  { const t = hullTier(Math.max(0.01, h.hp)); ctx.fillStyle = t >= 3 ? '#7ee081' : t === 2 ? '#ffd166' : '#ff6b5b'; ctx.fillRect(70, 18, 190 * Math.max(0, h.hp / HC.hp), 12);
-    const cw = 190 * (h.cap || 3) / 3; if (cw < 190) { ctx.fillStyle = '#5a1a14'; ctx.fillRect(70 + cw, 18, 190 - cw, 12); ctx.strokeStyle = '#ff6b5b88'; ctx.lineWidth = 1; for (let i = 70 + cw; i < 260; i += 6) { ctx.beginPath(); ctx.moveTo(i, 30); ctx.lineTo(i + 6, 18); ctx.stroke(); } }
-    ctx.fillStyle = '#000'; ctx.fillRect(70 + 190 / 3 - 1, 16, 2, 16); ctx.fillRect(70 + 380 / 3 - 1, 16, 2, 16);
-    ctx.fillStyle = '#000c'; ctx.font = `bold 11px ${FONT}`; ctx.fillText(`${t}단계`, 72, 18); ctx.font = `14px ${FONT}`; }
+  { const t = hullTier(Math.max(0.01, h.hp)); ctx.fillStyle = t >= 5 ? '#7ee081' : t >= 3 ? '#ffd166' : '#ff6b5b'; ctx.fillRect(70, 18, 190 * Math.max(0, h.hp / HC.hp), 12);
+    const cw = 190 * (h.cap || HULL_N) / HULL_N; if (cw < 190) { ctx.fillStyle = '#5a1a14'; ctx.fillRect(70 + cw, 18, 190 - cw, 12); ctx.strokeStyle = '#ff6b5b88'; ctx.lineWidth = 1; for (let i = 70 + cw; i < 260; i += 6) { ctx.beginPath(); ctx.moveTo(i, 30); ctx.lineTo(i + 6, 18); ctx.stroke(); } }
+    ctx.fillStyle = '#000'; for (let i = 1; i < HULL_N; i++) ctx.fillRect(70 + 190 * i / HULL_N - 1, 16, 2, 16);
+    ctx.fillStyle = '#000c'; ctx.font = `bold 11px ${FONT}`; ctx.fillText(`${t}/${HULL_N}`, 72, 18); ctx.font = `14px ${FONT}`; }
   ctx.fillStyle = '#f3e6c8'; ctx.fillText('로켓', 18, 37);
   if (!HC.rockets) { ctx.fillStyle = '#9fa7b8'; ctx.font = `12px ${FONT}`; ctx.fillText(`없음 · ${HELI_TYPES[S.heliType].n} 기관총 전용`, 70, 39); ctx.font = `14px ${FONT}`; }
   for (let i = 0; i < HC.rockets; i++) { ctx.fillStyle = i < h.rockets ? '#ff8a4a' : '#3a3528'; ctx.beginPath(); ctx.moveTo(70 + i * 20, 39); ctx.lineTo(84 + i * 20, 44); ctx.lineTo(70 + i * 20, 49); ctx.fill(); }
@@ -3769,7 +3782,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-if (location.hash === '#dbg') window.DBG = { get S() { return S; }, get career() { return career; }, set career(v) { career = v; }, game, update, setMode, startGame, CONFIG, gy, LAND_OFF, luck, genOperation, newStage, endSortie, callHQ, report, saveCareer, newCareer, BAR, openBar, openBrief, briefGo, openAdv, advNext, advPick, AREAS, TIERS, ADV_SCENES, activeBonus, applyCareerMods, HC, HELI_TYPES, room, spawnEnemy, acceptMission, availMissions: typeof availableMissions === "function" ? availableMissions : null, enterBase, get B() { return B; }, doSleep, openColl, openShop, baseDo, storyFor, SIDE, missionGoal };
+if (location.hash === '#dbg') window.DBG = { get S() { return S; }, get career() { return career; }, set career(v) { career = v; }, game, update, setMode, startGame, CONFIG, gy, LAND_OFF, luck, genOperation, newStage, endSortie, callHQ, report, saveCareer, newCareer, BAR, openBar, openBrief, briefGo, openAdv, advNext, advPick, AREAS, TIERS, ADV_SCENES, activeBonus, applyCareerMods, HC, HELI_TYPES, room, heliCond, HULL_N, spawnEnemy, acceptMission, availMissions: typeof availableMissions === "function" ? availableMissions : null, enterBase, get B() { return B; }, doSleep, openColl, openShop, baseDo, storyFor, SIDE, missionGoal };
 if (document.fonts) document.fonts.load(`14px Galmuri11`).catch(() => {});
 </script>
 </body>

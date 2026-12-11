@@ -950,7 +950,7 @@ function endPractice(kind) {
   $('bNext').textContent = '다시 하기'; resultPractice = true;
   ok ? SFX.clear() : SFX.over(); setMode('result');
 }
-const BUILD_LOG = [{"v": "v51", "d": "12-11", "t": "지상 시야", "i": ["땅과 지상 적이 화면 아래 버튼에 가리지 않도록 카메라가 땅을 버튼 위로 올려 보여 줌"]}, {"v": "v50", "d": "12-11", "t": "강철계란", "i": ["게임 이름을 “강철계란”으로 바꾸고 시작 화면을 타이틀과 메뉴만 남기도록 정리", "변경 사항을 모은 빌드 로그 페이지 추가", "조작법은 일시정지 화면에서 안내", "기지 안은 좌우로만 걷고, 앞에 있는 사람·물건과 ↑ 또는 탭으로 대화·조사"]}, {"v": "v49", "d": "12-11", "t": "비행 상한 수정", "i": ["산이 없는 작전에서 헬기가 화면 가운데 위로 못 오르던 버그 수정", "상한 근처에서는 헬기가 화면 위쪽까지 올라감"]}, {"v": "v48", "d": "12-11", "t": "호위 → 지상 병력 엄호", "i": ["Green Bag 편대가 내려 준 보병이 그대로 적 기지로 진격, 임무가 자동으로 지상 병력 엄호로 전환", "엄호 대상 주변을 초록 반투명 영역으로 표시, 안에 있으면 보너스", "연습 모드: 호위 → 지상 엄호 / 지상 엄호만"]}, {"v": "v47", "d": "12-11", "t": "지상 진격 · 네이팜", "i": ["기관총 진지·벙커에 막히면 지원 요청, 적 기지를 점령하면 승리", "새 장비 네이팜 수류탄(N)", "안내 문구를 화면 가운데에서 무전 기록 아래로 옮기고 키 안내는 처음 몇 번만"]}, {"v": "v46", "d": "12-11", "t": "임무 연습", "i": ["시작 화면에서 바로 하는 연습 모드(캠페인 기록에 영향 없음)"]}, {"v": "v45", "d": "12-11", "t": "수송 헬기 호위", "i": ["격전·적 후방에서 Green Bag 편대 호위 임무", "9/8 질주 행진 비행 음악(직접 합성)"]}, {"v": "v44", "d": "12-11", "t": "헬기 해금 · 정비", "i": ["처음엔 Love Ball만, 지역을 확보할 때마다 한 종씩 해금", "기체 상태 6단계 유지, 하룻밤에 2단계 정비"]}, {"v": "v43", "d": "12-11", "t": "헬기 4종", "i": ["Love Ball · Thunder Egg · Green Bag · Lunch Box", "로켓 발사기 연사, Lunch Box 전방 기관총 4정"]}, {"v": "v42", "d": "12-11", "t": "기지 어드벤처 · 콜렉션", "i": ["기지 안을 걸으며 동료·PX병과 대화, 술집, 숙소에서 잠자기", "이야기·사진·기록·도색·복장 콜렉션", "목표 지점 화살표, 지역 확보 점수 누적"]}, {"v": "v41", "d": "12-11", "t": "작전 지도 · 반격", "i": ["3×3 헥스 작전 지도, 지역 난이도별 위협, 동료와의 비리 대화", "아군 지역 보너스, 적 반격과 방어 작전"]}, {"v": "v40", "d": "12-11", "t": "캐릭터 선택", "i": ["이어서 하기·초기화, 조종사 두 명 중 선택"]}, {"v": "v39", "d": "12-11", "t": "기지 습격 · 엄폐물", "i": ["무작위 기지 습격, 바위·덤불 엄폐물, 벙커 탑승 연출, 연막 색 아이콘", "술집 3줄 미니게임, 화물은 병사가 직접 날라야 완수"]}, {"v": "v38", "d": "12-11", "t": "조종사 · 구조", "i": ["새 캐릭터 그림, 조종사 권총 탄창, 구조 헬기 요청", "즉석 지원(임무 없이 부상병 후송), 경착륙 탈출", "관측 영역 지정을 X 키로 분리"]}, {"v": "v37", "d": "12-11", "t": "헬기 그림 교체", "i": ["로터 회전·방향 전환 애니메이션"]}, {"v": "v36", "d": "12-11", "t": "무전 · 보급", "i": ["화면 위 무전 기록과 응답 버튼, 동료 잡담·적 감청", "탑재량별 연료, 기지 보급 선택, 보충병·관측조 수송, 숨은 특수부대 연막", "부상병 부축, 병사 말풍선, 대공포·대공미사일", "화물 싣기·전달, 기체 내구도 단계"]}, {"v": "v30", "d": "12-11", "t": "조종사 육성", "i": ["본부(경력·훈장·능력치), 매번 새로 만들어지는 작전과 제한시간", "진지 요청, 본부 교전·회피 명령, 후퇴 엄호, 포위 해제, 스트레스·행운, 술집"]}, {"v": "v20", "d": "12-10", "t": "비행 감각", "i": ["바람, 조작이 없으면 천천히 하강, 고도에 따른 줌", "착륙 시 비스듬한 지상 시점, 조종사 하차·도보", "연료·추락·불시착·예비 헬기"]}, {"v": "v10", "d": "12-10", "t": "임무 시스템", "i": ["무전 교신과 임무 목록, 관측 영역과 포격 요청(지점 지정)", "특수부대 투입, 기지 앞 방어 초소", "한글 입력 상태에서도 키 동작"]}, {"v": "v1", "d": "12-10", "t": "첫 빌드", "i": ["에셋으로 만든 헬기 구출 게임", "기울여 전진, 부상병 구조, 탄약·연막 투하, 산악 지형, 세로 화면 지원, 효과음"]}];
+const BUILD_LOG = [{"v": "v52", "d": "12-11", "t": "아래쪽 작전 지도", "i": ["버튼 옆 빈 공간에 스테이지 전체 지도: 지형, 기지·진지·거점·적, 화면에 보이는 범위, 엄호 영역", "현재 위치는 작게 줄인 내 헬기 그림, 임무 목표는 번호와 깜빡이는 원·점선"]}, {"v": "v51", "d": "12-11", "t": "지상 시야", "i": ["땅과 지상 적이 화면 아래 버튼에 가리지 않도록 카메라가 땅을 버튼 위로 올려 보여 줌"]}, {"v": "v50", "d": "12-11", "t": "강철계란", "i": ["게임 이름을 “강철계란”으로 바꾸고 시작 화면을 타이틀과 메뉴만 남기도록 정리", "변경 사항을 모은 빌드 로그 페이지 추가", "조작법은 일시정지 화면에서 안내", "기지 안은 좌우로만 걷고, 앞에 있는 사람·물건과 ↑ 또는 탭으로 대화·조사"]}, {"v": "v49", "d": "12-11", "t": "비행 상한 수정", "i": ["산이 없는 작전에서 헬기가 화면 가운데 위로 못 오르던 버그 수정", "상한 근처에서는 헬기가 화면 위쪽까지 올라감"]}, {"v": "v48", "d": "12-11", "t": "호위 → 지상 병력 엄호", "i": ["Green Bag 편대가 내려 준 보병이 그대로 적 기지로 진격, 임무가 자동으로 지상 병력 엄호로 전환", "엄호 대상 주변을 초록 반투명 영역으로 표시, 안에 있으면 보너스", "연습 모드: 호위 → 지상 엄호 / 지상 엄호만"]}, {"v": "v47", "d": "12-11", "t": "지상 진격 · 네이팜", "i": ["기관총 진지·벙커에 막히면 지원 요청, 적 기지를 점령하면 승리", "새 장비 네이팜 수류탄(N)", "안내 문구를 화면 가운데에서 무전 기록 아래로 옮기고 키 안내는 처음 몇 번만"]}, {"v": "v46", "d": "12-11", "t": "임무 연습", "i": ["시작 화면에서 바로 하는 연습 모드(캠페인 기록에 영향 없음)"]}, {"v": "v45", "d": "12-11", "t": "수송 헬기 호위", "i": ["격전·적 후방에서 Green Bag 편대 호위 임무", "9/8 질주 행진 비행 음악(직접 합성)"]}, {"v": "v44", "d": "12-11", "t": "헬기 해금 · 정비", "i": ["처음엔 Love Ball만, 지역을 확보할 때마다 한 종씩 해금", "기체 상태 6단계 유지, 하룻밤에 2단계 정비"]}, {"v": "v43", "d": "12-11", "t": "헬기 4종", "i": ["Love Ball · Thunder Egg · Green Bag · Lunch Box", "로켓 발사기 연사, Lunch Box 전방 기관총 4정"]}, {"v": "v42", "d": "12-11", "t": "기지 어드벤처 · 콜렉션", "i": ["기지 안을 걸으며 동료·PX병과 대화, 술집, 숙소에서 잠자기", "이야기·사진·기록·도색·복장 콜렉션", "목표 지점 화살표, 지역 확보 점수 누적"]}, {"v": "v41", "d": "12-11", "t": "작전 지도 · 반격", "i": ["3×3 헥스 작전 지도, 지역 난이도별 위협, 동료와의 비리 대화", "아군 지역 보너스, 적 반격과 방어 작전"]}, {"v": "v40", "d": "12-11", "t": "캐릭터 선택", "i": ["이어서 하기·초기화, 조종사 두 명 중 선택"]}, {"v": "v39", "d": "12-11", "t": "기지 습격 · 엄폐물", "i": ["무작위 기지 습격, 바위·덤불 엄폐물, 벙커 탑승 연출, 연막 색 아이콘", "술집 3줄 미니게임, 화물은 병사가 직접 날라야 완수"]}, {"v": "v38", "d": "12-11", "t": "조종사 · 구조", "i": ["새 캐릭터 그림, 조종사 권총 탄창, 구조 헬기 요청", "즉석 지원(임무 없이 부상병 후송), 경착륙 탈출", "관측 영역 지정을 X 키로 분리"]}, {"v": "v37", "d": "12-11", "t": "헬기 그림 교체", "i": ["로터 회전·방향 전환 애니메이션"]}, {"v": "v36", "d": "12-11", "t": "무전 · 보급", "i": ["화면 위 무전 기록과 응답 버튼, 동료 잡담·적 감청", "탑재량별 연료, 기지 보급 선택, 보충병·관측조 수송, 숨은 특수부대 연막", "부상병 부축, 병사 말풍선, 대공포·대공미사일", "화물 싣기·전달, 기체 내구도 단계"]}, {"v": "v30", "d": "12-11", "t": "조종사 육성", "i": ["본부(경력·훈장·능력치), 매번 새로 만들어지는 작전과 제한시간", "진지 요청, 본부 교전·회피 명령, 후퇴 엄호, 포위 해제, 스트레스·행운, 술집"]}, {"v": "v20", "d": "12-10", "t": "비행 감각", "i": ["바람, 조작이 없으면 천천히 하강, 고도에 따른 줌", "착륙 시 비스듬한 지상 시점, 조종사 하차·도보", "연료·추락·불시착·예비 헬기"]}, {"v": "v10", "d": "12-10", "t": "임무 시스템", "i": ["무전 교신과 임무 목록, 관측 영역과 포격 요청(지점 지정)", "특수부대 투입, 기지 앞 방어 초소", "한글 입력 상태에서도 키 동작"]}, {"v": "v1", "d": "12-10", "t": "첫 빌드", "i": ["에셋으로 만든 헬기 구출 게임", "기울여 전진, 부상병 구조, 탄약·연막 투하, 산악 지형, 세로 화면 지원, 효과음"]}];
 function renderLog() { $('logBody').innerHTML = BUILD_LOG.map(e => `<div class="lv"><b>${e.v} · ${esc(e.t)}</b><small>${e.d}</small><ul>${e.i.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join(''); }
 let resultPractice = false;
 function leavePractice() { if (practice) { career = practice.saved; memCareer = practice.mem; practice = null; } S = null; setMode('title'); }
@@ -3967,6 +3967,8 @@ function drawHUD() {
     ctx.fillText((S.overtime ? '귀환 ' : '남은 ') + fmtTime(tl), sx + 70, 45); }
   ctx.textAlign = 'left';
   drawWindHUD(sx, 68);
+  // 작전 지도: 가로 화면이면 아래 버튼 옆 여유 공간에 크게, 아니면 위에 작은 막대
+  const bm = bottomMapRect(); if (bm) drawBottomMap(bm); else {
   // 작전 지도
   const pw = narrow ? Math.min(260, W - 300) : 260, px = narrow ? W - pw - 20 : W / 2 - pw / 2, L = S.st.length + 250;
   ctx.fillStyle = '#000a'; ctx.fillRect(px - 6, 12, pw + 12, 22);
@@ -3984,6 +3986,7 @@ function drawHUD() {
       const by = 26 + pulse * 1.5; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(mx, by); ctx.lineTo(mx - 6, by + 8); ctx.lineTo(mx + 6, by + 8); ctx.fill();
       ctx.font = `bold 10px ${FONT}`; ctx.fillText(String(i + 1), mx + 7, 12); ctx.font = `12px ${FONT}`; }); }
   ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.moveTo(hx - 6, 15); ctx.lineTo(hx + 6, 15); ctx.lineTo(hx, 23); ctx.fill();
+  }
   ctx.textBaseline = 'alphabetic';
   // 안내 문구 + 기지 방향 화살표
   if (S.hint && !S.banner && (tut() || !/\([A-Z]\)/.test(S.hint) || S.overtime)) {
@@ -4046,6 +4049,53 @@ function drawGoalMarkers() {
     }
   });
   ctx.restore();
+}
+// ---------------- 아래쪽 작전 지도 (스테이지 전체) ----------------
+let bmCache = { t: -9, x: 1e9, key: '' };
+function bottomMapRect() {
+  if (portrait) return null;
+  const now = performance.now();
+  if (now - bmCache.t > 250) { bmCache.t = now; const r = cv.getBoundingClientRect(), key = Math.round(r.width) + 'x' + Math.round(r.height) + (isTouch ? 't' : '');
+    if (key !== bmCache.key) { bmCache.key = key; bmCache.x = 1e9; } // 화면 크기가 바뀌면 다시 잰다
+    for (const el of document.querySelectorAll('#rk button')) { if (!el.offsetParent) continue; const b = el.getBoundingClientRect(); if (b.width && b.bottom > r.top + r.height * 0.7) bmCache.x = Math.min(bmCache.x, (b.left - r.left) * SW / Math.max(1, r.width)); } }
+  if (bmCache.x > 1e8) return null;
+  const x0 = isTouch ? Math.round(W * 0.24) : 12, x1 = Math.min(bmCache.x - 12, x0 + 620);
+  if (x1 - x0 < 220) return null;
+  return { x0, x1, y0: H - 104, y1: H - 10 };
+}
+function drawBottomMap(R) {
+  const h = S.heli, L = S.st.length + 250, w = R.x1 - R.x0, hgt = R.y1 - R.y0, gyL = R.y1 - 18; // 땅 기준선
+  const X = x => R.x0 + 8 + (w - 16) * clamp(x, 0, L) / L, Y = wy => clamp(gyL - (GROUND - wy) * 0.085, R.y0 + 6, R.y1 - 4);
+  ctx.save(); ctx.fillStyle = '#05070cb8'; ctx.strokeStyle = '#ffffff22'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(R.x0, R.y0, w, hgt, 10) : ctx.rect(R.x0, R.y0, w, hgt); ctx.fill(); ctx.stroke();
+  // 지형 실루엣
+  ctx.fillStyle = '#3c4a3c'; ctx.beginPath(); ctx.moveTo(X(0), R.y1 - 4);
+  for (let i = 0; i <= 120; i++) { const x = L * i / 120; ctx.lineTo(X(x), Y(gy(x))); } ctx.lineTo(X(L), R.y1 - 4); ctx.closePath(); ctx.fill();
+  // 화면에 보이는 범위
+  ctx.strokeStyle = '#ffffff44'; ctx.strokeRect(X(S.camX), R.y0 + 4, Math.max(4, X(S.camX + VW()) - X(S.camX)), hgt - 8);
+  // 엄호 영역
+  if (S.cover) { ctx.fillStyle = 'rgba(126,224,129,0.22)'; ctx.fillRect(X(S.cover.x0), R.y0 + 4, X(S.cover.x1) - X(S.cover.x0), hgt - 8); }
+  const mark = (x, col, sz = 4, shape = 'sq') => { const mx = X(x), my = Y(gy(x)) - sz; ctx.fillStyle = col; if (shape === 'tri') { ctx.beginPath(); ctx.moveTo(mx, my - sz); ctx.lineTo(mx - sz, my + sz); ctx.lineTo(mx + sz, my + sz); ctx.fill(); } else ctx.fillRect(mx - sz, my - sz, sz * 2, sz * 2); };
+  mark(BASE_X, '#f3e6c8', 5); ctx.fillStyle = '#f3e6c8'; ctx.font = `bold 9px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('기지', X(BASE_X) + 4, R.y1 - 6);
+  for (const p of S.posts) mark(p.x, p.fallen ? '#555' : p.siege && !p.relieved ? (Math.floor(S.t * 3) % 2 ? '#ff6b5b' : '#ffb347') : '#cfe0ff', 4);
+  for (const g of S.groups) { if (g.kind === 'medevac' || !g.alerted && !g.started) continue; const n = g.members.filter(a => a.state === 'wait' || a.state === 'run' || a.state === 'retreat').length; if (n) mark(g.kind === 'retreat' ? g.members[0].x : g.x, g.kind === 'sf' ? '#b48cff' : g.kind === 'retreat' ? '#ffb38a' : '#7ee081', 3, 'tri'); }
+  for (const p of S.inserts) if (!p.complete) mark(p.x, '#4f9dff', 3);
+  for (const o of S.ops) mark(o.x, o.done ? '#7ee081' : '#c9a0ff', 3, 'tri');
+  if (S.boss && !S.boss.dead) mark(S.boss.x, '#e8453c', 5);
+  if (S.assault) { for (const p of [...S.assault.pts, S.assault.base]) if (!p.dead) mark(p.x, p.kind === 'base' ? '#e8453c' : '#ff9f43', p.kind === 'base' ? 6 : 4);
+    for (const q of S.assault.troops) if (q.hp > 0) { ctx.fillStyle = '#9fe08a'; ctx.fillRect(X(q.x) - 1, Y(gy(q.x)) - 4, 2, 3); } }
+  if (S.escort) for (const c of S.escort.helis) if (c.alive && c.x > 0) { ctx.fillStyle = '#cfe8ff'; ctx.beginPath(); ctx.arc(X(c.x), Y(c.y + ESC_LO()), 3, 0, 7); ctx.fill(); }
+  for (const e of S.enemies) if (!e.dead && Math.abs(e.x - h.x) < 1400) { ctx.fillStyle = '#ff6b5bcc'; ctx.fillRect(X(e.x) - 1, Y(gy(e.x)) - 3, 2, 2); }
+  // 임무 목표
+  const hx = X(h.x), hy = Y(h.y + LAND_OFF), pulse = (Math.sin(S.t * 6) + 1) / 2;
+  S.missions.forEach((m, i) => { const g = missionGoal(m), mx = X(g.x), my = Y(gy(g.x)) - 4, col = i ? '#9fd0ff' : '#7ee081';
+    ctx.strokeStyle = col; ctx.globalAlpha = 0.55; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(mx, my); ctx.stroke(); ctx.setLineDash([]);
+    ctx.globalAlpha = 0.45 + 0.55 * pulse; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(mx, my, 5 + pulse * 4, 0, 7); ctx.stroke(); ctx.lineWidth = 1; ctx.globalAlpha = 1;
+    ctx.fillStyle = col; ctx.font = `bold 10px ${FONT}`; ctx.fillText(String(i + 1), mx, R.y0 + 13); ctx.beginPath(); ctx.moveTo(mx - 4, R.y0 + 16); ctx.lineTo(mx + 4, R.y0 + 16); ctx.lineTo(mx, R.y0 + 21); ctx.fill(); });
+  // 헬기: 작게 줄인 현재 기체 그림
+  if (!h.wrecked) { const sb = (HELI_TYPES[S.heliType] || HELI_TYPES.B).spr; TINT = curSkin(); spr(sb + 1 + (Math.floor(S.t / 0.05) % 2), hx, hy - 4, h.face < 0, 1, HS * 0.3); TINT = null; }
+  if (S.pilot) { ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(X(S.pilot.x), Y(gy(S.pilot.x)) - 3, 3, 0, 7); ctx.fill(); }
+  ctx.textAlign = 'left'; ctx.restore();
 }
 // 알림 줄: 무전 기록 바로 아래 (화면 가운데는 비워 둔다)
 function noticeRow() { const x0 = W < 760 ? 10 : (isTouch ? 262 : 318) + 22; return { x: x0, y: W < 760 ? 214 : 96 + 3 * 22 + 4, w: W - x0 - 10 }; }

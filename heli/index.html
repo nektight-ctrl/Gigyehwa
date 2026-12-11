@@ -71,6 +71,12 @@ body.portrait .mpanel{width:94%}
 /* 무전 말풍선: 교신 · 포격 요청 */
 #aimLayer{position:absolute;inset:0;z-index:7;display:none;cursor:crosshair;touch-action:none}
 #aimLayer.on{display:block}
+#rhyLayer{position:absolute;inset:0;z-index:7;display:none;touch-action:none}#rhyLayer.on{display:block}
+#rk #rsBtn{display:none}#rk #rsBtn.ready{display:block;background:#e2ecff;border-color:#6fa8ff;color:#10284a;animation:bubPulse .5s ease-in-out infinite alternate}
+#rk #rsBtn.ready::after{border-top-color:#6fa8ff}
+.pf{position:relative;flex:none}.pf img{width:78px;height:78px;border-radius:10px;border:3px solid #ffd166;object-fit:cover;background:#f3ede2;display:block}
+.pf .rank{position:absolute;right:-10px;bottom:-8px;min-width:0;width:36px;height:36px;font-size:.78em;border-width:2px}
+.cpf{display:flex;gap:10px;align-items:center}.cpf img{width:64px;height:64px;border-radius:8px;border:2px solid #ffd166;background:#f3ede2}
 #aimTop{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;color:#ffd166;font-size:clamp(12px,3cqh,18px);background:#000b;padding:6px 12px;border-radius:8px;white-space:nowrap}
 #radio{display:flex;flex-direction:column;gap:16px;align-items:flex-start;margin-bottom:10px}
 #rk .bub{width:auto;aspect-ratio:auto;min-width:clamp(58px,15cqh,86px);padding:7px 12px;border-radius:16px;background:#d9e2d0;border:3px solid #8fa680;color:#1d2a1d;font-size:clamp(11px,2.6cqh,15px);font-weight:bold;white-space:nowrap}
@@ -149,14 +155,15 @@ body.portrait .hcols{grid-template-columns:1fr}
 <div id="wrap"><div id="stage">
 <canvas id="cv" width="960" height="540"></canvas>
 <div id="touch"><div id="stickHint">비행</div><div id="stickBase"><div id="stickKnob"></div></div></div>
-<div id="rk"><div id="rkRow"><button id="pBtn" aria-label="조종사 하차·탑승">하차<i class="pc">C</i></button><button id="amBtn" aria-label="탄약 투하">탄약<br><span id="amN">2</span><i class="pc">Q</i></button><button id="smBtn" aria-label="연막 투하">연막<br><span id="smN">2</span><i class="pc">R</i></button></div><div id="radio"><button id="rpBtn" class="bub" aria-label="무전 교신">교신<i class="pc">F</i></button><button id="stBtn" class="bub" aria-label="무전 포격 요청">포격 요청<i class="pc">G</i></button></div><button id="rkBtn" aria-label="로켓 발사">로켓<br><span id="rkN">6</span><i class="pc">Space</i></button></div>
+<div id="rk"><div id="rkRow"><button id="pBtn" aria-label="조종사 하차·탑승">하차<i class="pc">C</i></button><button id="amBtn" aria-label="탄약 투하">탄약<br><span id="amN">2</span><i class="pc">Q</i></button><button id="smBtn" aria-label="연막 투하">연막<br><span id="smN">2</span><i class="pc">R</i></button></div><div id="radio"><button id="rpBtn" class="bub" aria-label="무전 교신">교신<i class="pc">F</i></button><button id="stBtn" class="bub" aria-label="무전 포격 요청">포격 요청<i class="pc">G</i></button><button id="rsBtn" class="bub" aria-label="무전 응답">응답<i class="pc">V</i></button></div><button id="rkBtn" aria-label="로켓 발사">로켓<br><span id="rkN">6</span><i class="pc">Space</i></button></div>
+<div id="rhyLayer"></div>
 <div id="aimLayer"><div id="aimTop">포격 지점을 누르세요 <button class="btn" id="aimCancel">취소</button></div></div>
 <div class="top"><button class="btn" id="bFull" style="display:none">전체화면</button><button class="btn" id="bQuit" style="display:none">중단</button><button class="btn" id="bMission" style="display:none">임무 <span id="msN">0/2</span></button><button class="btn" id="bPause" style="display:none">일시정지</button><button class="btn" id="bSound">소리 켬</button></div>
 <div class="ov on" id="oTitle">
   <h1>헬기작전</h1>
   <p>조종사를 만들어 매일 바뀌는 작전에 출격하세요. 제한시간 동안 정찰 비행을 하며 진지·낙오병·특수부대와 무전으로 교신해 임무를 고르고, 적을 만나면 본부의 교전/회피 명령을 따르세요. 출격할수록 경력과 훈장이 쌓이고, 스트레스는 술집에서 풀어요.</p>
   <button class="btn big" id="bStart" aria-label="본부로 들어가기"><span class="tri"></span></button>
-  <p class="keys">무전(F): 진지 위 → 요청(탄약·식량·부상자) · 연막/후퇴 부대 위 → 구조·엄호 요청 · 적이 보일 때 → 본부 보고(교전 허가면 격파 점수, 교전 금지면 피해서 이동) · 그 밖 → 관측 영역<br><span class="pc">PC: WASD 또는 방향키로 비행 · 기관총은 앞쪽 적을 자동 조준 · 끝까지 내려가면 착륙 · 스페이스/E 로켓 · Q 탄약 투하 · R 연막 투하 · F 교신 · G 포격 요청(지점 지정) · T 임무 · C 조종사 하차/탑승(착륙 중) · P 일시정지 (화면 버튼도 함께 사용 가능) · M 소리<br></span>모바일: 왼쪽 가상 스틱으로 비행 · 오른쪽 버튼으로 로켓·탄약·연막·무전(교신·포격 요청)<br>앞으로 기울면 빨라지지만 고도가 조금씩 내려가요 · 조작하지 않으면 제자리에서 천천히 내려앉아요 · 보급품은 기지에 착륙해 있는 동안 하나씩 채워져요 · 연료는 날면서 줄고 기지에서 채워요. 연료가 떨어지거나 기체가 부서지면 추락 — 평평한 땅에 천천히 닿으면 불시착해 조종사가 탈출하고, 기지로 걸어가면 예비 헬기를 받아요<br>높이 오르면 화면이 넓게 축소되고, 낮게 내려오면 다시 확대돼요<br>정찰: 교신(F)을 누른 자리를 중심으로 관측 영역이 생겨요. 그 영역(땅에서 점선 위까지) 안을 날며 제한시간 안에 관측을 채우면(낮게 날수록 빨리 차요) 포격 요청(G)이 켜지고, 누르면 그 지역에 아군 포격이 쏟아져요. 잠시 피했다 돌아와도 이어서 관측 · 관측 영역은 한 번에 하나만</p>
+  <p class="keys">무전(F): 진지 위 → 요청(탄약·식량·부상자) · 연막/후퇴 부대 위 → 구조·엄호 요청 · 적이 보일 때 → 본부 보고(교전 허가면 격파 점수, 교전 금지면 피해서 이동) · 그 밖 → 관측 영역<br><span class="pc">PC: WASD 또는 방향키로 비행 · 기관총은 앞쪽 적을 자동 조준 · 끝까지 내려가면 착륙 · 스페이스/E 로켓 · Q 탄약 투하 · R 연막 투하 · F 교신 · V 무전 응답(박자 맞추기) · G 포격 요청(지점 지정) · T 임무 · C 조종사 하차/탑승(착륙 중) · P 일시정지 (화면 버튼도 함께 사용 가능) · M 소리<br></span>모바일: 왼쪽 가상 스틱으로 비행 · 오른쪽 버튼으로 로켓·탄약·연막·무전(교신·포격 요청)<br>앞으로 기울면 빨라지지만 고도가 조금씩 내려가요 · 조작하지 않으면 제자리에서 천천히 내려앉아요 · 보급품은 기지에 착륙해 있는 동안 하나씩 채워져요 · 연료는 날면서 줄고 기지에서 채워요. 연료가 떨어지거나 기체가 부서지면 추락 — 평평한 땅에 천천히 닿으면 불시착해 조종사가 탈출하고, 기지로 걸어가면 예비 헬기를 받아요<br>높이 오르면 화면이 넓게 축소되고, 낮게 내려오면 다시 확대돼요<br>정찰: 교신(F)을 누른 자리를 중심으로 관측 영역이 생겨요. 그 영역(땅에서 점선 위까지) 안을 날며 제한시간 안에 관측을 채우면(낮게 날수록 빨리 차요) 포격 요청(G)이 켜지고, 누르면 그 지역에 아군 포격이 쏟아져요. 잠시 피했다 돌아와도 이어서 관측 · 관측 영역은 한 번에 하나만</p>
 </div>
 <div class="ov" id="oMission"><div class="mpanel"><h2 id="msTitle">임무</h2><div id="msBody"></div><div class="row"><button class="btn big" id="msClose">닫기</button></div></div></div>
 <div class="ov" id="oPause"><h2>일시정지</h2><div class="row"><button class="btn big" id="bResume">계속</button><button class="btn big" id="bTitle1">작전 중단</button></div></div>
@@ -164,7 +171,7 @@ body.portrait .hcols{grid-template-columns:1fr}
 <div class="ov" id="oResult"><div class="rpanel scroll"><h2 id="rTitle">작전 완료</h2><table id="rTable"></table><div class="row"><button class="btn big" id="bNext">본부로</button></div></div><img id="rArt" alt=""></div>
 <div class="ov scroll" id="oHub"><div class="hub" id="hubBody"></div></div>
 <div class="ov scroll" id="oCreate"><div class="hub"><h2>새 조종사 등록</h2>
-  <div class="card"><h3>이름</h3><input id="cName" maxlength="10" placeholder="예: 한서린" autocomplete="off"><h3>호출부호</h3><input id="cSign" maxlength="10" placeholder="예: 매버릭" autocomplete="off"></div>
+  <div class="card"><div class="cpf"><img id="cFace" alt="조종사 얼굴"><span class="note">조종사 사진 · 여군 조종사</span></div><h3>이름</h3><input id="cName" maxlength="10" placeholder="예: 한서린" autocomplete="off"><h3>호출부호</h3><input id="cSign" maxlength="10" placeholder="예: 매버릭" autocomplete="off"></div>
   <div class="card"><h3>특성 (하나 고르기)</h3><div class="traits" id="cTraits"></div></div>
   <div class="row"><button class="btn big" id="cOk">입대</button><button class="btn big" id="cBack">돌아가기</button></div></div></div>
 <div class="ov scroll" id="oBar"><div class="hub" style="align-items:center"><h2>술집 · 잔 밀기</h2><p class="note" id="barMsg"></p><canvas id="barCv" width="760" height="300"></canvas>
@@ -255,6 +262,7 @@ const ASSET = (document.querySelector('meta[name=asset-base]') || {}).content ||
 const SPR = {"1":{"w":106,"h":114,"ax":33.8,"ay":112,"mx":70.2,"my":-48},"2":{"w":106,"h":114,"ax":33.8,"ay":112,"mx":69.2,"my":-50},"3":{"w":106,"h":114,"ax":33.8,"ay":112,"mx":51.2,"my":-18},"4":{"w":107,"h":60,"ax":53.5,"ay":59},"5":{"w":120,"h":127,"ax":42.0,"ay":124,"mx":54.0,"my":-69},"6":{"w":120,"h":127,"ax":42.0,"ay":124,"mx":55.0,"my":-59},"7":{"w":120,"h":127,"ax":42.0,"ay":124,"mx":76.0,"my":-61},"8":{"w":120,"h":127,"ax":42.0,"ay":113,"mx":46,"my":-61},"9":{"w":120,"h":127,"ax":42.0,"ay":113,"mx":48,"my":-63},"10":{"w":152,"h":102,"ax":88.0,"ay":100,"mx":-80.0,"my":-33},"11":{"w":152,"h":102,"ax":88.0,"ay":100,"mx":-87.0,"my":-35},"12":{"w":152,"h":102,"ax":88.0,"ay":100,"mx":-47.0,"my":-59},"13":{"w":45,"h":64,"ax":22.5,"ay":32.0},"14":{"w":14,"h":29,"ax":7.0,"ay":14.5},"15":{"w":356,"h":292,"ax":178.0,"ay":290,"mx":-178.0,"my":-133},"16":{"w":356,"h":292,"ax":178.0,"ay":290,"mx":-178.0,"my":-125},"17":{"w":271,"h":194,"ax":141.4,"ay":95.55},"18":{"w":271,"h":194,"ax":141.4,"ay":95.55}};
 const IMG = {};
 for (const k in SPR) { const im = new Image(); im.src = ASSET + 'sprites/' + String(k).padStart(2, '0') + '.png'; IMG[k] = im; }
+const FACE_SRC = ASSET + 'portraits/pilot.png', FACE = new Image(); FACE.src = FACE_SRC;
 const CLEAR_ART = [ASSET + 'illustrations/clear_stage1.png', ASSET + 'illustrations/clear_stage2.png'];
 
 // ---------------- 사운드 (assets/sfx.js) ----------------
@@ -437,6 +445,8 @@ addEventListener('keydown', e => {
   if (game.mode === 'hub' || game.mode === 'create') { if (k === 'm') toggleSound(); return; }
   if ([' ', 'arrowup', 'arrowleft', 'arrowright', 'arrowdown'].includes(k)) e.preventDefault();
   keys[k] = true;
+  if (game.mode === 'play' && S && S.rhythm) { if (!e.repeat && (k === 'v' || k === ' ' || k === 'enter' || k === 'f')) rhythmHit(); return; }
+  if (k === 'v' && !e.repeat && game.mode === 'play') { respond(); return; }
   if (game.mode === 'play' && S && S.aim) {
     if (!e.repeat && (k === ' ' || k === 'enter' || k === 'g' || k === 'e' || k === 'j')) confirmAim();
     else if (k === 'escape') cancelAim();
@@ -608,7 +618,7 @@ function newStage(st) {
     waveIdx: 0, queue: [], spawnT: 0, ambientT: 2, boss: null, bossSpawned: false,
     barrages: 0, score: 0, kills: 0, rescued: 0, lost: 0, total: 0, delivered: 0, banner: null, ended: false, endT: 0, hint: '',
     timeLeft: st.timeLimit || 360, overtime: false, rtb: 90, order: null, contact: false, seenT: 0, stressGain: 0, scoredKills: 0, deliveries: 0, sieges: 0, covers: 0,
-    violations: 0, forced: 0, posts: [], lastViol: -9, luckStart: 0,
+    violations: 0, forced: 0, posts: [], lastViol: -9, luckStart: 0, radio: [], chatT: rnd(9, 14), rhythm: null, responses: 0,
     snow: Array.from({ length: 70 }, () => ({ x: Math.random() * 2400, y: Math.random() * H, s: rnd(0.6, 1.6) })),
   };
   // 아군 진지: 요청(탄약·식량·부상자), 포위 여부
@@ -647,6 +657,7 @@ function newStage(st) {
     S.trees.push({ x: tx, h: th, w: th * 0.3, base: gy(tx) + 4, snow: hash(x) });
   }
   S.luckStart = luck();
+  radio('hq', '본부', () => `${sign()}, ${st.name} 개시. 정찰 비행부터 시작하라. 제한시간 ${Math.round((st.timeLimit || 360) / 60)}분.`);
   const wk = st.windMax > 70 ? '강풍' : st.windMax > 45 ? '바람 보통' : '바람 약함';
   banner('출격 · ' + st.name, `제한시간 ${Math.floor(S.timeLeft / 60)}분${S.timeLeft % 60 ? ' ' + S.timeLeft % 60 + '초' : ''} · ${st.night ? '야간' : '주간'} · ${wk} · 정찰 비행으로 시작`, 3.6);
   return S;
@@ -661,6 +672,7 @@ function setMode(m) {
   game.mode = m; document.body.classList.toggle('ingame', m === 'play' || m === 'pause' || m === 'quit' || m === 'mission');
   $('oMission').classList.toggle('on', m === 'mission');
   $('aimLayer').classList.toggle('on', m === 'play' && !!(S && S.aim));
+  $('rhyLayer').classList.toggle('on', m === 'play' && !!(S && S.rhythm));
   $('oTitle').classList.toggle('on', m === 'title');
   $('oHub').classList.toggle('on', m === 'hub'); $('oCreate').classList.toggle('on', m === 'create'); $('oBar').classList.toggle('on', m === 'bar');
   $('oPause').classList.toggle('on', m === 'pause');
@@ -683,6 +695,8 @@ $('pBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropa
 $('amBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); dropSupply('ammo'); });
 $('smBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); dropSupply('smoke'); });
 $('rpBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); report(); });
+$('rsBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); respond(); });
+$('rhyLayer').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); rhythmHit(); });
 $('stBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); callStrike(); });
 $('bMission').onclick = () => { if (game.mode === 'mission') closeMission(); else openMission(); };
 $('msClose').onclick = () => closeMission();
@@ -702,6 +716,137 @@ $('bNext').onclick = () => { S = null; setMode('hub'); };
 
 // ---------------- 헬퍼 ----------------
 function banner(text, sub = '', dur = 2.6) { S.banner = { text, sub, t: 0, dur }; }
+// ---------------- 무전 로그 (화면 위쪽에 계속 표시) ----------------
+// kind: hq 본부 · ally 아군 · chat 동료 잡담 · quote 사령관 명언 · enemy 적 교신 감청 · me 조종사
+// resp(응답 가능): offer 임무 요청 · order 본부 명령 복창 · report 적 발견 보고 · intercept 감청 해독 · banter 잡담 맞장구
+const RADIO_COL = { hq: '#ffd166', ally: '#7ee081', chat: '#9fd0ff', quote: '#d9c2ff', enemy: '#ff8a7a', me: '#f3e6c8', sys: '#cfd6e4' };
+const sign = () => career ? career.sign : '독수리';
+const CHAT = [
+  ['매 2번기', '오늘 식당 메뉴 카레래. 빨리 돌아와.'], ['매 2번기', '방금 독수리 봤어. 우리보다 잘 날더라.'],
+  ['정비반 박 상사', '로터 소리가 이상하면 바로 말해. 고쳐 줄 테니.'], ['매 3번기', '누가 내 초코바 먹었냐? 이상.'],
+  ['관제 · 하늘둥지', '날씨 좋네. 전쟁만 아니면 소풍 날씨야.'], ['매 2번기', '복귀하면 카드 한 판? 지난번 빚 갚아야지.'],
+  ['보급반', '어제 편지 왔어. 딸이 그림을 그려 보냈더라.'], ['매 3번기', () => `${sign()}, 오늘 착륙 각도 예술이던데.`],
+  ['정비반 박 상사', '커피 남았다. 식기 전에 와라.'], ['관제 · 하늘둥지', '저 능선 눈 쌓인 게 꼭 케이크 같지 않아?'],
+  ['매 2번기', '휴가 나가면 바다 보러 갈 거야. 헬기 말고 기차 타고.'], ['보급반', '연료 아껴 써. 그거 다 세금이야.'],
+];
+const QUOTES = [
+  '"계획은 쓸모없지만, 계획하는 일은 전부다." 아이젠하워 장군의 말이다.',
+  '"적을 알고 나를 알면 백 번 싸워도 위태롭지 않다." 손자병법이다.',
+  '"필사즉생 필생즉사." 이순신 장군의 말씀이다. 살아서 돌아와라.',
+  '"어떤 작전 계획도 적과의 첫 접촉 뒤엔 그대로 남지 않는다." 몰트케가 한 말이지.',
+  '"군사작전은 신속함이 핵심이다." 손자의 가르침이다. 서둘러라.',
+  '"지옥을 지나고 있다면 계속 걸어가라." 처칠이 한 말로 알려져 있지.',
+  '"훈련에서 땀을 더 흘릴수록 전장에서 피를 덜 흘린다." 귀에 못이 박혔겠지만 사실이다.',
+  '"용기란 두려움이 없는 게 아니라, 두려움을 안고도 나아가는 것이다." 잊지 마라.',
+];
+const INTERCEPT = [
+  '...헬기 한 대 접근 중... 대공 사격 준비...', '...남쪽 능선으로 병력 이동, 서둘러...', '...보급 또 늦어진다... 오늘도 통조림이다...',
+  '...저 헬기 조종사 또 그 녀석이야?...', '...교대 시간 지났는데 아무도 안 온다...', '...장갑차 연료 바닥, 지원 바람...',
+  '...증원 부대 곧 도착, 계곡에서 합류...', '...저 연막 뭐야? 사격 멈추지 마...',
+];
+const REPLIES = ['수신 양호. 하하, 알겠다.', '그건 돌아가서 얘기하자.', '좋은 말이다. 명심하겠다.', '농담은 착륙하고 하자, 이상.', '알았다, 커피 남겨 둬.'];
+function radio(kind, who, text, opt = {}) {
+  if (!S) return null;
+  const m = { kind, who, text: typeof text === 'function' ? text() : text, t: 0, life: opt.resp ? 9 : 7, resp: opt.resp || null, data: opt.data || null, done: false };
+  S.radio.push(m); if (S.radio.length > 14) S.radio.shift();
+  if (kind === 'enemy') N(0.3, 0.08, 2600, 'bandpass'); else if (kind !== 'me') FX2.beep();
+  return m;
+}
+const respondTarget = () => S && S.radio.slice().reverse().find(m => m.resp && !m.done && m.t < m.life);
+function chatter(dt) {
+  S.chatT -= dt; if (S.chatT > 0) return;
+  S.chatT = rnd(13, 22); const r = Math.random();
+  if (r < 0.42) { const [w, t] = pick(CHAT); radio('chat', w, t, Math.random() < 0.5 ? { resp: 'banter' } : {}); }
+  else if (r < 0.66) radio('quote', '사령관', pick(QUOTES), Math.random() < 0.5 ? { resp: 'banter' } : {});
+  else radio('enemy', '감청 · 적 무전', S.posts.some(p => p.siege && !p.relieved && !p.fallen) && Math.random() < 0.3 ? '...포위망 유지해라, 진지에서 아무도 못 나오게...' : pick(INTERCEPT), { resp: 'intercept' });
+}
+// ---------------- 응답 리듬게임: 무전이 사라지기 전에 응답(V) → 박자에 맞춰 누르기 ----------------
+function respond() {
+  if (game.mode !== 'play' || !S || S.aim || S.rhythm || S.heli.dead) return;
+  const m = respondTarget(); if (!m) { FX2.radioNo(); return; }
+  m.done = true; const n = 4 + Math.floor(Math.random() * 3), notes = []; let t = 1.1;
+  for (let i = 0; i < n; i++) { notes.push({ t, r: null }); t += rnd(0.3, 0.62); }
+  const L = luck();
+  S.rhythm = { m, t: 0, notes, win: 0.075 + L * 0.0005, good: 0.16 + L * 0.0006, end: t + 0.5, flash: 0, txt: '' };
+  $('rhyLayer').classList.add('on'); FX2.radio();
+}
+function rhythmHit() {
+  const R = S && S.rhythm; if (!R) return;
+  const n = R.notes.find(n => !n.r); if (!n) return;
+  const d = Math.abs(R.t - n.t);
+  if (d <= R.win) { n.r = 'p'; R.txt = '완벽'; T(1500, 0.05, 'square', 0.05); }
+  else if (d <= R.good) { n.r = 'g'; R.txt = '좋아'; T(1100, 0.05, 'square', 0.05); }
+  else if (R.t < n.t) { R.txt = '빨라요'; T(300, 0.05, 'square', 0.04); return; }
+  else { n.r = 'm'; R.txt = '놓침'; }
+  R.flash = 0.25;
+}
+function updateRhythm(dt) {
+  const R = S.rhythm; R.t += dt; R.flash -= dt;
+  for (const n of R.notes) if (!n.r && R.t - n.t > R.good) { n.r = 'm'; R.txt = '놓침'; R.flash = 0.25; }
+  if (R.t >= R.end) finishRhythm();
+}
+function finishRhythm() {
+  const R = S.rhythm; S.rhythm = null; $('rhyLayer').classList.remove('on');
+  const p = R.notes.filter(n => n.r === 'p').length, g = R.notes.filter(n => n.r === 'g').length, sc = (p + g * 0.6) / R.notes.length;
+  applyResponse(R.m, sc >= 0.6, sc >= 0.9);
+}
+function applyResponse(m, ok, great) {
+  if (!ok) { radio('sys', '무전', '잡음이 심해 응답이 전달되지 않았어요.'); FX2.radioNo(); return; }
+  S.responses = (S.responses || 0) + 1; const me = (t) => radio('me', sign(), t);
+  if (m.resp === 'offer') {
+    const o = m.data.o; o.known = true; if (o.req) o.reqKnown = true;
+    const list = o.isPost ? postOffers(o) : offers().filter(x => x.o === o), of = list[0];
+    if (!of) { me('수신했다. 이미 처리 중이다.'); return; }
+    if (acceptMission(of)) { of.quick = true; me(`${sign()}, 수신 양호. 지금 간다!`); banner('신속 응답 · 임무 수락', missionText(of).t + ' · 완료 시 +500', 2.0); }
+    else me('미안하다, 지금은 임무가 가득 찼다.');
+  } else if (m.resp === 'order') {
+    if (S.order) { S.order.t *= 1.5; if (great) addScore(300); me(S.order.kind === 'engage' ? '교전 허가 복창! 공격한다.' : '교전 금지 복창. 피해서 간다.'); banner('명령 복창', `명령 시간 +50%${great ? ' · +300' : ''}`, 1.6); }
+  } else if (m.resp === 'report') {
+    if (!S.order) { me('본부, 적 발견. 좌표 보낸다.'); callHQ(great ? 0.25 : 0.15); }
+  } else if (m.resp === 'intercept') {
+    S.queue = []; S.ambientT += 10; addScore(great ? 400 : 200);
+    radio('hq', '본부', '감청 해독 완료. 적 증원이 늦어진다. 잘했다.'); banner('감청 해독', `적 증원 지연 · +${great ? 400 : 200}`, 1.6);
+  } else if (m.resp === 'banter') {
+    S.stressGain -= great ? 4 : 2; addScore(50); me(pick(REPLIES)); banner('맞장구', `스트레스 −${great ? 4 : 2}`, 1.2);
+  }
+}
+function drawRhythm() {
+  const R = S.rhythm; if (!R) return;
+  const w = Math.min(560, W - 40), x0 = (W - w) / 2, y0 = H * 0.36, hx = x0 + 70, sp = 260;
+  ctx.fillStyle = '#000c'; ctx.fillRect(x0, y0 - 52, w, 118); ctx.strokeStyle = '#6fa8ff'; ctx.lineWidth = 2; ctx.strokeRect(x0, y0 - 52, w, 118);
+  ctx.font = `14px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#cfe0ff';
+  ctx.fillText(`응답 중 · ${R.m.who} — 신호가 원에 닿을 때 ${isTouch ? '화면을 탭' : 'V / 스페이스'}`, W / 2, y0 - 30);
+  ctx.strokeStyle = '#3a4a6a'; ctx.beginPath(); ctx.moveTo(x0 + 20, y0 + 14); ctx.lineTo(x0 + w - 20, y0 + 14); ctx.stroke();
+  ctx.strokeStyle = R.flash > 0 ? '#ffd166' : '#9fd0ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(hx, y0 + 14, 18, 0, 7); ctx.stroke();
+  for (const n of R.notes) {
+    if (n.r && n.r !== 'm') continue; const x = hx + (n.t - R.t) * sp; if (x > x0 + w - 10 || x < x0 + 10) continue;
+    ctx.fillStyle = n.r === 'm' ? '#ff6b5b55' : '#ffd166'; ctx.beginPath(); ctx.arc(x, y0 + 14, 10, 0, 7); ctx.fill();
+    ctx.fillStyle = '#3a2408'; ctx.fillRect(x - 5, y0 + 12, 10, 4);
+  }
+  if (R.flash > 0) { ctx.fillStyle = R.txt === '놓침' ? '#ff8a7a' : '#ffd166'; ctx.font = `18px ${FONT}`; ctx.fillText(R.txt, hx, y0 + 52); }
+  ctx.textAlign = 'left'; ctx.lineWidth = 1;
+}
+// 화면 위쪽 무전 로그: 최근 3개를 계속 보여 준다 (헬기는 그 아래에 오도록 카메라가 맞춘다)
+function drawRadioLog() {
+  if (!S.radio.length) return;
+  const x0 = (isTouch ? 262 : 318) + 22, wMax = W - x0 - 10, lines = S.radio.slice(-3), tg = respondTarget();
+  ctx.font = `13px ${FONT}`; ctx.textBaseline = 'middle';
+  lines.forEach((m, i) => {
+    const y = 96 + i * 22, live = m.t < m.life, a = live ? Math.min(1, m.t * 5) : 0.5;
+    ctx.globalAlpha = a; ctx.fillStyle = '#000b'; ctx.fillRect(x0, y - 10, wMax, 20);
+    let x = x0 + 6;
+    if (m.kind === 'me' && FACE.complete && FACE.naturalWidth) { ctx.drawImage(FACE, x, y - 9, 18, 18); x += 22; }
+    const tag = `[${m.who}]`; ctx.fillStyle = RADIO_COL[m.kind] || '#fff'; ctx.fillText(tag, x, y); x += ctx.measureText(tag).width + 6;
+    const right = m === tg ? 86 : 6; let tx = m.text; const room = x0 + wMax - right - x;
+    while (tx.length > 2 && ctx.measureText(tx).width > room) tx = tx.slice(0, -2);
+    if (tx !== m.text) tx = tx.slice(0, -1) + '…';
+    ctx.fillStyle = m.kind === 'enemy' ? '#ffc4bc' : '#f3eef8'; ctx.fillText(tx, x, y);
+    if (m === tg) { const bx = x0 + wMax - 82, k = 1 - m.t / m.life, on = Math.floor(S.t * 4) % 2;
+      ctx.fillStyle = on ? '#6fa8ff' : '#9fc4ff'; ctx.fillRect(bx, y - 9, 78, 18); ctx.fillStyle = '#10284a'; ctx.fillText(isTouch ? '응답 버튼' : '응답 V', bx + 8, y);
+      ctx.fillStyle = '#ffd166'; ctx.fillRect(bx, y + 8, 78 * k, 2); }
+  });
+  ctx.globalAlpha = 1; ctx.textBaseline = 'alphabetic';
+}
 function addFx(kind, x, y, extra = {}) { S.fx.push(Object.assign({ kind, x, y, t: 0 }, extra)); }
 const aliveEnemies = () => S.enemies.filter(e => !e.dead);
 const bossBox = b => ({ x0: b.x - 150 * D, x1: b.x + 150 * D, y0: b.y - 210 * D, y1: b.y - 10 });
@@ -733,11 +878,12 @@ function violation(what) {
   if (S.t - S.lastViol > 3) { S.lastViol = S.t; banner('명령 위반!', `교전 금지 중 ${what} 사용 · −200`, 1.6); FX2.radioNo(); }
 }
 // 적 발견 보고 → 본부 명령. 행운이 높을수록 교전 허가가 잘 떨어진다
-function callHQ() {
-  const O = CONFIG.order, engage = Math.random() < O.base + luck() * O.luckK;
+function callHQ(bonus = 0) {
+  const O = CONFIG.order, engage = Math.random() < O.base + luck() * O.luckK + bonus;
   S.order = { kind: engage ? 'engage' : 'avoid', t: engage ? O.engage : O.avoid, viol: false, dmg: 0 }; S.contact = false; FX2.radio();
   if (engage) banner('본부: 교전 허가!', `적을 공격하세요 · 격파 점수 인정 (${O.engage}초)`, 2.4);
   else banner('본부: 교전 금지', `적을 피해 이동 · 로켓·포격은 위반 (${O.avoid}초)`, 2.4);
+  radio('hq', '본부', engage ? '교전을 허가한다. 적을 소탕하라. 복창하라!' : '교전 금지. 적을 피해 임무를 계속하라. 복창하라!', { resp: 'order' });
 }
 function damageBoss(b, dmg) {
   if (b.dead) return;
@@ -961,20 +1107,22 @@ function update(dt) {
   // 세로 카메라: 헬기가 산을 넘을 만큼 오르면 화면도 위로 따라간다
   // 헬기를 화면 세로 가운데보다 조금 아래(위쪽 HUD를 피해서)에 둔다. 땅 가까이에서는 땅이 화면 아래 끝에 맞춰진다
   // 조종사가 내려 있으면 조종사(몸 가운데)를 따라간다: 언덕을 오르거나 뒤쪽으로 가도 HUD에 가리지 않게
-  const fy = P ? P.y - 45 : h.y, fk = P ? 0.55 : 0.42;
+  const fy = P ? P.y - 45 : h.y, fk = P ? 0.58 : 0.5;
   const wantY = Math.min(fy - vh * fk, H - vh + (P ? Math.max(0, P.y - (H - 20)) : 0));
   S.camY += (wantY - S.camY) * Math.min(1, dt * 4);
   // 빠르게 움직일 때도 HUD 밑으로 숨지 않게: 화면 위에서 30% 아래로는 항상 보이도록
-  S.camY = Math.min(S.camY, fy - vh * 0.3); S.camY = Math.max(S.camY, fy - vh * 0.85);
+  S.camY = Math.min(S.camY, fy - vh * 0.4); S.camY = Math.max(S.camY, fy - vh * 0.85);
 
   // 적 증원: 진행 웨이브
   const PL = S.pilot && S.pilot.hp > 0 ? S.pilot : null, px = PL ? PL.x : h.x; // 내린 조종사도 기준
-  if (S.waveIdx < st.waves.length && px > st.waves[S.waveIdx].at) { const w = st.waves[S.waveIdx++]; for (let i = 0; i < w.n; i++) S.queue.push(0.55 * i + rnd(0, 0.3)); SFX.approach(); }
+  if (S.waveIdx < st.waves.length && px > st.waves[S.waveIdx].at) { const w = st.waves[S.waveIdx++]; for (let i = 0; i < w.n; i++) S.queue.push(0.9 + 0.55 * i + rnd(0, 0.3)); SFX.approach(); radio('enemy', '감청 · 적 무전', pick(['...헬기 포착, 전 병력 사격 위치로...', '...저 헬기 잡아라, 증원 출발...', '...계곡 쪽으로 이동, 헬기 노린다...']), { resp: 'intercept' }); }
   for (let i = S.queue.length - 1; i >= 0; i--) { S.queue[i] -= dt; if (S.queue[i] <= 0) { S.queue.splice(i, 1); spawnOffscreen(); } }
   // 구출 지점 근처에서 계속 적이 몰려온다
   const near = S.groups.find(g => g.members.some(a => a.state === 'wait' || a.state === 'run') && Math.abs(g.x - px) < 760);
   if (near && !h.dead) {
-    if (!near.alerted) { near.alerted = true; banner('아군 분대 발견 · ' + near.name, '상공에서 교신(F) 버튼을 누르세요', 2.4); }
+    if (!near.alerted) { near.alerted = true;
+      if (near.kind === 'straggler' || near.kind === 'sf') { banner((near.kind === 'sf' ? '보라 연막 · ' : '연막 발견 · ') + near.name, '상공에서 교신(F) 또는 무전에 응답(V)', 2.4);
+        radio('ally', near.name, near.kind === 'sf' ? '여기는 특수부대, 노출됐다! 보라 연막 위치로 와 달라!' : '연막 보이나? 낙오됐다, 구조 바란다!', { resp: 'offer', data: { o: near } }); } }
     S.ambientT -= dt;
     if (S.ambientT <= 0) { S.ambientT = rnd(st.ambient[0], st.ambient[1]); if (aliveEnemies().length < st.cap) spawnOffscreen(near.x); }
   }
@@ -992,6 +1140,7 @@ function update(dt) {
   if (S.boss) updateBoss(S.boss, dt);
 
   updateRequests(dt); updateDrops(dt); updateRecon(dt); updateOps(dt); if (S.ended) return;
+  for (const m of S.radio) m.t += dt; chatter(dt);
   // 아군
   for (const a of S.allies) updateAlly(a, dt);
   updateSF(dt); updateMissions(); updatePilot(dt); updateWrecks(dt);
@@ -1103,14 +1252,14 @@ function updateOps(dt) {
   const h = S.heli, O = CONFIG.order, PL = S.pilot && S.pilot.hp > 0 ? S.pilot : null, px = PL ? PL.x : h.x;
   if (!S.overtime) {
     const before = S.timeLeft; S.timeLeft -= dt;
-    if (before > 60 && S.timeLeft <= 60) { banner('작전 종료 1분 전', '기지로 귀환을 준비하세요', 2.2); FX2.radio(); }
-    if (S.timeLeft <= 0) { S.timeLeft = 0; S.overtime = true; banner('작전 시간 종료!', `${S.rtb}초 안에 기지로 귀환하세요`, 2.6); SFX.alarm(); }
+    if (before > 60 && S.timeLeft <= 60) { banner('작전 종료 1분 전', '기지로 귀환을 준비하세요', 2.2); FX2.radio(); radio('hq', '본부', '작전 종료 1분 전. 귀환을 준비하라.'); }
+    if (S.timeLeft <= 0) { S.timeLeft = 0; S.overtime = true; banner('작전 시간 종료!', `${S.rtb}초 안에 기지로 귀환하세요`, 2.6); radio('hq', '본부', `작전 시간 종료. ${S.rtb}초 안에 귀환하라.`); SFX.alarm(); }
   } else if (!(h.landed && h.x < BASE_ZONE)) { S.rtb -= dt; if (S.rtb <= 0 && !S.ended) { S.ended = true; endSortie('late'); return; } }
   // 시간이 끝난 뒤 기지에 내려 있으면 작전 종료
   if (S.overtime && h.landed && h.x < BASE_ZONE && !rescuedPax() && !S.pilot && !h.wrecked) { S.endT += dt; if (S.endT > 1.2 && !S.ended) { S.ended = true; endSortie('rtb'); return; } }
   // 적 발견 → 교신으로 본부에 보고
   const seen = !h.dead && aliveEnemies().some(e => e.x > S.camX - 20 && e.x < S.camX + VW() + 20 && Math.abs(e.x - px) < 800);
-  if (seen) { S.seenT = 0; if (!S.order && !S.contact) { S.contact = true; banner('적 발견!', '교신(F)으로 본부에 보고하고 명령을 받으세요', 2.2); FX2.beep(); } }
+  if (seen) { S.seenT = 0; if (!S.order && !S.contact) { S.contact = true; banner('적 발견!', '교신(F)으로 본부에 보고하고 명령을 받으세요', 2.2); FX2.beep(); radio('hq', '관제 · 하늘둥지', '적 발견. 본부에 보고하라.', { resp: 'report' }); } }
   else { S.seenT += dt; if (S.seenT > O.seenReset && !S.order) S.contact = false; }
   if (S.order) {
     S.order.t -= dt;
@@ -1122,16 +1271,18 @@ function updateOps(dt) {
   }
   // 진지: 발견, 포위
   for (const p of S.posts) {
-    if (!p.alerted && Math.abs(p.x - px) < 800) { p.alerted = true; banner(p.name + (p.siege ? ' · 포위됨!' : ' 상공'), '진지 위에서 교신(F)하면 요청을 들을 수 있어요', 2.2); if (p.siege) SFX.alarm(); }
+    if (!p.alerted && Math.abs(p.x - px) < 800) { p.alerted = true; banner(p.name + (p.siege ? ' · 포위됨!' : ' 상공'), '진지 위에서 교신(F) 또는 무전에 응답(V)', 2.2); if (p.siege) SFX.alarm();
+      const nd = p.needs.map(n => ({ ammo: '탄약', food: '식량', medevac: '부상자 후송' })[n.kind]).join('·');
+      radio('ally', p.name, p.siege ? '포위됐다! 누구든 지원 바란다!' : `헬기 소리 들린다. ${nd} 요청한다!`, { resp: 'offer', data: { o: p } }); }
     if (!p.siege || p.relieved || p.fallen) continue;
     const n = aliveEnemies().filter(e => e.siege === p).length;
     if (!n) {
-      p.relieved = true; S.sieges++; addScore(1500); banner('포위 해제! · ' + p.name, '진지를 지켜냈어요 +1500', 2.4); FX2.radio();
+      p.relieved = true; S.sieges++; addScore(1500); banner('포위 해제! · ' + p.name, '진지를 지켜냈어요 +1500', 2.4); FX2.radio(); radio('ally', p.name, '적이 물러간다! 고맙다, 헬기!');
       const m = S.missions.find(m => m.type === 'siege' && m.o === p); if (m) finishMission(m, true);
     } else {
       p.hp -= dt * CONFIG.post.drain * n;
       if (p.hp <= 0) {
-        p.hp = 0; p.fallen = true; addStress(CONFIG.stress.siegeLost); banner(p.name + ' 함락', '포위를 풀지 못했어요', 2.6); SFX.alarm();
+        p.hp = 0; p.fallen = true; addStress(CONFIG.stress.siegeLost); banner(p.name + ' 함락', '포위를 풀지 못했어요', 2.6); radio('enemy', '감청 · 적 무전', '...진지 점령... 깃발 올려라...'); SFX.alarm();
         S.sfTeam = S.sfTeam.filter(m => m.post !== p); h.pax = h.pax.filter(q => !(q.cargo && q.post === p));
         for (const m of S.missions.filter(m => m.o === p || (m.o && m.o.post === p))) finishMission(m, false);
       }
@@ -1157,7 +1308,8 @@ function updateRetreat(g, dt, px) {
   if (!g.started) {
     if (Math.abs(g.x - px) < R.start) {
       g.started = true; g.chaseT = 3; for (const a of g.members) if (a.state === 'wait') a.state = 'retreat';
-      banner('아군 후퇴 중 · ' + g.name, '상공에서 교신(F)하면 엄호 임무를 받을 수 있어요', 2.6); FX2.radio(); SFX.approach();
+      banner('아군 후퇴 중 · ' + g.name, '상공에서 교신(F) 또는 무전에 응답(V)', 2.6); FX2.radio(); SFX.approach();
+      radio('ally', g.name, '후퇴 중이다! 뒤에 적이 붙었다, 엄호 바란다!', { resp: 'offer', data: { o: g } });
       for (let i = 0; i < 4; i++) { const e = spawnEnemy(g.x + 520 + i * 70); e.chase = g; }
     }
     return;
@@ -1222,7 +1374,7 @@ function offers() {
 }
 function acceptMission(m) {
   if (S.missions.length >= CONFIG.mission.max) { banner('임무가 가득 찼어요', `동시에 ${CONFIG.mission.max}개까지 진행할 수 있어요`, 1.6); FX2.radioNo(); return false; }
-  S.missions.push(m); FX2.radio(); banner('임무 수락', missionText(m).t, 1.8); return true;
+  S.missions.push(m); FX2.radio(); banner('임무 수락', missionText(m).t, 1.8); radio('hq', '본부', `${missionText(m).t} 임무 승인.`); return true;
 }
 function dropMission(m) {
   if (m.type === 'insert' && sfAboard(m.o)) { banner('포기할 수 없어요', '특수부대가 타고 있어요', 1.4); FX2.radioNo(); return; }
@@ -1238,8 +1390,9 @@ function finishMission(m, ok) {
     let extra = '';
     if (Math.random() < luck() * 0.003) { const h = S.heli, r = Math.floor(Math.random() * 3);
       if (r === 0) { h.rockets = HC.rockets; extra = '행운! 로켓 가득 보급'; } else if (r === 1) { h.fuel = Math.min(HC.fuel, h.fuel + HC.fuel * 0.3); extra = '행운! 연료 +30%'; } else { addScore(500); extra = '행운! 보너스 +500'; } }
-    banner('임무 완료', missionText(m).t + (extra ? ' · ' + extra : ''), 2.2);
-  } else { addStress(CONFIG.stress.missionFail); banner('임무 실패', missionText(m).t, 1.8); }
+    if (m.quick) { addScore(500); extra = (extra ? extra + ' · ' : '') + '신속 응답 +500'; }
+    banner('임무 완료', missionText(m).t + (extra ? ' · ' + extra : ''), 2.2); radio('hq', '본부', `${missionText(m).t} 완료 확인. 수고했다.`);
+  } else { addStress(CONFIG.stress.missionFail); banner('임무 실패', missionText(m).t, 1.8); radio('hq', '본부', `${missionText(m).t}… 실패다. 다음을 준비하라.`); }
 }
 function updateMissions() {
   for (const m of [...S.missions]) {
@@ -1834,7 +1987,7 @@ function renderHub() {
   <div class="row"><button class="btn big" id="hGo">임무 시작</button><button class="btn big" id="hBar" ${C.tokens > 0 ? '' : 'disabled'}>술집 (쿠폰 ${C.tokens})</button><button class="btn big" id="hNew">${newConfirm ? '정말 새로 만들까요? (기록 삭제)' : '새 조종사'}</button></div>
   <div class="hcols">
     <div class="card">
-      <div class="who"><div class="rank">${rk[1]}</div><div><b>${esc(C.name)}</b> <span style="color:#9fd0ff">"${esc(C.sign)}"</span>
+      <div class="who"><div class="pf"><img src="${FACE_SRC}" alt="조종사 사진"><span class="rank">${rk[1]}</span></div><div><b>${esc(C.name)}</b> <span style="color:#9fd0ff">"${esc(C.sign)}"</span>
         <small>특성: ${T.n} — ${T.d}</small><small>경력 점수 ${C.cp}${nx ? ` · ${nx[1]}까지 ${nx[0] - C.cp}` : ''}</small></div></div>
       <div class="meter"><span>스트레스</span><div class="bar"><i style="width:${st}%;background:${st > 60 ? '#ff6b5b' : st > 30 ? '#ffb347' : '#9fd0ff'}"></i></div><em>${st}</em></div>
       <div class="meter"><span>행운</span><div class="bar"><i style="width:${L}%;background:#7ee081"></i></div><em>${L}</em></div>
@@ -1854,6 +2007,7 @@ function renderHub() {
 }
 // ---------------- 조종사 생성 ----------------
 let cTrait = 'calm';
+$('cFace').src = FACE_SRC;
 function openCreate() {
   $('cName').value = ''; $('cSign').value = ''; cTrait = 'calm'; renderTraits(); setMode('create');
 }
@@ -2283,8 +2437,8 @@ function drawHUD() {
   if (S.hint && !S.banner) {
     ctx.textAlign = 'center'; ctx.font = `18px ${FONT}`;
     const blink = Math.floor(S.t * 2) % 2 === 0;
-    const hw = ctx.measureText(S.hint).width / 2 + 34; ctx.fillStyle = '#000a'; ctx.fillRect(W / 2 - hw, 92, hw * 2, 30);
-    ctx.fillStyle = blink ? '#ffd166' : '#ff9f43'; ctx.fillText((S.hint.includes('기지') ? '◀ ' : '') + S.hint, W / 2, 114);
+    const hw = ctx.measureText(S.hint).width / 2 + 34; ctx.fillStyle = '#000a'; ctx.fillRect(W / 2 - hw, 168, hw * 2, 30);
+    ctx.fillStyle = blink ? '#ffd166' : '#ff9f43'; ctx.fillText((S.hint.includes('기지') ? '◀ ' : '') + S.hint, W / 2, 190);
     ctx.textAlign = 'left';
   }
   // 착륙 안내: 구출 지점 근처에서 아직 떠 있을 때
@@ -2302,9 +2456,9 @@ function drawBanner() {
   const b = S.banner; if (!b) return;
   const a = Math.min(1, b.t * 4, (b.dur - b.t) * 3);
   ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center';
-  ctx.fillStyle = '#0009'; ctx.fillRect(0, 96, W, b.sub ? 70 : 46);
-  ctx.fillStyle = '#ffb347'; ctx.font = `26px ${FONT}`; ctx.fillText(b.text, W / 2, 129);
-  if (b.sub) { ctx.fillStyle = '#d9cfb8'; ctx.font = `15px ${FONT}`; ctx.fillText(b.sub, W / 2, 155); }
+  ctx.fillStyle = '#0009'; ctx.fillRect(0, 166, W, b.sub ? 62 : 40);
+  ctx.fillStyle = '#ffb347'; ctx.font = `24px ${FONT}`; ctx.fillText(b.text, W / 2, 195);
+  if (b.sub) { ctx.fillStyle = '#d9cfb8'; ctx.font = `14px ${FONT}`; ctx.fillText(b.sub, W / 2, 218); }
   ctx.restore();
 }
 function draw() {
@@ -2352,7 +2506,7 @@ function draw() {
   for (const s of S.snow) ctx.fillRect(s.x, s.y, s.s * 2, s.s * 2);
   drawWindStreaks();
   if (S.heli.hp < 30 && !S.heli.dead && !S.heli.wrecked) { ctx.fillStyle = `rgba(232,69,60,${0.12 + 0.1 * Math.sin(S.t * 8)})`; ctx.fillRect(0, 0, W, H); }
-  if (S !== titleS) { drawHUD(); drawBanner(); drawAimHUD(); }
+  if (S !== titleS) { drawHUD(); drawRadioLog(); drawBanner(); drawAimHUD(); drawRhythm(); }
 }
 let titleS = null;
 function drawTitleBG(t) {
@@ -2394,7 +2548,7 @@ for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEve
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.033, (now - last) / 1000); last = now;
-  if (game.mode === 'play') { if (S.aim) updateAim(dt); else update(dt); draw(); const hh = S.heli; $('rkBtn').classList.toggle('ready', hh.rockets > 0); $('rkN').textContent = hh.rockets; $('amBtn').classList.toggle('ready', hh.ammo > 0 && !hh.landed); $('amN').textContent = hh.ammo; $('smBtn').classList.toggle('ready', hh.smoke > 0 && !hh.landed); $('smN').textContent = hh.smoke; $('rpBtn').classList.toggle('ready', !hh.dead && !hh.landed); $('stBtn').classList.toggle('ready', !!(S.zone && S.zone.ready)); $('msN').textContent = S.missions.length + '/' + CONFIG.mission.max; document.body.classList.toggle('landed', !!(hh.landed && !hh.dead) || !!S.pilot); $('pBtn').firstChild.textContent = S.pilot ? '탑승' : '하차'; $('rkBtn').firstChild.textContent = S.pilot ? '사격' : '로켓'; $('rkN').style.display = S.pilot ? 'none' : ''; if (S.pilot) $('rkBtn').classList.add('ready'); }
+  if (game.mode === 'play') { if (S.aim) updateAim(dt); else if (S.rhythm) updateRhythm(dt); else update(dt); draw(); const hh = S.heli; $('rkBtn').classList.toggle('ready', hh.rockets > 0); $('rsBtn').classList.toggle('ready', !!respondTarget() && !S.rhythm); $('rkN').textContent = hh.rockets; $('amBtn').classList.toggle('ready', hh.ammo > 0 && !hh.landed); $('amN').textContent = hh.ammo; $('smBtn').classList.toggle('ready', hh.smoke > 0 && !hh.landed); $('smN').textContent = hh.smoke; $('rpBtn').classList.toggle('ready', !hh.dead && !hh.landed); $('stBtn').classList.toggle('ready', !!(S.zone && S.zone.ready)); $('msN').textContent = S.missions.length + '/' + CONFIG.mission.max; document.body.classList.toggle('landed', !!(hh.landed && !hh.dead) || !!S.pilot); $('pBtn').firstChild.textContent = S.pilot ? '탑승' : '하차'; $('rkBtn').firstChild.textContent = S.pilot ? '사격' : '로켓'; $('rkN').style.display = S.pilot ? 'none' : ''; if (S.pilot) $('rkBtn').classList.add('ready'); }
   else if (game.mode === 'title' || game.mode === 'hub' || game.mode === 'create') drawTitleBG(now / 1000);
   else if (game.mode === 'bar') { drawTitleBG(now / 1000); updateBar(dt); drawBar(); }
   else if (S) draw();

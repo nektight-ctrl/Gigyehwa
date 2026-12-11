@@ -554,6 +554,7 @@ function applyCareerMods() {
 }
 
 // ---------------- 오늘의 작전: 매번 랜덤 생성 ----------------
+const SMOKE_COL = { '초록': [110, 220, 120], '노랑': [255, 220, 90], '파랑': [90, 170, 255], '하양': [235, 235, 235] };
 const OP_NAMES = ['송골매', '늑대', '번개', '여우', '독수리', '눈보라', '북극성', '방패', '부엉이', '천둥', '은하', '바위'];
 const POST_NAMES = ['백두', '한라', '설악', '지리', '태백', '오대', '소백', '덕유'];
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -567,8 +568,8 @@ function genOperation() {
   const nPost = xs.length >= 9 ? 3 : 2, names = shuffle(POST_NAMES.slice());
   for (let i = 0; i < nPost; i++) {
     const x = take(); if (x == null) break;
-    const needs = shuffle(['ammo', 'food', 'medevac']).slice(0, Math.random() < 0.45 ? 2 : 1);
-    posts.push({ x, name: names[i] + ' 진지', needs, siege: false }); flat.push(x);
+    const needs = shuffle(['ammo', 'food', 'medevac', 'reinf']).slice(0, Math.random() < 0.45 ? 2 : 1);
+    posts.push({ x, name: names[i] + ' 진지', needs, reinf: 2 + Math.floor(Math.random() * 6), siege: false }); flat.push(x);
     if (needs.includes('medevac')) groups.push({ kind: 'medevac', x: x - 80, n: 2 + (Math.random() < 0.4 ? 1 : 0), post: posts.length - 1 });
   }
   // 포위된 진지 (멀리 있는 진지일수록)
@@ -581,13 +582,20 @@ function genOperation() {
     groups.push({ kind: 'straggler', x, n, wounded: n > 1 && Math.random() < 0.6 ? 1 : 0, leader: n >= 3 && Math.random() < 0.5 }); (hill ? plateau : flat).push(x);
   }
   // 탈출하는 특수부대 (보라 연막)
-  if (Math.random() < 0.55) { const x = take(x => x > 2600); if (x != null) { groups.push({ kind: 'sf', x, n: 2 + (Math.random() < 0.5 ? 1 : 0), wounded: Math.random() < 0.5 ? 1 : 0 }); flat.push(x); } }
+  // 숨어 있는 특수부대: 무전으로 알려 준 색의 연막 근처에 착륙하면 나온다. 다른 색 연막은 적의 함정
+  if (Math.random() < 0.6) { const x = take(x => x > 2600); if (x != null) {
+    const cols = shuffle(Object.keys(SMOKE_COL)), smokes = [{ x: x - 60, color: cols[0], real: true }];
+    for (const [i, d] of [-1, 1].entries()) if (Math.random() < 0.75 || i === 0) { const sx = Math.round(x + d * rnd(380, 520)); if (sx > 1200 && sx < L) smokes.push({ x: sx, color: cols[1 + i], real: false }); }
+    groups.push({ kind: 'sf', x, smokes, n: 2 + (Math.random() < 0.5 ? 1 : 0), wounded: Math.random() < 0.5 ? 1 : 0 }); flat.push(...smokes.map(s => s.x)); } }
   // 후퇴하는 아군: 가장 가까운 왼쪽 진지(없으면 기지 앞 초소)까지
   if (Math.random() < 0.6) { const x = take(x => x > 2400); if (x != null) {
     const to = posts.filter(p => p.x < x - 600).map(p => p.x).pop() ?? CONFIG.outpost.x;
     groups.push({ kind: 'retreat', x, to: to + 60, n: 4 + (Math.random() < 0.5 ? 1 : 0), wounded: 1 }); flat.push(x); } }
-  // 특수부대 투입 지점 (산 위)
-  if (Math.random() < 0.45) { const x = take(); if (x != null) { inserts.push({ x, n: 2 + (Math.random() < 0.4 ? 1 : 0), name: pick(['능선 감시 초소', '봉우리 관측소', '산 위 감시 초소']) }); plateau.push(x); } }
+  // 특수부대 침투 지점: 적 후방(지도 뒤쪽)
+  if (Math.random() < 0.55) { const x = take(x => x > L * 0.55); if (x != null) { inserts.push({ x, n: 2 + (Math.random() < 0.4 ? 1 : 0), name: '적 후방 침투 지점' }); flat.push(x); } }
+  // 관측초소(고지대): 기지에서 관측조를 태워 배치하면 근처 관측 시간이 줄어든다
+  const ops = [], opNames = shuffle(['매봉', '칼바위봉', '독수리봉', '갈매봉', '수리봉']);
+  for (let i = 0; i < (Math.random() < 0.4 ? 2 : 1); i++) { const x = take(); if (x == null) break; ops.push({ x, n: 2, name: opNames[i] + ' 관측초소' }); plateau.push(x); }
   // 장갑차
   let boss = null;
   if (Math.random() < 0.5) { const x = take(x => x > 3000) ?? null; if (x != null) { boss = { at: x, kind: Math.random() < 0.3 ? 'apc2' : 'apc', name: '' }; boss.name = boss.kind === 'apc2' ? '적 중장갑차' : '적 장갑차'; flat.push(x, x + 280); } }
@@ -603,7 +611,7 @@ function genOperation() {
   const waves = []; for (let x = 900 + rnd(0, 300); x < L; x += rnd(1300, 1900)) waves.push({ at: Math.round(x), n: 3 + Math.floor(Math.random() * 4) });
   const night = Math.random() < 0.35, windMax = Math.round(rnd(30, 90)), timeLimit = Math.round(rnd(300, 420) / 10) * 10;
   return { name: `제${day}일 · ${pick(OP_NAMES)} 작전`, day, length: L, night, cap: 8, ambient: [2.6, 4.6], trees: rnd(0.3, 0.6), seed: Math.random() * 1000,
-    hills, posts, groups, inserts, waves, boss, windMax, timeLimit };
+    hills, posts, groups, inserts, ops, waves, boss, windMax, timeLimit };
 }
 
 // ---------------- 게임 상태 ----------------
@@ -622,15 +630,16 @@ function newStage(st) {
     snow: Array.from({ length: 70 }, () => ({ x: Math.random() * 2400, y: Math.random() * H, s: rnd(0.6, 1.6) })),
   };
   // 아군 진지: 요청(탄약·식량·부상자), 포위 여부
-  S.posts = (st.posts || []).map(p => ({ isPost: true, x: p.x, name: p.name, needs: p.needs.map(k => ({ kind: k, done: false })), known: false, alerted: false, siege: p.siege, hp: CONFIG.post.hp, fallen: false, relieved: false }));
+  S.ops = (st.ops || []).map(o => ({ isOp: true, x: o.x, n: o.n, name: o.name, sent: 0, done: false }));
+  S.posts = (st.posts || []).map(p => ({ isPost: true, x: p.x, name: p.name, needs: p.needs.map(k => ({ kind: k, done: false, n: k === 'reinf' ? p.reinf || 3 : 0, got: 0 })), known: false, alerted: false, siege: p.siege, hp: CONFIG.post.hp, fallen: false, relieved: false }));
   const GN = ['알파', '브라보', '찰리', '델타', '에코', '폭스트롯', '골프', '호텔'];
   for (const g of st.groups) {
     const kind = g.kind || 'straggler', post = kind === 'medevac' ? S.posts[g.post] : null;
     const nm = kind === 'medevac' ? post.name + ' 부상자' : kind === 'sf' ? '특수부대 ' + GN[S.groups.length] + ' 팀' : kind === 'retreat' ? GN[S.groups.length] + ' 중대' : kind === 'straggler' ? '낙오병 ' + GN[S.groups.length] : GN[S.groups.length] + ' 분대';
-    const grp = { kind, post, to: g.to, started: false, done: false, x: g.x, name: nm, known: false, reqKnown: false, members: [], flareT: 0, alerted: false, req: null, reqCd: 4, reqT: 0, obs: 0, obsOn: false, barrages: 0 };
+    const grp = { kind, post, to: g.to, smokes: g.smokes || null, started: false, done: false, x: g.x, name: nm, known: false, reqKnown: false, members: [], flareT: 0, alerted: false, req: null, reqCd: 4, reqT: 0, obs: 0, obsOn: false, barrages: 0 };
     for (let i = 0; i < g.n; i++) {
       const leader = g.leader && i === 0, wounded = kind === 'medevac' || (!leader && i >= g.n - (g.wounded || 0)), A = CONFIG.ally;
-      const a = { x: g.x + (i - (g.n - 1) / 2) * 26 + rnd(-5, 5), y: 0, dep: rnd(-3, 7), hp: leader ? A.hp * 2 : wounded ? A.woundedHp : A.hp, state: 'wait', face: Math.random() < 0.5 ? 1 : -1, anim: rnd(0, 1), fireT: rnd(0.5, 2.5), hurtT: 0, shotT: 0, leader, wounded, sf: kind === 'sf', ammo: leader ? A.leaderAmmo : A.ammo, group: grp, deadT: 0 };
+      const a = { x: g.x + (i - (g.n - 1) / 2) * 26 + rnd(-5, 5), y: 0, dep: rnd(-3, 7), hp: leader ? A.hp * 2 : wounded ? A.woundedHp : A.hp, state: kind === 'sf' ? 'hidden' : 'wait', face: Math.random() < 0.5 ? 1 : -1, anim: rnd(0, 1), fireT: rnd(0.5, 2.5), hurtT: 0, shotT: 0, leader, wounded, sf: kind === 'sf', ammo: leader ? A.leaderAmmo : A.ammo, group: grp, deadT: 0 };
       a.y = gy(a.x) + a.dep; grp.members.push(a); S.allies.push(a);
     }
     S.groups.push(grp); if (kind !== 'retreat') S.total += g.n;
@@ -652,7 +661,7 @@ function newStage(st) {
     const r = hash(x * 0.37 + (st.seed || 0) * 91), r2 = hash(x * 1.91 + 7);
     if (r > st.trees) continue;
     const tx = x + (r2 - 0.5) * 40;
-    if (st.groups.some(g => Math.abs(g.x - tx) < 200) || (st.inserts || []).some(p => Math.abs(p.x - tx) < 160) || (st.posts || []).some(p => Math.abs(p.x - tx) < 220) || (st.boss && Math.abs(st.boss.at + 280 - tx) < 200)) continue;
+    if (st.groups.some(g => Math.abs(g.x - tx) < 200) || (st.inserts || []).some(p => Math.abs(p.x - tx) < 160) || (st.posts || []).some(p => Math.abs(p.x - tx) < 220) || (st.ops || []).some(p => Math.abs(p.x - tx) < 200) || (st.groups || []).some(g => (g.smokes || []).some(q => Math.abs(q.x - tx) < 160)) || (st.boss && Math.abs(st.boss.at + 280 - tx) < 200)) continue;
     const onHill = hillH(tx) > 90, th = onHill ? 45 + r2 * 25 : 55 + r2 * 45;
     S.trees.push({ x: tx, h: th, w: th * 0.3, base: gy(tx) + 4, snow: hash(x) });
   }
@@ -923,7 +932,7 @@ function crashLand() {
     h.wrecked = true; h.landed = false; h.vx = h.vy = 0;
     S.wrecks.push({ x: h.x, face: h.face, t: 0 });
     addFx('dust', h.x, gy(h.x), { r: 90 }); FX2.crunch(); SFX.boom(false);
-    h.pax.filter(p => !p.cargo).forEach((p, i) => S.walkers.push({ x: h.x - 20 - i * 18, dep: rnd(0, 6), y: GROUND, leader: p.leader, wounded: p.wounded, anim: 0, crash: !p.sf, sf: p.sf }));
+    h.pax.filter(p => !p.cargo && !p.troop).forEach((p, i) => S.walkers.push({ x: h.x - 20 - i * 18, dep: rnd(0, 6), y: GROUND, leader: p.leader, wounded: p.wounded, anim: 0, crash: !p.sf, sf: p.sf }));
     h.pax = [];
     S.pilot = makePilot(h.x - h.face * 14 * HS, -h.face);
     banner('불시착! 조종사 탈출', S.spares > 0 ? `기지로 걸어가면 예비 헬기 지급 (남은 ${S.spares}대)` : '예비 헬기가 없어요', 3);
@@ -1012,7 +1021,7 @@ function update(dt) {
       if (Math.random() < dt * (h.falling === 'damage' ? 14 : 5)) addFx('smoke', h.x + rnd(-20, 20), h.y - 6, { life: 1.1 });
     }
     // 연료 소모 (떠 있을 때)
-    if (!h.landed && !h.falling) { h.fuel -= (HC.burn + HC.burnMove * Math.abs(h.pitch) + (inp.v < 0 ? HC.burnClimb * -inp.v : 0)) * dt; if (h.fuel <= 0) { h.fuel = 0; startFall('fuel'); } }
+    if (!h.landed && !h.falling) { h.fuel -= (HC.burn + HC.burnMove * Math.abs(h.pitch) + (inp.v < 0 ? HC.burnClimb * -inp.v : 0)) * loadFactor() * dt; if (h.fuel <= 0) { h.fuel = 0; startFall('fuel'); } }
     if (Math.abs(h.pitch) > 0.25 && Math.sign(h.pitch) !== h.face && Math.abs(h.vx) > 40) h.face = Math.sign(h.pitch);
     h.x += h.vx * dt; h.y += h.vy * dt;
     // 바람: 떠 있을 때 옆으로 밀리고, 셀수록 조금씩 흔들린다
@@ -1041,7 +1050,7 @@ function update(dt) {
       if (rescuedPax()) {
         h.unloadT -= dt;
         if (h.unloadT <= 0) {
-          h.unloadT = 0.28; const p = h.pax.splice(h.pax.findIndex(q => !q.sf && !q.cargo), 1)[0]; S.rescued++;
+          h.unloadT = 0.28; const p = h.pax.splice(h.pax.findIndex(q => !q.sf && !q.cargo && !q.troop), 1)[0]; S.rescued++;
           addScore(p.leader ? CONFIG.leaderScore : p.wounded ? CONFIG.woundedScore : CONFIG.rescueScore); SFX.pickup();
           S.walkers.push({ x: h.x - 10, dep: rnd(0, 6), y: GROUND, leader: p.leader, wounded: p.wounded, anim: 0 });
           if (!rescuedPax()) banner(`구출 ${S.rescued}명`, remainingWaiting() ? '다음 구출 지점으로' : '', 1.8);
@@ -1058,13 +1067,14 @@ function update(dt) {
       // 진지 수송 화물 싣기 (한 상자가 한 자리)
       else if (h.pax.length < HC.seats && cargoLoadTarget()) {
         S.loadT = (S.loadT || 0) + dt;
-        if (S.loadT >= CONFIG.cargo.load) { S.loadT = 0; const m = cargoLoadTarget(); h.pax.push({ cargo: m.kind, post: m.o, m }); SFX.reloadOut();
-          if (!cargoLoadTarget() || h.pax.length >= HC.seats) banner('화물 적재 완료', `${m.o.name}(으)로 수송`, 1.6); }
+        if (S.loadT >= (m0 => m0.type === 'cargo' ? CONFIG.cargo.load : 0.45)(cargoLoadTarget())) { S.loadT = 0; const m = cargoLoadTarget();
+          h.pax.push(m.type === 'cargo' ? { cargo: m.kind, post: m.o, m } : { troop: m.type, m }); m.type === 'cargo' ? SFX.reloadOut() : SFX.step();
+          if (!cargoLoadTarget() || h.pax.length >= HC.seats) banner(m.type === 'cargo' ? '화물 적재 완료' : m.type === 'reinf' ? '보충병 탑승' : '관측조 탑승', `${m.o.name}(으)로 이동`, 1.6); }
       }
       if (h.hp < HC.hp) h.hp = Math.min(HC.hp, h.hp + HC.repair * dt);
       // 보급: 한 개씩 시간을 들여 채운다
-      if (!h.job) {
-        const item = h.rockets < HC.rockets ? 'rocket' : h.ammo < HC.ammoCrates ? 'ammo' : h.smoke < HC.smokes ? 'smoke' : null;
+      if (!h.job) { // 기지 보급창(교신 F · 임무 T)에서 고른 것만 하나씩 채운다
+        const item = (h.supplyQ || []).shift();
         if (item) { h.job = { item, t: 0, need: HC.resupply[item] }; SFX.reloadOut(); }
       } else {
         h.job.t += dt;
@@ -1073,7 +1083,7 @@ function update(dt) {
           if (it === 'rocket') h.rockets++; else if (it === 'ammo') h.ammo++; else h.smoke++;
         }
       }
-    } else if (h.job) { h.job = null; banner('보급 중단', '진행 중이던 보급이 취소됐어요', 1.4); SFX.reloadOut(); }
+    } else if (h.job || (h.supplyQ && h.supplyQ.length)) { h.job = null; h.supplyQ = []; banner('보급 중단', '이륙해서 남은 보급이 취소됐어요', 1.4); SFX.reloadOut(); }
     if (!(h.landed && h.x < BASE_ZONE)) S.sfLoadT = 0;
     // 특수부대 하차: 투입 지점 근처에 착륙
     const ip = h.landed && sfPax() ? S.inserts.find(p => !p.complete && h.pax.some(q => q.pt === p) && Math.abs(p.x - h.x) < CONFIG.sf.range) : null;
@@ -1118,11 +1128,11 @@ function update(dt) {
   if (S.waveIdx < st.waves.length && px > st.waves[S.waveIdx].at) { const w = st.waves[S.waveIdx++]; for (let i = 0; i < w.n; i++) S.queue.push(0.9 + 0.55 * i + rnd(0, 0.3)); SFX.approach(); radio('enemy', '감청 · 적 무전', pick(['...헬기 포착, 전 병력 사격 위치로...', '...저 헬기 잡아라, 증원 출발...', '...계곡 쪽으로 이동, 헬기 노린다...']), { resp: 'intercept' }); }
   for (let i = S.queue.length - 1; i >= 0; i--) { S.queue[i] -= dt; if (S.queue[i] <= 0) { S.queue.splice(i, 1); spawnOffscreen(); } }
   // 구출 지점 근처에서 계속 적이 몰려온다
-  const near = S.groups.find(g => g.members.some(a => a.state === 'wait' || a.state === 'run') && Math.abs(g.x - px) < 760);
+  const near = S.groups.find(g => g.members.some(a => a.state === 'wait' || a.state === 'run' || a.state === 'hidden') && Math.abs(g.x - px) < 760);
   if (near && !h.dead) {
     if (!near.alerted) { near.alerted = true;
-      if (near.kind === 'straggler' || near.kind === 'sf') { banner((near.kind === 'sf' ? '보라 연막 · ' : '연막 발견 · ') + near.name, '상공에서 교신(F) 또는 무전에 응답(V)', 2.4);
-        radio('ally', near.name, near.kind === 'sf' ? '여기는 특수부대, 노출됐다! 보라 연막 위치로 와 달라!' : '연막 보이나? 낙오됐다, 구조 바란다!', { resp: 'offer', data: { o: near } }); } }
+      if (near.kind === 'straggler' || near.kind === 'sf') { banner((near.kind === 'sf' ? '여러 색 연막 · ' : '연막 발견 · ') + near.name, '상공에서 교신(F) 또는 무전에 응답(V)', 2.4);
+        radio('ally', near.name, near.kind === 'sf' ? `특수부대다, 숨어 있다. 우리는 ${sfColor(near)} 연막이다! 다른 색은 적의 함정이다.` : '연막 보이나? 낙오됐다, 구조 바란다!', { resp: 'offer', data: { o: near } }); } }
     S.ambientT -= dt;
     if (S.ambientT <= 0) { S.ambientT = rnd(st.ambient[0], st.ambient[1]); if (aliveEnemies().length < st.cap) spawnOffscreen(near.x); }
   }
@@ -1217,7 +1227,7 @@ function update(dt) {
   const z = S.zone; let og = null;
   if (S.shells.length) og = '포격 중!';
   else if (z && z.ready) og = '정찰 완료 · 포격 요청 가능 (G)';
-  else if (z && z.obsOn) og = `관측 중 ${Math.floor(z.obs / z.need * 100)}% · 속도 ×${z.rate.toFixed(1)} · 남은 ${Math.ceil(z.life)}초`;
+  else if (z && z.obsOn) og = `관측 중 ${Math.floor(z.obs / z.need * 100)}% · 속도 ×${z.rate.toFixed(1)}${opHelp(z.x) ? ' · 관측조 지원' : ''} · 남은 ${Math.ceil(z.life)}초`;
   else if (z && z.tooHigh) og = '관측 영역보다 높아요 · 고도를 낮추세요';
   else if (z) og = `관측 영역 안으로 비행 · 남은 ${Math.ceil(z.life)}초`;
   if (og) S.hint = og;
@@ -1235,17 +1245,32 @@ function update(dt) {
     else if (h.pax.length >= HC.seats && rp) S.hint = '만석 · 기지로 귀환';
     else if (sp && !rp) S.hint = '특수부대 탑승 중 · 파란 깃발 투입 지점에 착륙';
     else if (rp && !S.missions.some(m => m.type === 'rescue' && groupLeft(m.o).length)) S.hint = '기지로 귀환';
-    else if (cargoLoadTarget()) S.hint = h.landed && h.x < BASE_ZONE ? '화물 싣는 중' : '기지에 착륙해 화물을 실으세요';
+    else if (h.pax.some(q => q.troop)) { const q = h.pax.find(q => q.troop); S.hint = `${q.troop === 'obs' ? '관측조' : '보충병'} 탑승 · ${q.m.o.name} 근처에 착륙`; }
+    else if (cargoLoadTarget()) S.hint = h.landed && h.x < BASE_ZONE ? '기지에서 싣는 중' : '기지에 착륙해 화물·인원을 실으세요';
     else if (np && !np.known) S.hint = '교신(F)으로 ' + np.name + '와 교신';
     else if (near && needsContact(near)) S.hint = '교신(F)으로 ' + near.name + '와 교신';
     else if (S.contact && !S.order) S.hint = '적 발견 · 교신(F)으로 본부에 보고';
+    else if (h.landed && h.x < BASE_ZONE && !h.job && (h.rockets < HC.rockets || h.ammo < HC.ammoCrates || h.smoke < HC.smokes)) S.hint = '보급은 교신(F)·임무(T) 창에서 골라요';
     else if (h.landed && h.x < BASE_ZONE && !S.missions.length) S.hint = '정찰 비행으로 진지·아군을 찾아 교신(F)';
     else if (!S.missions.length) S.hint = '정찰 비행 · 진지나 연막이 보이면 그 위에서 교신(F)';
   }
 }
 const sfPax = () => S.heli.pax.filter(p => p.sf).length;
-const rescuedPax = () => S.heli.pax.filter(p => !p.sf && !p.cargo).length;
-const cargoLoadTarget = () => S.missions.find(m => m.type === 'cargo' && !m.o.fallen && m.got + S.heli.pax.filter(q => q.m === m).length < m.n);
+const rescuedPax = () => S.heli.pax.filter(p => !p.sf && !p.cargo && !p.troop).length;
+// 탑재량에 따른 연료 소모 배율: 사람 1명당 +10%, 화물 1상자당 +15%
+const loadFactor = () => 1 + S.heli.pax.reduce((s, p) => s + (p.cargo ? 0.15 : 0.1), 0);
+const sfColor = g => (g.smokes || []).find(s => s.real)?.color || '보라';
+// 기지에서 태우는 것: 화물·보충병·관측조 (특수부대는 따로)
+const aboard = m => S.heli.pax.filter(q => q.m === m).length;
+function baseLoadTarget() {
+  for (const m of S.missions) {
+    if (m.type === 'cargo' && !m.o.fallen && m.got + aboard(m) < m.n) return m;
+    if (m.type === 'reinf' && !m.o.fallen && m.nd.got + aboard(m) < m.nd.n) return m;
+    if (m.type === 'obs' && m.o.sent + aboard(m) < m.o.n) return m;
+  }
+  return null;
+}
+const cargoLoadTarget = () => baseLoadTarget();
 const radioable = g => g.kind === 'medevac' ? false : g.kind === 'retreat' ? g.started && !g.done && g.members.some(a => a.state === 'retreat') : groupLeft(g).length > 0;
 // ---------------- 작전 진행: 제한시간 · 적 발견/본부 명령 · 진지 · 후퇴 · 화물 ----------------
 function updateOps(dt) {
@@ -1272,7 +1297,7 @@ function updateOps(dt) {
   // 진지: 발견, 포위
   for (const p of S.posts) {
     if (!p.alerted && Math.abs(p.x - px) < 800) { p.alerted = true; banner(p.name + (p.siege ? ' · 포위됨!' : ' 상공'), '진지 위에서 교신(F) 또는 무전에 응답(V)', 2.2); if (p.siege) SFX.alarm();
-      const nd = p.needs.map(n => ({ ammo: '탄약', food: '식량', medevac: '부상자 후송' })[n.kind]).join('·');
+      const nd = p.needs.map(n => ({ ammo: '탄약', food: '식량', medevac: '부상자 후송', reinf: `보충병 ${n.n}명` })[n.kind]).join('·');
       radio('ally', p.name, p.siege ? '포위됐다! 누구든 지원 바란다!' : `헬기 소리 들린다. ${nd} 요청한다!`, { resp: 'offer', data: { o: p } }); }
     if (!p.siege || p.relieved || p.fallen) continue;
     const n = aliveEnemies().filter(e => e.siege === p).length;
@@ -1289,6 +1314,25 @@ function updateOps(dt) {
     }
   }
   for (const g of S.groups) if (g.kind === 'retreat') updateRetreat(g, dt, px);
+  if (h.landed && !h.dead) for (const g of S.groups) if (g.kind === 'sf' && g.smokes) for (const s of g.smokes) {
+    if (Math.abs(s.x - h.x) > 200 || s.sprung) continue;
+    if (s.real) { if (hasMission('rescue', g) && g.members.some(a => a.state === 'hidden')) { s.sprung = true; for (const a of g.members) if (a.state === 'hidden') a.state = 'wait'; radio('ally', g.name, '헬기 확인! 지금 나간다!'); } }
+    else { s.sprung = true; for (let i = 0; i < 4; i++) { const e = spawnEnemy(s.x + (i % 2 ? 1 : -1) * rnd(260, 380)); e.fireT = rnd(0.3, 1); } banner('함정이다!', `${s.color} 연막은 적이 피운 연막이었어요`, 2.2); SFX.alarm(); radio('enemy', '감청 · 적 무전', '...걸려들었다! 헬기를 잡아라!'); }
+  }
+  // 진지 근처에 착륙: 보충병·관측조 내리기
+  if (h.landed && !h.dead) {
+    const q = h.pax.find(q => q.troop && Math.abs(q.m.o.x - h.x) < CONFIG.cargo.range && !q.m.o.fallen);
+    if (q) {
+      S.troopT = (S.troopT || 0) + dt;
+      if (S.troopT >= 0.45) {
+        S.troopT = 0; h.pax.splice(h.pax.indexOf(q), 1); const m = q.m, o = m.o, slot = m.type === 'obs' ? o.sent : m.nd.got;
+        S.sfTeam.push({ guard: true, post: m.type === 'reinf' ? o : null, obs: m.type === 'obs', x: h.x - h.face * 14 * HS, y: 0, dep: rnd(-2, 5), tx: o.x - 30 + (slot % 5) * 18, state: 'run', face: 1, anim: 0, fireT: rnd(0.5, 1.5), shotT: 0 });
+        SFX.step();
+        if (m.type === 'reinf') { m.nd.got++; if (m.nd.got >= m.nd.n) { m.nd.done = true; S.deliveries++; addScore(CONFIG.cargo.score + m.nd.n * 100); finishMission(m, true); } else if (!aboard(m)) banner('보충병 하차', `${m.nd.got}/${m.nd.n}명 · 기지에서 더 태워 오세요`, 1.8); }
+        else { o.sent++; if (o.sent >= o.n) { o.done = true; addScore(800); finishMission(m, true); radio('ally', o.name, '관측조 배치 완료. 이 일대 관측을 돕겠다.'); } }
+      }
+    } else S.troopT = 0;
+  }
   // 진지 근처에 착륙: 화물 한 상자씩 내리기
   if (h.landed && !h.dead) {
     const p = S.posts.find(p => !p.fallen && Math.abs(p.x - h.x) < CONFIG.cargo.range && h.pax.some(q => q.cargo && q.post === p));
@@ -1316,6 +1360,7 @@ function updateRetreat(g, dt, px) {
   }
   if (g.done) return;
   const live = g.members.filter(a => a.state === 'retreat');
+  if (!live.length && g.members.some(a => a.state === 'run')) return; // 헬기로 달려가는 중
   if (live.length) {
     g.x = live.reduce((s, a) => s + a.x, 0) / live.length;
     g.chaseT -= dt;
@@ -1327,9 +1372,9 @@ function updateRetreat(g, dt, px) {
     const onScreen = g.x > S.camX - 50 && g.x < S.camX + VW() + 50;
     if (!onScreen) for (const e of aliveEnemies()) if (e.chase === g && Math.abs(e.x - g.x) < 450 && Math.random() < dt * 0.07) hurtAlly(pick(live), 18);
   } else {
-    g.done = true; const safe = g.members.filter(a => a.state === 'safe').length, m = S.missions.find(m => m.type === 'cover' && m.o === g);
+    g.done = true; const safe = g.members.filter(a => a.state === 'safe' || a.state === 'onboard').length, m = S.missions.find(m => m.type === 'cover' && m.o === g);
     if (m) { if (safe) { S.covers++; addScore(R.safeScore * safe); } finishMission(m, safe > 0); }
-    else banner(safe ? `${g.name} 후퇴 완료` : `${g.name} 전멸`, safe ? `${safe}명이 진지에 도착` : '', 2.2);
+    else banner(safe ? `${g.name} 후퇴 완료` : `${g.name} 전멸`, safe ? `${safe}명 무사` : '', 2.2);
   }
 }
 const sfAboard = p => S.heli.pax.filter(q => q.pt === p).length;
@@ -1338,6 +1383,10 @@ const sfLoadTarget = () => S.inserts.find(p => !p.complete && sfWaiting(p) > 0 &
 // ---------------- 임무 ----------------
 const hasMission = (type, o) => S.missions.some(m => m.type === type && m.o === o);
 function missionText(m) {
+  if (m.type === 'reinf') { const ab = aboard(m), nd = m.nd;
+    return { t: `보충병 수송 · ${m.o.name}`, d: ab ? `보충병 ${ab}명 탑승 · ${m.o.name} 근처에 착륙 (${nd.got}/${nd.n}명)` : `기지에 착륙해 보충병 태우기 → ${m.o.name} (${nd.got}/${nd.n}명, 자리 ${HC.seats}개라 여러 번)` }; }
+  if (m.type === 'obs') { const ab = aboard(m);
+    return { t: `관측조 배치 · ${m.o.name}`, d: ab ? `관측조 ${ab}명 탑승 · 고지대 ${m.o.name}에 착륙` : `기지에서 관측조 ${m.o.n}명 태우기 → 고지대 관측초소 (배치하면 근처 관측 시간 절반)` }; }
   if (m.type === 'cargo') { const ab = S.heli.pax.filter(q => q.m === m).length, k = m.kind === 'ammo' ? '탄약' : '식량';
     return { t: `${k} 수송 · ${m.o.name}`, d: ab ? `화물 ${ab}상자 적재 · ${m.o.name} 근처에 착륙해 내리기 (${m.got}/${m.n})` : `기지에 착륙해 ${k} 상자 싣기 → ${m.o.name}에 전달 (${m.got}/${m.n}, 한 상자에 한 자리)` }; }
   if (m.type === 'siege') { const n = aliveEnemies().filter(e => e.siege === m.o).length;
@@ -1355,6 +1404,7 @@ function postOffers(p) {
   for (const nd of p.needs) {
     if (nd.done) continue;
     if (nd.kind === 'medevac') { const g = S.groups.find(g => g.post === p); if (g && groupLeft(g).length && !hasMission('rescue', g)) out.push({ type: 'rescue', o: g }); }
+    else if (nd.kind === 'reinf') { if (!hasMission('reinf', p)) out.push({ type: 'reinf', o: p, nd }); }
     else if (!S.missions.some(m => m.type === 'cargo' && m.o === p && m.kind === nd.kind)) out.push({ type: 'cargo', o: p, kind: nd.kind, n: CONFIG.cargo.n, got: 0 });
   }
   if (p.siege && !p.relieved && !hasMission('siege', p)) out.push({ type: 'siege', o: p });
@@ -1370,6 +1420,7 @@ function offers() {
     if (g.req && g.reqKnown && !hasMission('supply', g)) out.push({ type: 'supply', o: g, kind: g.req });
   }
   for (const p of S.inserts) if (!p.complete && sfWaiting(p) > 0 && !hasMission('insert', p)) out.push({ type: 'insert', o: p });
+  for (const o of S.ops) if (!o.done && !hasMission('obs', o)) out.push({ type: 'obs', o });
   return out;
 }
 function acceptMission(m) {
@@ -1378,7 +1429,7 @@ function acceptMission(m) {
 }
 function dropMission(m) {
   if (m.type === 'insert' && sfAboard(m.o)) { banner('포기할 수 없어요', '특수부대가 타고 있어요', 1.4); FX2.radioNo(); return; }
-  if (m.type === 'cargo') S.heli.pax = S.heli.pax.filter(q => q.m !== m); // 실은 화물은 기지에 두고
+  if (m.type === 'cargo' || m.type === 'reinf' || m.type === 'obs') S.heli.pax = S.heli.pax.filter(q => q.m !== m); // 실은 화물·인원은 기지에 두고
   S.missions = S.missions.filter(x => x !== m); FX2.radioNo();
 }
 function finishMission(m, ok) {
@@ -1427,7 +1478,7 @@ function renderMission() {
     if (g.isPost) {
       const say = [];
       if (g.siege && !g.relieved) say.push(`적에게 포위됐다! 지원 바란다! (진지 내구 ${Math.ceil(g.hp)}%)`);
-      for (const nd of g.needs) if (!nd.done) { if (nd.kind === 'ammo') say.push('탄약이 바닥나 간다.'); else if (nd.kind === 'food') say.push('식량 보급 바란다.'); else { const mg = S.groups.find(q => q.post === g); say.push(`부상자 ${mg ? groupLeft(mg).length : 0}명 후송 요청.`); } }
+      for (const nd of g.needs) if (!nd.done) { if (nd.kind === 'ammo') say.push('탄약이 바닥나 간다.'); else if (nd.kind === 'food') say.push('식량 보급 바란다.'); else if (nd.kind === 'reinf') say.push(`병력이 모자란다. 보충병 ${nd.n - nd.got}명 보내 달라.`); else { const mg = S.groups.find(q => q.post === g); say.push(`부상자 ${mg ? groupLeft(mg).length : 0}명 후송 요청.`); } }
       p.textContent = `"${g.name}입니다. ${say.length ? say.join(' ') : '이상 없음. 수고한다.'}"`;
     } else {
       const l = groupLeft(g), rq = g.req ? (g.req === 'ammo' ? ' 탄약이 떨어져 간다!' : ' 적이 몰려온다, 연막 부탁한다!') : '';
@@ -1447,6 +1498,16 @@ function renderMission() {
   if (!S.missions.length) { const e = document.createElement('div'); e.className = 'mempty'; e.textContent = '진행 중인 임무가 없어요'; body.appendChild(e); }
   for (const m of S.missions) item(m, true, '포기', () => dropMission(m));
   if (!g && S.heli.landed && S.heli.x < BASE_ZONE) {
+    const h = S.heli; h.supplyQ = h.supplyQ || [];
+    head('기지 보급 · 고른 것만 하나씩 채워요 (연료는 자동)');
+    const cnt = it => ({ rocket: h.rockets, ammo: h.ammo, smoke: h.smoke })[it] + h.supplyQ.filter(x => x === it).length + (h.job && h.job.item === it ? 1 : 0);
+    for (const [it, nm, cap] of [['rocket', '로켓', HC.rockets], ['ammo', '탄약 상자', HC.ammoCrates], ['smoke', '연막탄', HC.smokes]]) {
+      const have = ({ rocket: h.rockets, ammo: h.ammo, smoke: h.smoke })[it], q = cnt(it) - have, d = document.createElement('div'); d.className = 'mitem';
+      d.innerHTML = `<div class="mt">${nm} ${have}/${cap}${q ? ` <small style="display:inline">(+${q} 대기)</small>` : ''}<small>한 개에 ${HC.resupply[it]}초 · 이륙하면 남은 보급 취소</small></div>`;
+      for (const [lab, n] of [['+1', 1], ['가득', 99]]) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = lab; b.disabled = cnt(it) >= cap;
+        b.onclick = () => { for (let i = 0; i < n && cnt(it) < cap; i++) h.supplyQ.push(it); SFX.reloadOut(); renderMission(); }; d.appendChild(b); }
+      body.appendChild(d);
+    }
     const tl = S.overtime ? '시간 종료' : `남은 시간 ${fmtTime(S.timeLeft)}`;
     act('작전 종료 · 귀환 보고', `${tl} · 지금 출격을 마치고 본부로 (진행 중 임무는 미완료)`, '종료', () => { closeMission(); if (!S.ended) { S.ended = true; endSortie('rtb'); } }, rescuedPax() > 0 || !!S.pilot);
   }
@@ -1465,7 +1526,7 @@ function updateSF(dt) {
       const dx = m.tx - m.x; m.face = Math.sign(dx) || m.face; m.anim += dt * 1.4;
       m.x += Math.sign(dx) * Math.min(Math.abs(dx), C.run * dt);
       if (Math.abs(dx) < 2) {
-        m.state = 'post'; const p = m.pt; p.done++; addScore(C.score);
+        m.state = 'post'; const p = m.pt; if (!p) continue; p.done++; addScore(C.score);
         if (p.done >= p.n && !p.complete) { p.complete = true; addScore(C.done); banner('투입 완료 · ' + p.name, '특수부대가 자리를 잡았어요', 2.2); FX2.radio(); }
       }
       continue;
@@ -1521,10 +1582,21 @@ function drawPost(p) {
   let txt = null, col = '#e9d9a6';
   if (p.siege && !p.relieved) { txt = `포위됨! 내구 ${Math.ceil(p.hp)}%`; col = Math.floor(S.t * 3) % 2 ? '#ff8a7a' : '#ffd0c4'; }
   else if (!p.known) { txt = '교신 요청'; col = '#cfd6e4cc'; }
-  else { const nd = p.needs.filter(n => !n.done).map(n => ({ ammo: '탄약', food: '식량', medevac: '부상자' })[n.kind]); if (nd.length) txt = '요청: ' + nd.join('·'); }
+  else { const nd = p.needs.filter(n => !n.done).map(n => ({ ammo: '탄약', food: '식량', medevac: '부상자', reinf: '보충병' })[n.kind]); if (nd.length) txt = '요청: ' + nd.join('·'); }
   if (txt) { const y = g - 176; ctx.font = `12px ${FONT}`; const w = ctx.measureText(txt).width + 14;
     ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(x - 64 - w / 2, y - 20, w, 21, 6); ctx.fill();
     ctx.fillStyle = '#1d2a1d'; ctx.textAlign = 'center'; ctx.fillText(txt, x - 64, y - 5); ctx.textAlign = 'left'; }
+}
+// 고지대 관측초소
+function drawOP(o) {
+  const x = o.x - S.camX; if (x < -150 || x > W + 150) return;
+  const g = gy(o.x);
+  for (let i = 0; i < 5; i++) { ctx.fillStyle = i % 2 ? '#a89466' : '#9a8658'; ctx.beginPath(); ctx.ellipse(x - 40 + i * 14, g - 4, 8, 5, 0, 0, 7); ctx.fill(); }
+  ctx.strokeStyle = '#cfd8e6'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + 36, g); ctx.lineTo(x + 36, g - 50); ctx.stroke();
+  const wave = Math.sin(S.t * 4) * 3; ctx.fillStyle = o.done ? '#7ee081' : '#c9a0ff'; ctx.beginPath(); ctx.moveTo(x + 36, g - 50); ctx.lineTo(x + 58, g - 44 + wave); ctx.lineTo(x + 36, g - 38); ctx.fill();
+  if (!o.done && hasMission('obs', o)) { ctx.strokeStyle = `rgba(201,160,255,${0.35 + 0.25 * Math.sin(S.t * 3)})`; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.ellipse(x, g, CONFIG.cargo.range * 0.5, 10, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+  ctx.fillStyle = o.done ? '#7ee081' : '#d9c2ff'; ctx.font = `12px ${FONT}`; ctx.textAlign = 'center';
+  ctx.fillText(o.done ? `${o.name} · 관측조 배치` : `${o.name} ${o.sent}/${o.n}`, x + 30, g - 58); ctx.textAlign = 'left'; ctx.lineWidth = 1;
 }
 function drawInsert(p) {
   const x = p.x - S.camX; if (x < -150 || x > W + 150) return;
@@ -1540,7 +1612,7 @@ function drawInsert(p) {
   ctx.fillText(`${p.name} ${p.done}/${p.n}`, x + 30, g - 54); ctx.textAlign = 'left';
 }
 const remainingWaiting = () => S.allies.some(a => a.state === 'wait' || a.state === 'run');
-const groupLeft = g => g.members.filter(a => a.state === 'wait' || a.state === 'run');
+const groupLeft = g => g.members.filter(a => a.state === 'wait' || a.state === 'run' || a.state === 'hidden');
 // 스키드 아래 가장 높은 땅
 function groundUnder(x) { return Math.min(gy(x - 60 * HS), gy(x), gy(x + 60 * HS)); }
 function skidSlope(x) { const a = gy(x - 60 * HS), b = gy(x), c = gy(x + 60 * HS); return Math.max(a, b, c) - Math.min(a, b, c); }
@@ -1576,7 +1648,7 @@ function updateRequests(dt) {
   const Q = CONFIG.request, h = S.heli;
   for (const g of S.groups) {
     const left = groupLeft(g);
-    if (!left.length) { g.req = null; continue; }
+    if (!left.length || g.kind === 'sf' || g.kind === 'medevac') { g.req = null; continue; }
     g.reqCd -= dt; if (g.req) g.reqT += dt;
     if (g.req || g.reqCd > 0 || Math.abs(g.x - h.x) > 1100) continue;
     const shooters = left.filter(a => !a.wounded), ammo = shooters.reduce((n, a) => n + a.ammo, 0);
@@ -1588,7 +1660,8 @@ function updateRequests(dt) {
 }
 // ---------------- 정찰 → 아군 포격 ----------------
 // 관측 영역: 교신한 자리를 중심으로 생긴다. 같은 곳 근처를 다시 포격할수록 관측이 길어진다
-const zoneNeed = x => CONFIG.recon.need * (1 + S.strikeSpots.filter(v => Math.abs(v - x) < 400).length * 0.5);
+const opHelp = x => S.ops.some(o => o.done && Math.abs(o.x - x) < 2200);
+const zoneNeed = x => CONFIG.recon.need * (1 + S.strikeSpots.filter(v => Math.abs(v - x) < 400).length * 0.5) * (opHelp(x) ? 0.5 : 1);
 const bossAlive = () => S.boss && !S.boss.dead;
 // ---------------- 바람 ----------------
 const windMax = () => S.st.windMax || 60;
@@ -1732,7 +1805,7 @@ function report() {
   const p = S.posts.filter(p => !p.fallen && Math.abs(p.x - hx) < 300).sort((a, b) => Math.abs(a.x - hx) - Math.abs(b.x - hx))[0];
   if (p) { p.known = true; FX2.radio(); openMission(p); return; }
   // 아군 분대 근처: 무전 교신 → 요구 사항 확인·임무 설정
-  const g = S.groups.filter(g => radioable(g) && Math.abs(g.x - hx) < 260).sort((a, b) => Math.abs(a.x - hx) - Math.abs(b.x - hx))[0];
+  const g = S.groups.filter(g => radioable(g) && Math.abs(g.x - hx) < (g.kind === 'sf' ? 700 : 260)).sort((a, b) => Math.abs(a.x - hx) - Math.abs(b.x - hx))[0];
   if (g) { g.known = true; if (g.req) g.reqKnown = true; FX2.radio(); openMission(g); return; }
   // 적 발견: 본부에 보고
   if (S.contact && !S.order) { callHQ(); return; }
@@ -1845,17 +1918,19 @@ function updateAlly(a, dt) {
   const h = S.heli; a.hurtT -= dt; a.shotT -= dt; a.y = gy(a.x) + a.dep + dOff(a.dep);
   if (a.state === 'dead') { a.deadT += dt; return; }
   if (a.state === 'onboard') return;
-  if (a.state === 'safe') { a.anim += dt * 0.5; return; }
+  if (a.state === 'safe' || a.state === 'hidden') { a.anim += dt * 0.5; return; }
   if (a.state === 'retreat') { // 진지 쪽으로 물러나며 응사
     const R = CONFIG.retreat;
     if (a.x <= a.group.to + 20) { a.state = 'safe'; a.face = 1; SFX.pickup(); return; }
-    a.x -= (a.wounded ? R.woundedSpeed : R.speed) * dt; a.anim += dt * 1.1; if (a.shotT <= 0) a.face = -1;
+    const hold = h.landed && !h.dead && Math.abs(h.x - a.x) < HC.boardRange && hasMission('cover', a.group); // 헬기가 내려오면 부상병 탑승을 엄호하며 기다린다
+    if (!hold) { a.x -= (a.wounded ? R.woundedSpeed : R.speed) * dt; a.anim += dt * 1.1; if (a.shotT <= 0) a.face = -1; }
   }
   const door = h.x - h.face * 14 * HS;
-  const canBoard = !h.dead && h.landed && h.pax.length < HC.seats && Math.abs(h.x - a.x) < HC.boardRange && h.x > BASE_ZONE && hasMission('rescue', a.group);
-  if (a.state === 'wait' && canBoard) a.state = 'run';
+  const G = a.group, woundedLeft = !a.wounded && G.members.some(b => b.wounded && (b.state === 'wait' || b.state === 'run' || b.state === 'retreat'));
+  const canBoard = !h.dead && h.landed && h.pax.length < HC.seats && Math.abs(h.x - a.x) < HC.boardRange && h.x > BASE_ZONE && (hasMission('rescue', G) || (G.kind === 'retreat' && hasMission('cover', G))) && !woundedLeft; // 부상병부터
+  if ((a.state === 'wait' || a.state === 'retreat') && canBoard) a.state = 'run';
   if (a.state === 'run') {
-    if (!canBoard && !(h.landed && Math.abs(door - a.x) < 40)) { a.state = 'wait'; return; }
+    if (!canBoard && !(h.landed && Math.abs(door - a.x) < 40)) { a.state = G.kind === 'retreat' && G.started ? 'retreat' : 'wait'; return; }
     const dx = door - a.x; a.face = Math.sign(dx) || 1; a.anim += dt * (a.leader ? 1 : 1.3);
     a.x += Math.sign(dx) * Math.min(Math.abs(dx), (a.wounded ? CONFIG.ally.woundedRun : CONFIG.ally.run) * dt);
     if (Math.abs(dx) < 10 && h.pax.length < HC.seats) { a.state = 'onboard'; h.pax.push({ leader: a.leader, wounded: a.wounded, group: a.group }); SFX.reloadOut(); if (h.pax.length >= HC.seats) banner('만석!', '기지로 귀환하세요', 2); else if (a.leader) banner('소대장 탑승', '', 1.6); }
@@ -2193,7 +2268,11 @@ function drawTree(t) {
 }
 function drawFlare(g) {
   if (g.kind === 'medevac' || g.kind === 'retreat') return;
-  if (!g.members.some(a => a.state === 'wait' || a.state === 'run')) return;
+  if (!g.members.some(a => a.state === 'wait' || a.state === 'run' || a.state === 'hidden')) return;
+  if (g.smokes) { for (const s of g.smokes) { const x = s.x - S.camX, G0 = gy(s.x), [r, gg, b] = SMOKE_COL[s.color]; if (x < -200 || x > W + 200) continue;
+      ctx.fillStyle = `rgb(${r},${gg},${b})`; ctx.fillRect(x - 3, G0 - 6, 6, 8);
+      for (let k = 0; k < 9; k++) { const p = (S.t * 0.6 + k / 9 + s.x * 0.001) % 1; ctx.fillStyle = `rgba(${r},${gg},${b},${0.42 * (1 - p)})`; ctx.beginPath(); ctx.arc(x + Math.sin(p * 6 + k) * 10 + p * 30, G0 - 10 - p * 190, 8 + p * 26, 0, 7); ctx.fill(); } }
+    return; }
   const x = g.x - S.camX - 60, G0 = gy(g.x - 60); if (x < -200 || x > W + 200) return;
   const sf = g.kind === 'sf';
   ctx.fillStyle = sf ? '#a070ff' : '#ff5a3c'; ctx.fillRect(x - 3, G0 - 6, 6, 8);
@@ -2202,6 +2281,7 @@ function drawFlare(g) {
 function drawAlly(a) {
   const x = a.x - S.camX; if (x < -120 || x > W + 120) return;
   if (a.state === 'onboard') return;
+  if (a.state === 'hidden') return;
   if (a.state === 'dead') { spr(4, x, a.y, a.face < 0, Math.max(0.35, 1 - a.deadT * 0.2)); return; }
   shadow(x + 2, a.y, 13);
   let id, bob = 0;
@@ -2287,7 +2367,7 @@ function drawRadioWaves(x, y) {
 }
 const needsContact = g => g.kind === 'medevac' ? false : radioable(g) && (!g.known || (g.req && !g.reqKnown));
 function drawRequest(g) {
-  if (g.kind === 'medevac') return;
+  if (g.kind === 'medevac' || (g.kind === 'sf' && g.members.some(a => a.state === 'hidden'))) return;
   if (g.kind === 'retreat') {
     if (!radioable(g)) return; const x = g.x - S.camX; if (x < -100 || x > W + 100) return;
     if (needsContact(g)) drawRadioWaves(x, gy(g.x) - 128);
@@ -2379,14 +2459,14 @@ function drawHUD() {
   for (let i = 0; i < HC.smokes; i++) { ctx.fillStyle = i < h.smoke ? '#b8bfcc' : '#3a3528'; ctx.fillRect(sx0 + i * 16, 59, 9, 15); }
   if (!isTouch) { ctx.fillStyle = '#9fa7b8'; ctx.font = `11px ${FONT}`; ctx.fillText('탄약 Q · 연막 R · 교신 F · 포격 G', sx0 + HC.smokes * 16 + 6, 61); ctx.font = `14px ${FONT}`; }
   ctx.fillStyle = '#f3e6c8'; ctx.fillText('탑승', 18, 80);
-  for (let i = 0; i < HC.seats; i++) { const p = h.pax[i]; ctx.fillStyle = p ? (p.cargo ? '#b08a4a' : p.sf ? '#4f9dff' : p.leader ? '#ffd166' : p.wounded ? '#e8453c' : '#9fb87a') : '#2c3028'; ctx.fillRect(70 + i * 23, 81, 17, 15); if (p && p.cargo) { ctx.fillStyle = '#5a3e1a'; ctx.fillRect(70 + i * 23, 87, 17, 2); } }
+  for (let i = 0; i < HC.seats; i++) { const p = h.pax[i]; ctx.fillStyle = p ? (p.cargo ? '#b08a4a' : p.troop === 'obs' ? '#c9a0ff' : p.troop ? '#6f8f4a' : p.sf ? '#4f9dff' : p.leader ? '#ffd166' : p.wounded ? '#e8453c' : '#9fb87a') : '#2c3028'; ctx.fillRect(70 + i * 23, 81, 17, 15); if (p && p.cargo) { ctx.fillStyle = '#5a3e1a'; ctx.fillRect(70 + i * 23, 87, 17, 2); } }
   if (S.sfTotal) { ctx.fillStyle = '#9fd0ff'; ctx.font = `12px ${FONT}`; ctx.fillText(`특수부대 기지 대기 ${S.inserts.reduce((n, p) => n + sfWaiting(p), 0)} · 투입 ${S.inserts.reduce((n, p) => n + p.done, 0)}/${S.sfTotal}`, 70 + HC.seats * 23 + 8, 83); ctx.font = `14px ${FONT}`; }
   { // 연료 · 예비 헬기
     const low = h.fuel < 25, blink = low && Math.floor(S.t * 4) % 2;
     ctx.fillStyle = blink ? '#ff6b5b' : '#f3e6c8'; ctx.fillText('연료', 18, 102);
     ctx.fillStyle = '#331'; ctx.fillRect(70, 104, 120, 12);
     ctx.fillStyle = low ? '#ff6b5b' : '#ffd166'; ctx.fillRect(70, 104, 120 * Math.max(0, h.fuel / HC.fuel), 12);
-    ctx.fillStyle = '#cfd6e4'; ctx.font = `12px ${FONT}`; ctx.fillText(`${Math.ceil(h.fuel / HC.fuel * 100)}%  예비 헬기 ${S.spares}`, 198, 104); ctx.font = `14px ${FONT}`;
+    ctx.fillStyle = '#cfd6e4'; ctx.font = `12px ${FONT}`; const lf = loadFactor(); ctx.fillText(`${Math.ceil(h.fuel / HC.fuel * 100)}%${lf > 1.01 ? ` ×${lf.toFixed(1)}` : ''} 예비${S.spares}`, 198, 104); ctx.font = `14px ${FONT}`;
   }
   { // 스트레스 · 행운
     const st = curStress(), L = luck();
@@ -2398,7 +2478,7 @@ function drawHUD() {
   }
   if (h.job) {
     const name = { rocket: '로켓', ammo: '탄약 상자', smoke: '연막탄' }[h.job.item];
-    ctx.fillStyle = '#ffd166'; ctx.font = `12px ${FONT}`; ctx.fillText('보급 중 · ' + name, 18, 148);
+    ctx.fillStyle = '#ffd166'; ctx.font = `12px ${FONT}`; ctx.fillText('보급 중 · ' + name + (h.supplyQ && h.supplyQ.length ? ` (대기 ${h.supplyQ.length})` : ''), 18, 148);
     ctx.fillStyle = '#3a3528'; ctx.fillRect(150, 150, 110, 8); ctx.fillStyle = '#ffd166'; ctx.fillRect(150, 150, 110 * h.job.t / h.job.need, 8);
     ctx.font = `14px ${FONT}`;
   }
@@ -2430,6 +2510,7 @@ function drawHUD() {
   for (const p of S.posts) { ctx.fillStyle = p.fallen ? '#555' : p.siege && !p.relieved ? (Math.floor(S.t * 3) % 2 ? '#ff6b5b' : '#ffb347') : '#cfe0ff'; ctx.fillRect(px + pw * p.x / L - 4, 16, 8, 16); }
   for (const g of S.groups) { if (g.kind === 'medevac' || !g.alerted && !g.started) continue; const n = g.members.filter(a => a.state === 'wait' || a.state === 'run' || a.state === 'retreat').length; ctx.fillStyle = n ? (g.kind === 'sf' ? '#b48cff' : g.kind === 'retreat' ? '#ffb38a' : '#7ee081') : '#555'; ctx.fillRect(px + pw * g.x / L - 3, 17, 6, 14); }
   for (const p of S.inserts) { ctx.fillStyle = p.complete ? '#555' : '#4f9dff'; ctx.fillRect(px + pw * p.x / L - 3, 17, 6, 14); }
+  for (const o of S.ops) { ctx.fillStyle = o.done ? '#7ee081' : '#c9a0ff'; ctx.fillRect(px + pw * o.x / L - 3, 17, 6, 14); }
   if (S.boss && !S.boss.dead) { ctx.fillStyle = '#e8453c'; ctx.fillRect(px + pw * clamp(S.boss.x, 0, L) / L - 4, 18, 8, 12); }
   ctx.fillStyle = '#ffd166'; ctx.beginPath(); const hx = px + pw * clamp(h.x, 0, L) / L; ctx.moveTo(hx - 6, 15); ctx.lineTo(hx + 6, 15); ctx.lineTo(hx, 23); ctx.fill();
   ctx.textBaseline = 'alphabetic';
@@ -2466,6 +2547,7 @@ function draw() {
   drawBG();
   for (const g of S.groups) drawFlare(g);
   for (const p of S.inserts) drawInsert(p);
+  for (const o of S.ops) drawOP(o);
   drawOutpost();
   for (const p of S.posts) drawPost(p);
   if (S.boss) drawBoss(S.boss);

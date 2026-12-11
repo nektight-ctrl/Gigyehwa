@@ -240,6 +240,7 @@ body.portrait #baseUI{position:fixed;left:4vw;right:4vw;top:auto;bottom:calc(env
 body.portrait #baseUI .btn{font-size:16px;padding:14px 8px;flex:1 1 28%;order:4}
 body.portrait #bL{order:1!important}body.portrait #bBaseAct{order:2!important}body.portrait #bR{order:3!important}body.portrait #bBaseColl,body.portrait #bBaseRec{flex-basis:40%}
 #baseUI .btn{font-size:clamp(10px,2.8cqh,15px);padding:.35em .8em;min-height:0}
+#oGolf .g2b{display:none}body.golf2 #oGolf .g2b{display:inline-block}
 #golfCv{position:static;inset:auto;height:auto;width:100%;max-width:760px;aspect-ratio:760/420;border:3px solid #f8d878;border-radius:4px;background:#5cc0f8;touch-action:none;image-rendering:pixelated}
 #barCv{position:static;inset:auto;height:auto;width:100%;max-width:760px;aspect-ratio:760/420;border:2px solid #5a3a20;border-radius:8px;background:#1b120c;touch-action:none}
 </style>
@@ -256,7 +257,7 @@ body.portrait #bL{order:1!important}body.portrait #bBaseAct{order:2!important}bo
   <h1 class="ttl">강철계란</h1>
   <p id="tWho"></p><p id="tSetNote"></p>
   <div class="row"><button class="btn big" id="bStart" aria-label="시작"><span id="bStartT">새로 시작</span></button><button class="btn big" id="tPrac">임무 연습</button><button class="btn big" id="tColl">콜렉션</button></div>
-  <div class="row"><button class="btn" id="tMiniBar">미니게임 · 술집</button><button class="btn" id="tMiniGolf">미니게임 · 골프</button></div>
+  <div class="row"><button class="btn" id="tMiniBar">미니게임 · 술집</button><button class="btn" id="tMiniGolf">미니게임 · 골프 Type 1</button><button class="btn" id="tMiniGolf2">미니게임 · 골프 Type 2</button></div>
   <div class="row"><button class="btn" id="tSet">게임 설정</button><button class="btn" id="tLog">빌드 로그</button><button class="btn" id="bReset" style="display:none">초기화</button></div>
 </div>
 <div class="ov" id="oSet"><div class="mpanel scroll"><div class="mhead"><h2>게임 설정</h2><button class="btn" id="setX">✕ 닫기</button></div><p class="setInfo">비율 값은 100이 기본이에요(200이면 2배, 50이면 절반). 헬기 좌석·화물칸은 개수예요. 바꾸면 바로 저장되고 다음 출격(연습 포함)부터 적용돼요.</p><div id="setBody"></div><div class="row"><button class="btn" id="setReset">기본값으로 되돌리기</button><button class="btn big" id="setOk">확인</button></div></div></div>
@@ -284,7 +285,7 @@ body.portrait #bL{order:1!important}body.portrait #bBaseAct{order:2!important}bo
 <div class="ov scroll" id="oBar"><div class="hub" style="align-items:center"><h2>술집 · 내 술 받기</h2><p class="note" id="barMsg"></p><canvas id="barCv" width="760" height="420"></canvas>
   <div class="row barLanes"><button class="btn big" id="barL0">1번 줄<i class="pc">A</i></button><button class="btn big" id="barL1">2번 줄<i class="pc">S</i></button><button class="btn big" id="barL2">3번 줄<i class="pc">D</i></button></div><div class="row"><button class="btn big" id="barOut">기지로</button></div></div></div>
 <div class="ov scroll" id="oGolf"><div class="hub" style="align-items:center"><h2>휴일 골프 · 장교들과 3홀</h2><p class="note" id="golfMsg"></p><canvas id="golfCv" width="760" height="420"></canvas>
-  <div class="row"><button class="btn big go" id="golfHit">치기 · 확인<i class="pc">Space</i></button><button class="btn big" id="golfSkip">그냥 치기<i class="pc">2</i></button><button class="btn big" id="golfOut">기지로</button></div></div></div>
+  <div class="row"><button class="btn big go" id="golfHit">치기 · 확인<i class="pc">Space</i></button><button class="btn big g2b" id="golfL">◀ 조준</button><button class="btn big g2b" id="golfR">조준 ▶</button><button class="btn big g2b" id="golfClub">클럽<i class="pc">↑↓</i></button><button class="btn big" id="golfSkip">그냥 치기<i class="pc">2</i></button><button class="btn big" id="golfOut">기지로</button></div></div></div>
 </div></div>
 <script type="module">
 // =====================================================================
@@ -579,7 +580,7 @@ function keyOf(e) {
 addEventListener('keydown', e => {
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
   const k = keyOf(e);
-  if (game.mode === 'golf') { if (!e.repeat) { if (k === ' ' || k === 'enter') { e.preventDefault(); golfPress(); } else if (k === '2') golfSkip(); } return; }
+  if (game.mode === 'golf') { if (k.startsWith('arrow') || k === ' ') e.preventDefault(); keys[k] = true; if (!e.repeat) { if (k === ' ' || k === 'enter') golfPress(); else if (k === '2') golfSkip(); else if (k === 'arrowup' || k === 'w') golf2Club(-1); else if (k === 'arrowdown' || k === 's') golf2Club(1); } return; }
   if (game.mode === 'bar') { if (!e.repeat) { const l = BAR_KEYS.findIndex(ks => ks.includes(k)); if (l >= 0) { e.preventDefault(); barPush(l); } } return; }
   if (game.mode === 'base') { if ([' ', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(k)) e.preventDefault(); keys[k] = true;
     if (!e.repeat) { if (k === 'arrowup' || k === 'w' || k === 'e' || k === ' ' || k === 'enter' || k === 'f') baseInteract(); else if (k === 'c' || k === 'i') openColl('story', 'base'); else if (k === 'm') toggleSound(); } return; }
@@ -981,7 +982,7 @@ function endPractice(kind) {
   $('bNext').textContent = '다시 하기'; resultPractice = true;
   ok ? SFX.clear() : SFX.over(); setMode('result');
 }
-const BUILD_LOG = [{"v": "v72", "d": "12-12", "t": "휴일 골프", "i": ["시작 화면에 테스트용 바로가기: 미니게임 · 술집 / 미니게임 · 골프 (기록에 남지 않음, 골프는 그루터기 단서까지 바로 해 볼 수 있음)", "기지 라운지에 골프장 셔틀 안내판: 휴일(3일마다)에 장교들(백 대령·마 소령)과 3홀 골프", "패미컴풍 옆모습 그래픽, 누르기 2번(각도 → 힘), 그린 위에선 힘만 맞춰 퍼팅 · 바람·벙커·숲·연못(1벌타)·OB", "캐디 없음: 내 공이 멈춘 곳으로만 갈 수 있음 · 홀당 최대 파+3타", "끝나면 스코어 카드, 사교성↑·스트레스↑(접대 골프), 대령을 이기면 스트레스 더", "첫 골프 뒤 동료 조종사의 이야기 '서 중위의 골프공': 2번 홀 폐차된 카트 옆 그루터기 → 그 근처에 공을 세우면 살펴보기, 4번 파면 단서 깡통(기록) · 오래 있으면 장교들의 눈길·의심 상승"]}, {"v": "v71", "d": "12-12", "t": "야간 기습 · 헬기장 피해", "i": ["임무 연습에 '야간 기습': 새벽 3시 막사에서 자다가 쾅! 소리에 깨어 어두운 기지를 가로질러 헬기장으로", "밤에는 화면이 어둡고 조종사 주변·폭발·불타는 헬기·경고 원만 밝게 보임", "헬기장에 헬기 3대(내 헬기 + 예비 2대), 타기 전에는 머리 위에 내구도 막대", "박격포가 헬기장도 노려 헬기 내구도가 깎이고, 0이 되면 폭발(곁에 있으면 조종사도 피해)", "내 헬기가 터지면 남은 헬기가 내 헬기가 됨 · 아무 헬기 문 앞에서나 C로 탑승 · 모두 부서지면 실패", "탄 뒤에도 땅에 있거나 낮게 뜬 헬기는 포탄 피해를 받음"]}, {"v": "v69", "d": "12-12", "t": "긴급발진 연습", "i": ["방어 초소 병사: 기지 습격·적 접근·근처 포탄이면 잡담을 멈추고 사격 위치로 뛰어가 적 쪽을 보며 긴장한 대사, 사거리에 들면 사격", "기지를 뒤로 넓힘: 막사(PX) · 관제탑 · 벙커가 헬기장 뒤쪽에, 맵이 그만큼 길어짐 · 주인공은 막사에서 출발", "습격 중 기지 병사 14명이 우왕좌왕하며 소리치고, 포탄에 맞으면 전사하거나 부상(위생병!)", "벙커~헬기장 거리 약 2150px(5배), 탄착 원은 앞뒤 깊이까지 있는 땅 위 영역 · 앞뒤(↑↓)로도 피할 수 있고 폭발은 원 안에서만", "임무 연습에 '긴급발진' 추가: 기지 습격 중 벙커에서 헬기까지 달리기", "적 박격포 탄착 지점이 빨간 원으로 표시되고, 원 위에서 터지면 즉사 · 헬기에 타면 기지로 오는 적을 막아 클리어"]}, {"v": "v68", "d": "12-12", "t": "진격 밸런스", "i": ["진격 부대 피해 완화: 아군 피해 1.8배 → 1.3배, 적 증원 7~11초 → 10~15초, 전선 적 최대 8명 → 6명", "게임 설정에 '지상 진격' 항목: 아군 보병 피해 · 적 증원 간격 · 전선 적 최대 수 · 헬기당 보병 · 보병 체력"]}, {"v": "v67", "d": "12-12", "t": "부상병 업고 뛰기", "i": ["부상병을 업은 조종사 그림(직접 그린 그림)으로 교체, 뛰는 2동작", "헬기 문 앞이 아닌 곳에서 C(내려놓기 버튼)를 누르면 부상병을 내려놓고 싸울 수 있음 · 옆에서 C로 다시 업기"]}, {"v": "v66", "d": "12-12", "t": "정부 권총", "i": ["조종사 권총을 연발 권총 '정부 권총'으로 교체: 사격 키를 누르고 있으면 연사, 탄창 9발 × 3개", "조종사 머리 위 표시: 정부 권총 (9/9) ▮▮ (▮ = 예비 탄창)"]}, {"v": "v65", "d": "12-12", "t": "부상병 업어 오기", "i": ["착륙 후 조종사가 내려(C) 숲·산비탈의 부상병 옆에서 C를 누르면 업음 · 헬기 문 앞에서 C로 태우기", "업은 동안은 걸음이 느리고 권총을 쏠 수 없음 · 조종사가 쓰러지면 부상병을 내려놓음", "진격 부대 부상병, 구조·즉석 지원 부상병 모두 가능"]}, {"v": "v64", "d": "12-11", "t": "기관총 조준 수정", "i": ["헬기 바로 아래·기관총보다 조금 뒤에 있는 가까운 적도 자동 사격", "헬기보다 살짝 높은 곳(언덕)의 적도 조준", "산에 가려 맞힐 수 없는 적 대신 보이는 적을 먼저 조준"]}, {"v": "v63", "d": "12-11", "t": "헬기 설정 · 부상병 후송", "i": ["진격 병사가 받는 피해 증가(명중률 약 1.8배) · 연막 안 아군 병사는 명중률 30%로 줄어듦", "게임 설정에 헬기별 연료 소모·병력 좌석·화물칸", "진격 중 쓰러진 병사 일부는 부상병으로 남음(빨간 십자, 150초) · 근처에 착륙하면 절뚝이며 탑승 · 기지로 후송하면 +1000", "승리하면 살아남은 아군(후송한 부상병 포함) 1명당 +400"]}, {"v": "v62", "d": "12-11", "t": "적 말풍선", "i": ["적 보병마다 성격(사악함·귀여움·집에 가고 싶음)이 있어 화면에 보이면 말풍선 대사, 맞으면 비명", "적 말풍선은 붉은 테두리로 아군과 구분"]}, {"v": "v61", "d": "12-11", "t": "진격 중 적 증원", "i": ["아군 보병이 진격하는 동안 7~11초마다 적 보병 분대(2~4명)가 앞쪽에서 나와 전선으로 밀고 옴, 가끔 측후방에서도", "전선 근처 적은 최대 8명, 진격 부대가 무전으로 엄호 요청"]}, {"v": "v60", "d": "12-11", "t": "진격 부대 대사", "i": ["진격하는 보병 말풍선: 하차·전진·교전·진지에 막힘·진지 파괴·전우 쓰러짐·헬기 접근·점령 상황별 대사"]}, {"v": "v59", "d": "12-11", "t": "헬리본", "i": ["편대 헬기가 땅에 닿는 대로 각자 보병을 내리고 바로 이탈 (다른 헬기를 기다리지 않음)"]}, {"v": "v58", "d": "12-11", "t": "LZ 비행 계획", "i": ["편대가 처음부터 LZ 상공의 각자 자리로 날아가 제자리 비행", "도착 후 10초 안에 LZ(±450)에 분홍 신호탄을 던지면 착륙, 안 던지면 작전 취소 무전과 함께 보병을 태운 채 귀환(임무 실패)", "남은 시간은 임무 표시에, 마지막 5초는 경고음"]}, {"v": "v57", "d": "12-11", "t": "코드 점검", "i": ["분홍 신호탄을 기지 보급(T)에서 다시 채울 수 있음", "전체 점검: 자동 플레이 8회·기존 테스트 통과, 겹치는 변수 이름 정리"]}, {"v": "v56", "d": "12-11", "t": "방어 초소 병력", "i": ["초소 병사들이 주변을 천천히 서성이고 방향을 바꿈", "말풍선: 평소 잡담, 헬기가 낮게 지나가면 인사, 적이 오면 전투 구호", "적이 사거리(480) 안에 오면 멈춰서 사격"]}, {"v": "v55", "d": "12-11", "t": "카메라 · LZ 정리", "i": ["높이 올라가도 카메라가 헬기를 따라와 위쪽 정보판에 가리지 않음", "지정된 LZ 주변(편대 착륙 자리)에는 소나무·바위가 없고 평평함 · 제대로 던지면 안전"]}, {"v": "v54", "d": "12-11", "t": "게임 설정", "i": ["시작 화면 '게임 설정': 맵 길이·게임 속도·제한시간·충돌 충격·기관총/로켓 파괴력·탄착군을 100 기준(10 단위)으로 조절", "바꾸면 바로 저장, 기본값으로 되돌리기 버튼, 바꾼 값은 시작 화면에 표시"]}, {"v": "v53", "d": "12-11", "t": "분홍 연막 신호탄", "i": ["호위 편대는 LZ 앞에서 선회 대기, 분홍 연막 신호탄(Z·신호탄 버튼)을 던진 자리 주변에 착륙", "신호탄을 소나무·바위·급경사 위에 던지면 내리던 헬기가 충돌하고 옆 헬기도 파편 피해 (대참사)", "적이 남아 있어도 착륙 · 강행 착륙 규칙은 없앰 · 신호탄이 다 떨어지면 20초 뒤 편대가 직접 표시"]}, {"v": "v52", "d": "12-11", "t": "아래쪽 작전 지도", "i": ["버튼 옆 빈 공간에 스테이지 전체 지도: 지형, 기지·진지·거점·적, 화면에 보이는 범위, 엄호 영역", "현재 위치는 작게 줄인 내 헬기 그림, 임무 목표는 번호와 깜빡이는 원·점선"]}, {"v": "v51", "d": "12-11", "t": "지상 시야", "i": ["땅과 지상 적이 화면 아래 버튼에 가리지 않도록 카메라가 땅을 버튼 위로 올려 보여 줌"]}, {"v": "v50", "d": "12-11", "t": "강철계란", "i": ["게임 이름을 “강철계란”으로 바꾸고 시작 화면을 타이틀과 메뉴만 남기도록 정리", "변경 사항을 모은 빌드 로그 페이지 추가", "조작법은 일시정지 화면에서 안내", "기지 안은 좌우로만 걷고, 앞에 있는 사람·물건과 ↑ 또는 탭으로 대화·조사"]}, {"v": "v49", "d": "12-11", "t": "비행 상한 수정", "i": ["산이 없는 작전에서 헬기가 화면 가운데 위로 못 오르던 버그 수정", "상한 근처에서는 헬기가 화면 위쪽까지 올라감"]}, {"v": "v48", "d": "12-11", "t": "호위 → 지상 병력 엄호", "i": ["Green Bag 편대가 내려 준 보병이 그대로 적 기지로 진격, 임무가 자동으로 지상 병력 엄호로 전환", "엄호 대상 주변을 초록 반투명 영역으로 표시, 안에 있으면 보너스", "연습 모드: 호위 → 지상 엄호 / 지상 엄호만"]}, {"v": "v47", "d": "12-11", "t": "지상 진격 · 네이팜", "i": ["기관총 진지·벙커에 막히면 지원 요청, 적 기지를 점령하면 승리", "새 장비 네이팜 수류탄(N)", "안내 문구를 화면 가운데에서 무전 기록 아래로 옮기고 키 안내는 처음 몇 번만"]}, {"v": "v46", "d": "12-11", "t": "임무 연습", "i": ["시작 화면에서 바로 하는 연습 모드(캠페인 기록에 영향 없음)"]}, {"v": "v45", "d": "12-11", "t": "수송 헬기 호위", "i": ["격전·적 후방에서 Green Bag 편대 호위 임무", "9/8 질주 행진 비행 음악(직접 합성)"]}, {"v": "v44", "d": "12-11", "t": "헬기 해금 · 정비", "i": ["처음엔 Love Ball만, 지역을 확보할 때마다 한 종씩 해금", "기체 상태 6단계 유지, 하룻밤에 2단계 정비"]}, {"v": "v43", "d": "12-11", "t": "헬기 4종", "i": ["Love Ball · Thunder Egg · Green Bag · Lunch Box", "로켓 발사기 연사, Lunch Box 전방 기관총 4정"]}, {"v": "v42", "d": "12-11", "t": "기지 어드벤처 · 콜렉션", "i": ["기지 안을 걸으며 동료·PX병과 대화, 술집, 숙소에서 잠자기", "이야기·사진·기록·도색·복장 콜렉션", "목표 지점 화살표, 지역 확보 점수 누적"]}, {"v": "v41", "d": "12-11", "t": "작전 지도 · 반격", "i": ["3×3 헥스 작전 지도, 지역 난이도별 위협, 동료와의 비리 대화", "아군 지역 보너스, 적 반격과 방어 작전"]}, {"v": "v40", "d": "12-11", "t": "캐릭터 선택", "i": ["이어서 하기·초기화, 조종사 두 명 중 선택"]}, {"v": "v39", "d": "12-11", "t": "기지 습격 · 엄폐물", "i": ["무작위 기지 습격, 바위·덤불 엄폐물, 벙커 탑승 연출, 연막 색 아이콘", "술집 3줄 미니게임, 화물은 병사가 직접 날라야 완수"]}, {"v": "v38", "d": "12-11", "t": "조종사 · 구조", "i": ["새 캐릭터 그림, 조종사 권총 탄창, 구조 헬기 요청", "즉석 지원(임무 없이 부상병 후송), 경착륙 탈출", "관측 영역 지정을 X 키로 분리"]}, {"v": "v37", "d": "12-11", "t": "헬기 그림 교체", "i": ["로터 회전·방향 전환 애니메이션"]}, {"v": "v36", "d": "12-11", "t": "무전 · 보급", "i": ["화면 위 무전 기록과 응답 버튼, 동료 잡담·적 감청", "탑재량별 연료, 기지 보급 선택, 보충병·관측조 수송, 숨은 특수부대 연막", "부상병 부축, 병사 말풍선, 대공포·대공미사일", "화물 싣기·전달, 기체 내구도 단계"]}, {"v": "v30", "d": "12-11", "t": "조종사 육성", "i": ["본부(경력·훈장·능력치), 매번 새로 만들어지는 작전과 제한시간", "진지 요청, 본부 교전·회피 명령, 후퇴 엄호, 포위 해제, 스트레스·행운, 술집"]}, {"v": "v20", "d": "12-10", "t": "비행 감각", "i": ["바람, 조작이 없으면 천천히 하강, 고도에 따른 줌", "착륙 시 비스듬한 지상 시점, 조종사 하차·도보", "연료·추락·불시착·예비 헬기"]}, {"v": "v10", "d": "12-10", "t": "임무 시스템", "i": ["무전 교신과 임무 목록, 관측 영역과 포격 요청(지점 지정)", "특수부대 투입, 기지 앞 방어 초소", "한글 입력 상태에서도 키 동작"]}, {"v": "v1", "d": "12-10", "t": "첫 빌드", "i": ["에셋으로 만든 헬기 구출 게임", "기울여 전진, 부상병 구조, 탄약·연막 투하, 산악 지형, 세로 화면 지원, 효과음"]}];
+const BUILD_LOG = [{"v": "v73", "d": "12-12", "t": "골프 Type 2", "i": ["골프 Type 2: 위에서 내려다본 코스(4단계 초록 팔레트), ←→ 조준 · ↑↓ 클럽(드라이버·아이언·웨지·퍼터) · 누르기 3번(시작 → 힘 → 정확도)", "정확도 칸보다 일찍 누르면 오른쪽, 늦으면 왼쪽으로 휨 · 바람 방향·세기, 나무·숲·벙커·연못·OB, 공 그림자로 높이 표시", "2번 홀 폐차 카트 옆 그루터기 단서도 Type 2에서 그대로 · 기지 휴일 골프는 Type 2로", "시작 화면 바로가기: 골프 Type 1 / Type 2 따로"]}, {"v": "v72", "d": "12-12", "t": "휴일 골프", "i": ["시작 화면에 테스트용 바로가기: 미니게임 · 술집 / 미니게임 · 골프 (기록에 남지 않음, 골프는 그루터기 단서까지 바로 해 볼 수 있음)", "기지 라운지에 골프장 셔틀 안내판: 휴일(3일마다)에 장교들(백 대령·마 소령)과 3홀 골프", "패미컴풍 옆모습 그래픽, 누르기 2번(각도 → 힘), 그린 위에선 힘만 맞춰 퍼팅 · 바람·벙커·숲·연못(1벌타)·OB", "캐디 없음: 내 공이 멈춘 곳으로만 갈 수 있음 · 홀당 최대 파+3타", "끝나면 스코어 카드, 사교성↑·스트레스↑(접대 골프), 대령을 이기면 스트레스 더", "첫 골프 뒤 동료 조종사의 이야기 '서 중위의 골프공': 2번 홀 폐차된 카트 옆 그루터기 → 그 근처에 공을 세우면 살펴보기, 4번 파면 단서 깡통(기록) · 오래 있으면 장교들의 눈길·의심 상승"]}, {"v": "v71", "d": "12-12", "t": "야간 기습 · 헬기장 피해", "i": ["임무 연습에 '야간 기습': 새벽 3시 막사에서 자다가 쾅! 소리에 깨어 어두운 기지를 가로질러 헬기장으로", "밤에는 화면이 어둡고 조종사 주변·폭발·불타는 헬기·경고 원만 밝게 보임", "헬기장에 헬기 3대(내 헬기 + 예비 2대), 타기 전에는 머리 위에 내구도 막대", "박격포가 헬기장도 노려 헬기 내구도가 깎이고, 0이 되면 폭발(곁에 있으면 조종사도 피해)", "내 헬기가 터지면 남은 헬기가 내 헬기가 됨 · 아무 헬기 문 앞에서나 C로 탑승 · 모두 부서지면 실패", "탄 뒤에도 땅에 있거나 낮게 뜬 헬기는 포탄 피해를 받음"]}, {"v": "v69", "d": "12-12", "t": "긴급발진 연습", "i": ["방어 초소 병사: 기지 습격·적 접근·근처 포탄이면 잡담을 멈추고 사격 위치로 뛰어가 적 쪽을 보며 긴장한 대사, 사거리에 들면 사격", "기지를 뒤로 넓힘: 막사(PX) · 관제탑 · 벙커가 헬기장 뒤쪽에, 맵이 그만큼 길어짐 · 주인공은 막사에서 출발", "습격 중 기지 병사 14명이 우왕좌왕하며 소리치고, 포탄에 맞으면 전사하거나 부상(위생병!)", "벙커~헬기장 거리 약 2150px(5배), 탄착 원은 앞뒤 깊이까지 있는 땅 위 영역 · 앞뒤(↑↓)로도 피할 수 있고 폭발은 원 안에서만", "임무 연습에 '긴급발진' 추가: 기지 습격 중 벙커에서 헬기까지 달리기", "적 박격포 탄착 지점이 빨간 원으로 표시되고, 원 위에서 터지면 즉사 · 헬기에 타면 기지로 오는 적을 막아 클리어"]}, {"v": "v68", "d": "12-12", "t": "진격 밸런스", "i": ["진격 부대 피해 완화: 아군 피해 1.8배 → 1.3배, 적 증원 7~11초 → 10~15초, 전선 적 최대 8명 → 6명", "게임 설정에 '지상 진격' 항목: 아군 보병 피해 · 적 증원 간격 · 전선 적 최대 수 · 헬기당 보병 · 보병 체력"]}, {"v": "v67", "d": "12-12", "t": "부상병 업고 뛰기", "i": ["부상병을 업은 조종사 그림(직접 그린 그림)으로 교체, 뛰는 2동작", "헬기 문 앞이 아닌 곳에서 C(내려놓기 버튼)를 누르면 부상병을 내려놓고 싸울 수 있음 · 옆에서 C로 다시 업기"]}, {"v": "v66", "d": "12-12", "t": "정부 권총", "i": ["조종사 권총을 연발 권총 '정부 권총'으로 교체: 사격 키를 누르고 있으면 연사, 탄창 9발 × 3개", "조종사 머리 위 표시: 정부 권총 (9/9) ▮▮ (▮ = 예비 탄창)"]}, {"v": "v65", "d": "12-12", "t": "부상병 업어 오기", "i": ["착륙 후 조종사가 내려(C) 숲·산비탈의 부상병 옆에서 C를 누르면 업음 · 헬기 문 앞에서 C로 태우기", "업은 동안은 걸음이 느리고 권총을 쏠 수 없음 · 조종사가 쓰러지면 부상병을 내려놓음", "진격 부대 부상병, 구조·즉석 지원 부상병 모두 가능"]}, {"v": "v64", "d": "12-11", "t": "기관총 조준 수정", "i": ["헬기 바로 아래·기관총보다 조금 뒤에 있는 가까운 적도 자동 사격", "헬기보다 살짝 높은 곳(언덕)의 적도 조준", "산에 가려 맞힐 수 없는 적 대신 보이는 적을 먼저 조준"]}, {"v": "v63", "d": "12-11", "t": "헬기 설정 · 부상병 후송", "i": ["진격 병사가 받는 피해 증가(명중률 약 1.8배) · 연막 안 아군 병사는 명중률 30%로 줄어듦", "게임 설정에 헬기별 연료 소모·병력 좌석·화물칸", "진격 중 쓰러진 병사 일부는 부상병으로 남음(빨간 십자, 150초) · 근처에 착륙하면 절뚝이며 탑승 · 기지로 후송하면 +1000", "승리하면 살아남은 아군(후송한 부상병 포함) 1명당 +400"]}, {"v": "v62", "d": "12-11", "t": "적 말풍선", "i": ["적 보병마다 성격(사악함·귀여움·집에 가고 싶음)이 있어 화면에 보이면 말풍선 대사, 맞으면 비명", "적 말풍선은 붉은 테두리로 아군과 구분"]}, {"v": "v61", "d": "12-11", "t": "진격 중 적 증원", "i": ["아군 보병이 진격하는 동안 7~11초마다 적 보병 분대(2~4명)가 앞쪽에서 나와 전선으로 밀고 옴, 가끔 측후방에서도", "전선 근처 적은 최대 8명, 진격 부대가 무전으로 엄호 요청"]}, {"v": "v60", "d": "12-11", "t": "진격 부대 대사", "i": ["진격하는 보병 말풍선: 하차·전진·교전·진지에 막힘·진지 파괴·전우 쓰러짐·헬기 접근·점령 상황별 대사"]}, {"v": "v59", "d": "12-11", "t": "헬리본", "i": ["편대 헬기가 땅에 닿는 대로 각자 보병을 내리고 바로 이탈 (다른 헬기를 기다리지 않음)"]}, {"v": "v58", "d": "12-11", "t": "LZ 비행 계획", "i": ["편대가 처음부터 LZ 상공의 각자 자리로 날아가 제자리 비행", "도착 후 10초 안에 LZ(±450)에 분홍 신호탄을 던지면 착륙, 안 던지면 작전 취소 무전과 함께 보병을 태운 채 귀환(임무 실패)", "남은 시간은 임무 표시에, 마지막 5초는 경고음"]}, {"v": "v57", "d": "12-11", "t": "코드 점검", "i": ["분홍 신호탄을 기지 보급(T)에서 다시 채울 수 있음", "전체 점검: 자동 플레이 8회·기존 테스트 통과, 겹치는 변수 이름 정리"]}, {"v": "v56", "d": "12-11", "t": "방어 초소 병력", "i": ["초소 병사들이 주변을 천천히 서성이고 방향을 바꿈", "말풍선: 평소 잡담, 헬기가 낮게 지나가면 인사, 적이 오면 전투 구호", "적이 사거리(480) 안에 오면 멈춰서 사격"]}, {"v": "v55", "d": "12-11", "t": "카메라 · LZ 정리", "i": ["높이 올라가도 카메라가 헬기를 따라와 위쪽 정보판에 가리지 않음", "지정된 LZ 주변(편대 착륙 자리)에는 소나무·바위가 없고 평평함 · 제대로 던지면 안전"]}, {"v": "v54", "d": "12-11", "t": "게임 설정", "i": ["시작 화면 '게임 설정': 맵 길이·게임 속도·제한시간·충돌 충격·기관총/로켓 파괴력·탄착군을 100 기준(10 단위)으로 조절", "바꾸면 바로 저장, 기본값으로 되돌리기 버튼, 바꾼 값은 시작 화면에 표시"]}, {"v": "v53", "d": "12-11", "t": "분홍 연막 신호탄", "i": ["호위 편대는 LZ 앞에서 선회 대기, 분홍 연막 신호탄(Z·신호탄 버튼)을 던진 자리 주변에 착륙", "신호탄을 소나무·바위·급경사 위에 던지면 내리던 헬기가 충돌하고 옆 헬기도 파편 피해 (대참사)", "적이 남아 있어도 착륙 · 강행 착륙 규칙은 없앰 · 신호탄이 다 떨어지면 20초 뒤 편대가 직접 표시"]}, {"v": "v52", "d": "12-11", "t": "아래쪽 작전 지도", "i": ["버튼 옆 빈 공간에 스테이지 전체 지도: 지형, 기지·진지·거점·적, 화면에 보이는 범위, 엄호 영역", "현재 위치는 작게 줄인 내 헬기 그림, 임무 목표는 번호와 깜빡이는 원·점선"]}, {"v": "v51", "d": "12-11", "t": "지상 시야", "i": ["땅과 지상 적이 화면 아래 버튼에 가리지 않도록 카메라가 땅을 버튼 위로 올려 보여 줌"]}, {"v": "v50", "d": "12-11", "t": "강철계란", "i": ["게임 이름을 “강철계란”으로 바꾸고 시작 화면을 타이틀과 메뉴만 남기도록 정리", "변경 사항을 모은 빌드 로그 페이지 추가", "조작법은 일시정지 화면에서 안내", "기지 안은 좌우로만 걷고, 앞에 있는 사람·물건과 ↑ 또는 탭으로 대화·조사"]}, {"v": "v49", "d": "12-11", "t": "비행 상한 수정", "i": ["산이 없는 작전에서 헬기가 화면 가운데 위로 못 오르던 버그 수정", "상한 근처에서는 헬기가 화면 위쪽까지 올라감"]}, {"v": "v48", "d": "12-11", "t": "호위 → 지상 병력 엄호", "i": ["Green Bag 편대가 내려 준 보병이 그대로 적 기지로 진격, 임무가 자동으로 지상 병력 엄호로 전환", "엄호 대상 주변을 초록 반투명 영역으로 표시, 안에 있으면 보너스", "연습 모드: 호위 → 지상 엄호 / 지상 엄호만"]}, {"v": "v47", "d": "12-11", "t": "지상 진격 · 네이팜", "i": ["기관총 진지·벙커에 막히면 지원 요청, 적 기지를 점령하면 승리", "새 장비 네이팜 수류탄(N)", "안내 문구를 화면 가운데에서 무전 기록 아래로 옮기고 키 안내는 처음 몇 번만"]}, {"v": "v46", "d": "12-11", "t": "임무 연습", "i": ["시작 화면에서 바로 하는 연습 모드(캠페인 기록에 영향 없음)"]}, {"v": "v45", "d": "12-11", "t": "수송 헬기 호위", "i": ["격전·적 후방에서 Green Bag 편대 호위 임무", "9/8 질주 행진 비행 음악(직접 합성)"]}, {"v": "v44", "d": "12-11", "t": "헬기 해금 · 정비", "i": ["처음엔 Love Ball만, 지역을 확보할 때마다 한 종씩 해금", "기체 상태 6단계 유지, 하룻밤에 2단계 정비"]}, {"v": "v43", "d": "12-11", "t": "헬기 4종", "i": ["Love Ball · Thunder Egg · Green Bag · Lunch Box", "로켓 발사기 연사, Lunch Box 전방 기관총 4정"]}, {"v": "v42", "d": "12-11", "t": "기지 어드벤처 · 콜렉션", "i": ["기지 안을 걸으며 동료·PX병과 대화, 술집, 숙소에서 잠자기", "이야기·사진·기록·도색·복장 콜렉션", "목표 지점 화살표, 지역 확보 점수 누적"]}, {"v": "v41", "d": "12-11", "t": "작전 지도 · 반격", "i": ["3×3 헥스 작전 지도, 지역 난이도별 위협, 동료와의 비리 대화", "아군 지역 보너스, 적 반격과 방어 작전"]}, {"v": "v40", "d": "12-11", "t": "캐릭터 선택", "i": ["이어서 하기·초기화, 조종사 두 명 중 선택"]}, {"v": "v39", "d": "12-11", "t": "기지 습격 · 엄폐물", "i": ["무작위 기지 습격, 바위·덤불 엄폐물, 벙커 탑승 연출, 연막 색 아이콘", "술집 3줄 미니게임, 화물은 병사가 직접 날라야 완수"]}, {"v": "v38", "d": "12-11", "t": "조종사 · 구조", "i": ["새 캐릭터 그림, 조종사 권총 탄창, 구조 헬기 요청", "즉석 지원(임무 없이 부상병 후송), 경착륙 탈출", "관측 영역 지정을 X 키로 분리"]}, {"v": "v37", "d": "12-11", "t": "헬기 그림 교체", "i": ["로터 회전·방향 전환 애니메이션"]}, {"v": "v36", "d": "12-11", "t": "무전 · 보급", "i": ["화면 위 무전 기록과 응답 버튼, 동료 잡담·적 감청", "탑재량별 연료, 기지 보급 선택, 보충병·관측조 수송, 숨은 특수부대 연막", "부상병 부축, 병사 말풍선, 대공포·대공미사일", "화물 싣기·전달, 기체 내구도 단계"]}, {"v": "v30", "d": "12-11", "t": "조종사 육성", "i": ["본부(경력·훈장·능력치), 매번 새로 만들어지는 작전과 제한시간", "진지 요청, 본부 교전·회피 명령, 후퇴 엄호, 포위 해제, 스트레스·행운, 술집"]}, {"v": "v20", "d": "12-10", "t": "비행 감각", "i": ["바람, 조작이 없으면 천천히 하강, 고도에 따른 줌", "착륙 시 비스듬한 지상 시점, 조종사 하차·도보", "연료·추락·불시착·예비 헬기"]}, {"v": "v10", "d": "12-10", "t": "임무 시스템", "i": ["무전 교신과 임무 목록, 관측 영역과 포격 요청(지점 지정)", "특수부대 투입, 기지 앞 방어 초소", "한글 입력 상태에서도 키 동작"]}, {"v": "v1", "d": "12-10", "t": "첫 빌드", "i": ["에셋으로 만든 헬기 구출 게임", "기울여 전진, 부상병 구조, 탄약·연막 투하, 산악 지형, 세로 화면 지원, 효과음"]}];
 // ---------------- 게임 설정 (밸런스 조정, 100 = 기본) ----------------
 const GSET_DEF = [
   { k: 'map', n: '맵 길이', d: '작전 지역 길이', min: 50, max: 250 },
@@ -3702,7 +3703,7 @@ function baseDo(t) {
   if (t.id === 'door') { if (career.rested) openBrief(); else setMode('sleep'); }
   else if (t.id === 'locker') openColl('story');
   else if (t.id === 'board') setMode('hub');
-  else if (t.id === 'golf') { if (!isHoliday()) { B.msg = `휴일(비번)에만 갈 수 있어요 · 다음 휴일: ${Math.ceil(career.day / GOLF.holiday) * GOLF.holiday}일차`; B.msgT = 3; } else if (career.golfDay === career.day) { B.msg = '오늘은 이미 골프를 쳤어요'; B.msgT = 3; } else openGolf(); }
+  else if (t.id === 'golf') { if (!isHoliday()) { B.msg = `휴일(비번)에만 갈 수 있어요 · 다음 휴일: ${Math.ceil(career.day / GOLF.holiday) * GOLF.holiday}일차`; B.msgT = 3; } else if (career.golfDay === career.day) { B.msg = '오늘은 이미 골프를 쳤어요'; B.msgT = 3; } else openGolf(false, 2); }
   else if (t.id === 'bar') { if (!openBar()) { B.msg = `술값이 모자라요 (쿠폰 또는 봉급 ${BAR_PRICE})`; B.msgT = 3; } }
   else if (t.id === 'heli') openColl('heli');
 }
@@ -3910,14 +3911,16 @@ const GOLF_SAY = {
 const G_ = { on: false };
 const golfCv = $('golfCv'), gctx = golfCv.getContext('2d'), glo = document.createElement('canvas'); glo.width = GOLF.LW; glo.height = GOLF.LH; const lctx = glo.getContext('2d');
 const isHoliday = (C = career) => C && (C.day || 1) % GOLF.holiday === 0;
+const GHS = () => G_.type === 2 ? GOLF2.holes : GOLF.holes;
 function golfGy(x) { const h = GOLF.holes[G_.hole], [a, f] = h.hill; return GOLF.GROUND - Math.sin(x / 190 * Math.PI * f) * a * 2 - (x > h.green[0] - 4 && x < h.green[1] + 4 ? 0 : 0); }
 function golfSurf(x) { const h = GOLF.holes[G_.hole]; if (x >= h.green[0] && x <= h.green[1]) return 'green'; for (const [a, b, k] of h.surf) if (x >= a && x <= b) return k; return x < h.tee + 8 ? 'tee' : 'fair'; }
-function openGolf(test) {
-  if (!career) return false;
-  Object.assign(G_, { on: true, hole: 0, strokes: [], off: GOLF_OFF.map(() => []), stroke: 0, phase: 'intro', t: 0, test: !!test, found: !!career.golfFound, clue: !!(career.seen && career.seen.includes('golf1')) && !career.golfFound, susp: 0, sus0: career.susp || 0, msgs: [] });
+function openGolf(test, type = 1) {
+  if (!career) return false; g2Map = null; document.body.classList.toggle('golf2', type === 2);
+  Object.assign(G_, { type, tl: false, tr: false, club: 0, on: true, hole: 0, strokes: [], off: GOLF_OFF.map(() => []), stroke: 0, phase: 'intro', t: 0, test: !!test, found: !!career.golfFound, clue: !!(career.seen && career.seen.includes('golf1')) && !career.golfFound, susp: 0, sus0: career.susp || 0, msgs: [] });
   golfHoleStart(); golfSay(GOLF_OFF[0], pick(GOLF_SAY.start)); setMode('golf'); return true;
 }
 function golfHoleStart() {
+  if (G_.type === 2) return golf2HoleStart();
   const h = GOLF.holes[G_.hole]; G_.ball = { x: h.tee, y: golfGy(h.tee), vx: 0, vy: 0 }; G_.last = h.tee; G_.stroke = 0; G_.lie = 'tee';
   G_.phase = 'aim'; G_.ang = 0; G_.pow = 0; G_.t = 0; G_.wind = Math.round(rnd(-1, 1) * 6) / 2; G_.done = false;
   golfMsg(`${h.n} · 파 ${h.par} · 바람 ${G_.wind === 0 ? '없음' : (G_.wind > 0 ? '▶ ' : '◀ ') + Math.abs(G_.wind)}`);
@@ -3926,7 +3929,7 @@ function golfMsg(t) { G_.msg = t; $('golfMsg').textContent = t; }
 function golfSay(o, t) { G_.bub = { o, t, life: 2.8 }; }
 const golfOnGreen = () => golfSurf(G_.ball.x) === 'green';
 function golfPress() {
-  if (!G_.on) return; const B = G_.ball, h = GOLF.holes[G_.hole];
+  if (!G_.on) return; if (G_.type === 2 && (G_.phase === 'aim' || G_.phase === 'swing')) return golf2Press(); const B = G_.ball, h = GOLF.holes[G_.hole];
   if (G_.phase === 'aim') { if (golfOnGreen()) { G_.ang = 0; G_.phase = 'power'; G_.t = 0; } else { G_.ang = G_.angNow; G_.phase = 'power'; G_.t = 0; } FX2.beep && FX2.beep(); return; }
   if (G_.phase === 'power') {
     let p = G_.powNow; if (G_.lie === 'forest') p = Math.min(p, 0.4); if (G_.lie === 'sand') p *= 0.7; G_.pow = p; G_.stroke++; G_.last = B.x; SFX.pistol && SFX.pistol();
@@ -3935,10 +3938,10 @@ function golfPress() {
     G_.lie = ''; return; }
   if (G_.phase === 'holed' || G_.phase === 'pickup') { golfNextHole(); return; }
   if (G_.phase === 'ask') { golfSearchStart(); return; }
-  if (G_.phase === 'search') { if (G_.searchDone) { G_.phase = 'aim'; G_.t = 0; golfMsg('아무 일 없다는 듯 공 앞에 선다… 다시 치기'); } else golfDig(); return; }
+  if (G_.phase === 'search') { if (G_.searchDone) { G_.phase = 'aim'; G_.t = 0; if (G_.type === 2) golf2Ready(); golfMsg('아무 일 없다는 듯 공 앞에 선다… 다시 치기'); } else golfDig(); return; }
   if (G_.phase === 'end') { miniExit() || (career ? enterBase() : setMode('title')); }
 }
-function golfSkip() { if (G_.phase === 'ask') { G_.phase = 'aim'; G_.t = 0; golfMsg('지금은 그냥 친다…'); } }
+function golfSkip() { if (G_.phase === 'ask') { G_.phase = 'aim'; G_.t = 0; if (G_.type === 2) golf2Ready(); golfMsg('지금은 그냥 친다…'); } }
 function golfLand() { // 공이 멈췄을 때
   const B = G_.ball, h = GOLF.holes[G_.hole], s = golfSurf(B.x);
   if (B.x > GOLF.LW - 2) { G_.stroke++; B.x = G_.last; B.y = golfGy(B.x); golfMsg('OB! 1벌타, 친 자리에서 다시'); golfSay(GOLF_OFF[1], '규칙은 규칙이네.'); }
@@ -3952,21 +3955,21 @@ function golfLand() { // 공이 멈췄을 때
   golfMsg(`${h.n} · ${G_.stroke}타째 끝 · ${golfOnGreen() ? '그린! 힘만 맞춰 퍼팅' : G_.lie === 'sand' ? '벙커: 힘 70%' : G_.lie === 'forest' ? '숲: 힘 40%까지' : G_.lie === 'rough' ? '러프' : '페어웨이'} · 홀까지 ${Math.round(Math.abs(h.cup - B.x) * 2)}m`);
 }
 function golfHoled() {
-  const h = GOLF.holes[G_.hole], d = G_.stroke - h.par; G_.strokes[G_.hole] = G_.stroke; G_.phase = 'holed'; SFX.pickup && SFX.pickup();
+  const h = GHS()[G_.hole], d = G_.stroke - h.par; G_.strokes[G_.hole] = G_.stroke; G_.phase = 'holed'; SFX.pickup && SFX.pickup();
   const nm = G_.stroke === 1 ? '홀인원!!' : d <= -2 ? '이글!' : d === -1 ? '버디!' : d === 0 ? '파' : d === 1 ? '보기' : d === 2 ? '더블 보기' : `+${d}`;
   golfMsg(`땡그랑! ${nm} (${G_.stroke}타) · 누르면 다음 홀`); golfSay(GOLF_OFF[d <= 0 ? 0 : 1], pick(d <= 0 ? GOLF_SAY.good : GOLF_SAY.bad)); golfOffPlay();
 }
-function golfOffPlay() { const h = GOLF.holes[G_.hole]; G_.off.forEach((s, i) => { const r = Math.random(); s[G_.hole] = h.par + (r < 0.12 ? -1 : r < 0.55 ? 0 : r < 0.88 ? 1 : 2) + (i === 1 && Math.random() < 0.3 ? 1 : 0); }); }
+function golfOffPlay() { const h = GHS()[G_.hole]; G_.off.forEach((s, i) => { const r = Math.random(); s[G_.hole] = h.par + (r < 0.12 ? -1 : r < 0.55 ? 0 : r < 0.88 ? 1 : 2) + (i === 1 && Math.random() < 0.3 ? 1 : 0); }); }
 function golfNextHole() {
-  G_.hole++; if (G_.hole < GOLF.holes.length) { golfHoleStart(); return; }
+  G_.hole++; if (G_.hole < GHS().length) { golfHoleStart(); return; }
   // 끝: 점수표 · 사교성↑ · 스트레스(접대 골프라 피곤하다)
-  const me = G_.strokes.reduce((a, b) => a + b, 0), col = G_.off[0].reduce((a, b) => a + b, 0), par = GOLF.holes.reduce((a, h) => a + h.par, 0);
+  const me = G_.strokes.reduce((a, b) => a + b, 0), col = G_.off[0].reduce((a, b) => a + b, 0), par = GHS().reduce((a, h) => a + h.par, 0);
   const colWin = col <= me, soc = 3 + (colWin ? 2 : 0) + (me <= par ? 1 : 0), str = 4 + (colWin ? 0 : 3) + (G_.susp > 0 ? 2 : 0) - (me <= par ? 2 : 0);
   golfSay(GOLF_OFF[0], pick(colWin ? GOLF_SAY.colonelWin : GOLF_SAY.colonelLose));
   const C = career; const s0 = C.social || 0, t0 = C.stress || 0;
   if (!G_.test) { C.social = s0 + soc; C.stress = clamp(t0 + str, 0, 100); C.golfDay = C.day; C.golfRounds = (C.golfRounds || 0) + 1; saveCareer(); }
   G_.result = { me, col, ma: G_.off[1].reduce((a, b) => a + b, 0), par, soc, str, s0, t0, colWin };
-  G_.hole = GOLF.holes.length - 1; G_.phase = 'end'; golfMsg(`라운드 끝 · 나 ${me}타 / 백 대령 ${col}타 / 마 소령 ${G_.result.ma}타 (파 ${par}) · 사교성 +${soc} · 스트레스 +${str}${colWin ? ' · 대령이 이겨서 기분이 좋아 보인다' : ' · 대령을 이겨 버렸다…'}`);
+  G_.hole = GHS().length - 1; G_.phase = 'end'; golfMsg(`라운드 끝 · 나 ${me}타 / 백 대령 ${col}타 / 마 소령 ${G_.result.ma}타 (파 ${par}) · 사교성 +${soc} · 스트레스 +${str}${colWin ? ' · 대령이 이겨서 기분이 좋아 보인다' : ' · 대령을 이겨 버렸다…'}`);
   FX2.radio && FX2.radio();
 }
 // 그루터기 조사: 누를 때마다 파 들어간다(4번). 오래 머물수록 장교들이 수상하게 여긴다
@@ -3980,6 +3983,7 @@ function updateGolf(dt) {
   if (!G_.on) return; G_.t += dt; const B = G_.ball, h = GOLF.holes[G_.hole] || GOLF.holes[2];
   if (G_.bub) { G_.bub.life -= dt; if (G_.bub.life <= 0) G_.bub = null; }
   G_.angNow = 10 + 60 * (0.5 - 0.5 * Math.cos(G_.t * Math.PI / 0.9)); // 10°~70°
+  if (G_.type === 2 && G_.phase !== 'search') { golf2Update(dt); return; }
   G_.powNow = G_.phase === 'power' ? 1 - Math.abs(((G_.t / 0.75) % 2) - 1) : 0; // 0→1→0
   if (G_.phase === 'fly') {
     B.vx += G_.wind * 2.2 * dt; B.vy += GOLF.G * dt; const nx = B.x + B.vx * dt, ny = B.y + B.vy * dt;
@@ -4018,7 +4022,7 @@ function drawGolf() {
   // 먼 산·구름
   c.fillStyle = '#3a8a5a'; for (let x = 0; x < LW; x++) { const y = 52 - Math.abs(Math.sin(x * 0.05)) * 9 - Math.abs(Math.sin(x * 0.013 + 1)) * 6; c.fillRect(x, y, 1, 70 - y); }
   for (const [cx, cy] of [[30, 14], [120, 9], [168, 20]]) { golfPx(c, cx, cy, 14, 3, '#fff'); golfPx(c, cx + 3, cy - 2, 7, 2, '#fff'); }
-  if (G_.phase === 'search') { drawGolfSearch(c); } else if (G_.hole < GOLF.holes.length) {
+  if (G_.phase === 'search') { drawGolfSearch(c); } else if (G_.type === 2) drawGolf2(c); else if (G_.hole < GOLF.holes.length) {
     const h = GOLF.holes[G_.hole];
     for (let x = 0; x < LW; x++) { const y = Math.round(golfGy(x)), s = golfSurf(x);
       const col = { tee: '#58d854', fair: '#58d854', rough: '#00a800', green: '#b8f818', sand: '#f8d878', forest: '#00a800', water: '#3cbcfc' }[s];
@@ -4046,7 +4050,8 @@ function drawGolf() {
   // 글자·게이지는 원래 해상도로
   g.font = `bold 16px ${FONT}`; g.textAlign = 'left';
   const T = (t, x, y, col = '#fcfcfc', al = 'left') => { g.textAlign = al; g.fillStyle = '#000'; g.fillText(t, x + 2, y + 2); g.fillStyle = col; g.fillText(t, x, y); g.textAlign = 'left'; };
-  if (G_.phase !== 'end' && G_.phase !== 'search') { const h = GOLF.holes[G_.hole];
+  if (G_.type === 2 && G_.phase !== 'end' && G_.phase !== 'search') golf2HUD(g, T);
+  if (G_.type !== 2 && G_.phase !== 'end' && G_.phase !== 'search') { const h = GOLF.holes[G_.hole];
     T(`${h.n}  파${h.par}`, 14, 26); T(`${G_.stroke}타`, 14, 48, '#f8d878'); T(`바람 ${G_.wind === 0 ? '-' : (G_.wind > 0 ? '▶' : '◀').repeat(Math.ceil(Math.abs(G_.wind) / 1.5))} ${Math.abs(G_.wind)}`, 746, 26, '#fcfcfc', 'right');
     // 게이지
     if (G_.phase === 'aim' && !golfOnGreen()) T(`각도 ${Math.round(G_.angNow)}°  (누르면 고정)`, 380, 400, '#fcfcfc', 'center');
@@ -4059,7 +4064,7 @@ function drawGolf() {
   // 점수표
   if (G_.phase === 'end' && G_.result) { const R = G_.result; g.fillStyle = '#000c'; g.fillRect(150, 70, 460, 260); g.strokeStyle = '#f8d878'; g.lineWidth = 3; g.strokeRect(150, 70, 460, 260);
     T('스코어 카드', 380, 104, '#f8d878', 'center');
-    const rows = [['', ...GOLF.holes.map((_, i) => `${i + 1}`), '합'], ['파', ...GOLF.holes.map(h => h.par), R.par], ['나', ...G_.strokes, R.me], ['백 대령', ...G_.off[0], R.col], ['마 소령', ...G_.off[1], R.ma]];
+    const rows = [['', ...GHS().map((_, i) => `${i + 1}`), '합'], ['파', ...GHS().map(h => h.par), R.par], ['나', ...G_.strokes, R.me], ['백 대령', ...G_.off[0], R.col], ['마 소령', ...G_.off[1], R.ma]];
     rows.forEach((r, j) => r.forEach((v, i) => T(String(v), i === 0 ? 180 : 300 + (i - 1) * 70, 140 + j * 30, j === 2 ? '#7ee081' : '#fcfcfc', i === 0 ? 'left' : 'center')));
     T(`사교성 ${R.s0} → ${R.s0 + R.soc}   스트레스 ${R.t0} → ${clamp(R.t0 + R.str, 0, 100)}`, 380, 300, '#9fd0ff', 'center'); }
   golfSearchHUD();
@@ -4081,12 +4086,148 @@ function golfSearchHUD() {
   g.font = `bold 16px ${FONT}`; T('폐차된 카트 옆 그루터기', 380, 30); T(`파기 ${G_.dig}/4`, 330, 400, '#f8d878');
   g.fillStyle = '#000a'; g.fillRect(470, 46, 270, 24); g.fillStyle = '#333'; g.fillRect(474, 50, 262, 16); g.fillStyle = G_.eye > 70 ? '#f83800' : '#f8b800'; g.fillRect(474, 50, 262 * G_.eye / 100, 16); T('장교들의 눈길', 400, 64);
 }
+// ---------------- 골프 Type 2: 위에서 내려다본 코스 · 조준 + 클럽 + 3번 누르기 스윙 ----------------
+// 4단계 초록 팔레트. 코스는 타원들로 정의(그린 > 물 > 벙커 > 숲 > 페어웨이 > 러프), 홀마다 한 번 그려 두고 카메라로 잘라 보여 준다
+const GOLF2 = { PAL: ['#0f380f', '#306230', '#8bac0f', '#9bbc0f'], G: 90, clubs: [
+  { n: '드라이버', max: 175, T: 2.1 }, { n: '아이언', max: 120, T: 1.9 }, { n: '웨지', max: 65, T: 1.9 }, { n: '퍼터', max: 55, T: 0 }],
+  holes: [
+  { n: '1번 홀 · 활주로 옆', par: 3, len: 270, tee: [18, 52], cup: [232, 50], shapes: [[120, 52, 92, 14, 'fair'], [196, 30, 10, 7, 'sand'], [202, 73, 11, 7, 'sand'], [228, 50, 22, 16, 'green']], trees: [[60, 20], [74, 16], [90, 86], [150, 88], [165, 14]], stump: [140, 80] },
+  { n: '2번 홀 · 소나무 숲', par: 4, len: 400, tee: [18, 50], cup: [362, 36], shapes: [[110, 55, 92, 14, 'fair'], [262, 40, 84, 14, 'fair'], [190, 86, 64, 13, 'forest'], [168, 12, 54, 10, 'forest'], [312, 64, 9, 6, 'sand'], [356, 38, 22, 16, 'green']], trees: [[300, 14], [318, 88]], cart: [214, 68], stump: [226, 72], secret: true },
+  { n: '3번 홀 · 연못', par: 3, len: 290, tee: [18, 50], cup: [246, 52], shapes: [[70, 50, 42, 14, 'fair'], [152, 50, 40, 30, 'water'], [270, 38, 8, 6, 'sand'], [242, 50, 22, 16, 'green']], trees: [[110, 14], [120, 88], [205, 12]], cart: [100, 80] },
+] };
+const g2H = () => GOLF2.holes[G_.hole];
+function golf2Surf(x, y) { const h = g2H(); if (x < 0 || y < 0 || x > h.len || y > 100) return 'ob';
+  let best = 'rough', pr = 0; const P = { fair: 1, forest: 2, sand: 3, water: 4, green: 5 };
+  for (const [cx, cy, rx, ry, k] of h.shapes) if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1 && P[k] > pr) { best = k; pr = P[k]; }
+  if (pr < 2 && Math.hypot(x - h.tee[0], y - h.tee[1]) < 6) return 'tee'; return best; }
+function golf2Tree(x, y) { const h = g2H(); return h.trees.some(([tx, ty]) => Math.hypot(x - tx, y - ty) < 4); }
+let g2Map = null;
+function golf2BuildMap() { // 홀 지형을 한 번만 그린다
+  const h = g2H(), P = GOLF2.PAL, c = document.createElement('canvas'); c.width = h.len; c.height = 100; const x = c.getContext('2d');
+  for (let i = 0; i < h.len; i++) for (let j = 0; j < 100; j++) { const s = golf2Surf(i, j), d = (i + j) % 2;
+    x.fillStyle = s === 'rough' ? ((i * 7 + j * 13) % 11 === 0 ? P[1] : P[2]) : s === 'fair' || s === 'tee' ? (Math.floor(i / 8) % 2 ? P[3] : (d ? P[3] : P[2])) : s === 'green' ? P[3] : s === 'sand' ? ((i * 3 + j * 5) % 4 ? P[3] : P[2]) : s === 'water' ? ((j + Math.floor(i / 3)) % 7 === 0 ? P[3] : P[1]) : s === 'forest' ? ((i * 5 + j * 3) % 6 === 0 ? P[0] : P[1]) : P[2];
+    x.fillRect(i, j, 1, 1); }
+  // 그린 테두리
+  for (const [cx, cy, rx, ry, k] of h.shapes) if (k === 'green') { x.strokeStyle = P[2]; x.lineWidth = 1; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, 7); x.stroke(); }
+  // 숲 속 나무 · 낱개 나무
+  const tree = (tx, ty) => { x.fillStyle = P[0]; x.beginPath(); x.arc(tx, ty, 4, 0, 7); x.fill(); x.fillStyle = P[1]; x.fillRect(tx - 2, ty - 2, 2, 2); };
+  for (const [cx, cy, rx, ry, k] of h.shapes) if (k === 'forest') for (let i = -rx + 4; i < rx - 3; i += 7) for (let j = -ry + 3; j < ry - 2; j += 6) if ((i / rx) ** 2 + (j / ry) ** 2 < 0.8) tree(cx + i + ((j * 3) % 4), cy + j);
+  for (const [tx, ty] of h.trees) tree(tx, ty);
+  // 티잉 그라운드
+  x.fillStyle = P[1]; x.fillRect(h.tee[0] - 1, h.tee[1] - 6, 2, 2); x.fillRect(h.tee[0] - 1, h.tee[1] + 4, 2, 2);
+  // 폐차 카트 · 그루터기
+  if (h.cart) { const [cx, cy] = h.cart; x.fillStyle = P[0]; x.fillRect(cx - 5, cy - 3, 10, 6); x.fillStyle = P[3]; x.fillRect(cx - 4, cy - 2, 8, 2); x.fillStyle = P[1]; x.fillRect(cx - 4, cy + 1, 3, 1); }
+  if (h.stump) { const [sx, sy] = h.stump; x.fillStyle = P[0]; x.beginPath(); x.arc(sx, sy, 2.5, 0, 7); x.fill(); x.fillStyle = P[2]; x.fillRect(sx - 1, sy - 1, 2, 2); }
+  g2Map = c;
+}
+function golf2HoleStart() {
+  const h = g2H(); G_.ball = { x: h.tee[0], y: h.tee[1], z: 0, vx: 0, vy: 0, vz: 0 }; G_.last = [h.tee[0], h.tee[1]]; G_.stroke = 0; G_.lie = 'tee';
+  const a = rnd(0, Math.PI * 2), sp = Math.round(rnd(0, 3) * 2) / 2; G_.wind = sp; G_.windV = [Math.cos(a) * sp, Math.sin(a) * sp]; G_.windA = a;
+  golf2BuildMap(); golf2Ready(); G_.done = false;
+  golfMsg(`${h.n} · 파 ${h.par} · ←→ 조준 · ↑↓ 클럽 · 스페이스 3번(시작 → 힘 → 정확도)`);
+}
+function golf2Ready() { // 다음 샷 준비: 홀 쪽 조준, 거리에 맞는 클럽
+  const B = G_.ball, h = g2H(), d = Math.hypot(h.cup[0] - B.x, h.cup[1] - B.y); G_.dir = Math.atan2(h.cup[1] - B.y, h.cup[0] - B.x);
+  if (golf2Surf(B.x, B.y) === 'green') G_.club = 3; else { let k = 0; for (let i = 0; i < 3; i++) if (GOLF2.clubs[i].max >= d * 0.95) k = i; G_.club = k; }
+  G_.phase = 'aim'; G_.sw = 0; G_.swStep = 0; G_.t = 0;
+}
+function golf2Press() {
+  if (G_.phase === 'aim') { G_.phase = 'swing'; G_.sw = 0; G_.swStep = 1; FX2.beep && FX2.beep(); return; }
+  if (G_.phase !== 'swing') return;
+  if (G_.swStep === 1) { G_.pow = Math.max(0.05, G_.sw); G_.swStep = 2; return; }
+  if (G_.swStep === 2) golf2Shoot(clamp(G_.sw / 0.12, -1, 1));
+}
+function golf2Shoot(e) {
+  const B = G_.ball, cl = GOLF2.clubs[G_.club], lie = golf2Surf(B.x, B.y); let p = G_.pow;
+  if (lie === 'forest') p = Math.min(p, 0.35); if (lie === 'sand' && G_.club !== 2) p *= 0.6; if (lie === 'rough') p *= 0.85;
+  const dir = G_.dir + e * (G_.club === 3 ? 0.08 : 0.32); G_.err = e; G_.stroke++; G_.last = [B.x, B.y]; SFX.pistol && SFX.pistol();
+  if (cl.T === 0) { const D = cl.max * p, sp = Math.sqrt(2 * 22 * D); B.vx = Math.cos(dir) * sp; B.vy = Math.sin(dir) * sp; B.vz = 0; G_.phase = 'roll'; }
+  else { const D = cl.max * p, T = cl.T, v = D / T; B.vx = Math.cos(dir) * v; B.vy = Math.sin(dir) * v; B.vz = GOLF2.G * T / 2; B.z = 0.01; G_.phase = 'fly'; }
+  if (Math.abs(e) > 0.6 && cl.T) golfMsg(e > 0 ? '너무 일찍 눌렀다! 오른쪽으로 휜다' : '늦었다! 왼쪽으로 휜다');
+}
+function golf2Update(dt) {
+  const B = G_.ball, h = g2H();
+  if (G_.phase === 'aim') { let r = 0; if (keys['arrowleft'] || keys['a'] || G_.tl) r -= 1; if (keys['arrowright'] || keys['d'] || G_.tr) r += 1; G_.dir += r * 1.3 * dt; }
+  if (G_.phase === 'swing') { // 1단계: 0→1 차오름 · 2단계: 내려오다 0 근처에서 누르면 정확
+    if (G_.swStep === 1) { G_.sw += dt / 1.0; if (G_.sw >= 1) { G_.sw = 1; G_.pow = 1; G_.swStep = 2; } }
+    else if (G_.swStep === 2) { G_.sw -= dt * 1.35; if (G_.sw < -0.14) golf2Shoot(-1); }
+    return; }
+  if (G_.phase === 'fly') {
+    const k = clamp(B.z / 20, 0.2, 1); B.vx += G_.windV[0] * 4 * k * dt; B.vy += G_.windV[1] * 4 * k * dt;
+    B.x += B.vx * dt; B.y += B.vy * dt; B.vz -= GOLF2.G * dt; B.z += B.vz * dt;
+    if (B.z < 9 && (golf2Tree(B.x, B.y) || (golf2Surf(B.x, B.y) === 'forest' && B.z < 6))) { B.vx = B.vy = 0; B.z = 0; G_.phase = 'stop'; G_.stopT = 0.4; return; }
+    if (B.z <= 0) { B.z = 0; const s = golf2Surf(B.x, B.y);
+      if (s === 'water' || s === 'ob') { G_.phase = 'stop'; G_.stopT = 0.5; return; }
+      if (Math.hypot(B.x - h.cup[0], B.y - h.cup[1]) < 1.3) { golfHoled(); return; }
+      const kk = { sand: 0.02, rough: 0.15, forest: 0, green: 0.3, fair: 0.4, tee: 0.4 }[s] ?? 0.3; B.vx *= kk; B.vy *= kk; G_.phase = 'roll'; }
+    return; }
+  if (G_.phase === 'roll') {
+    const s = golf2Surf(B.x, B.y), mu = { green: 22, fair: 55, tee: 55, rough: 120, sand: 500, forest: 500, water: 1e4, ob: 1e4 }[s];
+    const sp = Math.hypot(B.vx, B.vy), ns = Math.max(0, sp - mu * dt); if (sp > 0) { B.vx *= ns / sp; B.vy *= ns / sp; }
+    B.x += B.vx * dt; B.y += B.vy * dt;
+    if (Math.hypot(B.x - h.cup[0], B.y - h.cup[1]) < 1.4 && ns < 42) { B.x = h.cup[0]; B.y = h.cup[1]; golfHoled(); return; }
+    if (s === 'water' || s === 'ob' || ns <= 0.4) { G_.phase = 'stop'; G_.stopT = 0.25; }
+    return; }
+  if (G_.phase === 'stop') { G_.stopT -= dt; if (G_.stopT <= 0) golf2Land(); }
+}
+function golf2Land() {
+  const B = G_.ball, h = g2H(), s = golf2Surf(B.x, B.y);
+  if (s === 'ob') { G_.stroke++; [B.x, B.y] = G_.last; golfMsg('OB! 1벌타, 친 자리에서 다시'); golfSay(GOLF_OFF[1], '규칙은 규칙이네.'); }
+  else if (s === 'water') { G_.stroke++; [B.x, B.y] = G_.last; golfMsg('풍덩! 1벌타, 친 자리에서 다시'); golfSay(GOLF_OFF[0], pick(GOLF_SAY.water)); FX2.thud && FX2.thud(); }
+  B.z = 0; B.vx = B.vy = 0; const lie = golf2Surf(B.x, B.y); G_.lie = lie;
+  if (G_.stroke >= h.par + 3) { G_.phase = 'pickup'; G_.strokes[G_.hole] = h.par + 3; golfMsg(`공을 집어요 (최대 ${h.par + 3}타) · 누르면 다음 홀`); golfOffPlay(); return; }
+  if (lie === 'forest' || golf2Tree(B.x, B.y)) golfSay(GOLF_OFF[0], pick(GOLF_SAY.forest));
+  // 캐디가 없다: 내 공이 멈춘 곳으로만 간다 → 그루터기 옆에 멈춰야 조사할 수 있다
+  if (h.secret && h.stump && G_.clue && !G_.found && Math.hypot(B.x - h.stump[0], B.y - h.stump[1]) < 12) { G_.phase = 'ask'; golfMsg('폐차된 카트 옆 그루터기… 일기에 적힌 곳이다. 공을 찾는 척 살펴볼까? (누르기: 살펴본다 · 그냥 치기 버튼/2)'); return; }
+  golf2Ready();
+  const d = Math.hypot(h.cup[0] - B.x, h.cup[1] - B.y);
+  golfMsg(`${h.n} · ${G_.stroke}타 끝 · ${{ green: '그린 · 퍼터', sand: '벙커 (웨지가 좋아요)', rough: '러프 (힘 85%)', forest: '숲 (힘 35%까지)', fair: '페어웨이', tee: '티' }[lie] || lie} · 홀까지 ${Math.round(d * 0.8)}m`);
+}
+function drawGolf2(c) {
+  const B = G_.ball, h = g2H(), P = GOLF2.PAL, LW = GOLF.LW, LH = GOLF.LH;
+  if (!g2Map) golf2BuildMap();
+  const camX = clamp(Math.round(B.x - LW * 0.45), 0, Math.max(0, h.len - LW)); G_.camX = camX;
+  c.fillStyle = P[1]; c.fillRect(0, 0, LW, LH); c.drawImage(g2Map, camX, 0, LW, 100, 0, 0, LW, 100); c.fillStyle = P[0]; c.fillRect(0, 100, LW, 5);
+  const sx = x => Math.round(x - camX);
+  // 깃발 · 홀
+  golfPx(c, sx(h.cup[0]) - 1, h.cup[1] - 1, 2, 2, P[0]); golfPx(c, sx(h.cup[0]), h.cup[1] - 9, 1, 8, P[0]); golfPx(c, sx(h.cup[0]) + 1, h.cup[1] - 9 + (Math.floor(G_.t * 3) % 2), 4, 3, P[1]);
+  if (h.stump && h.secret && G_.clue && !G_.found && Math.floor(G_.t * 3) % 2) golfPx(c, sx(h.stump[0]), h.stump[1] - 7, 1, 3, P[3]);
+  // 장교 둘(티 뒤)
+  for (let i = 0; i < 2; i++) { const ox = sx(h.tee[0] - 8 - i * 6), oy = h.tee[1] - 8 + i * 3; golfPx(c, ox - 1, oy - 2, 3, 3, P[0]); golfPx(c, ox, oy - 3, 1, 1, P[i ? 1 : 3]); }
+  // 나 (공 옆)
+  if (G_.phase === 'aim' || G_.phase === 'swing' || G_.phase === 'ask') { const mx = sx(B.x) - Math.round(Math.cos(G_.dir + Math.PI / 2) * 4), my = Math.round(B.y - Math.sin(G_.dir + Math.PI / 2) * 4); golfPx(c, mx - 1, my - 1, 3, 3, P[0]); golfPx(c, mx, my, 1, 1, P[3]); }
+  // 조준선: 클럽 최대 거리 끝에 십자
+  if (G_.phase === 'aim' || G_.phase === 'swing') { const cl = GOLF2.clubs[G_.club], L = cl.max * (G_.lie === 'forest' ? 0.35 : 1);
+    for (let k = 6; k < L; k += 6) golfPx(c, sx(B.x + Math.cos(G_.dir) * k), B.y + Math.sin(G_.dir) * k, 1, 1, (k / 6) % 2 ? P[0] : P[3]);
+    const ex = sx(B.x + Math.cos(G_.dir) * L), ey = Math.round(B.y + Math.sin(G_.dir) * L); golfPx(c, ex - 2, ey, 5, 1, P[0]); golfPx(c, ex, ey - 2, 1, 5, P[0]); }
+  // 공 · 그림자
+  golfPx(c, sx(B.x) - 1, Math.round(B.y), 2, 1, P[0]);
+  golfPx(c, sx(B.x) - 1, Math.round(B.y - B.z * 0.6) - 1, 2, 2, P[3]); golfPx(c, sx(B.x) - 1, Math.round(B.y - B.z * 0.6) - 1, 1, 1, '#fff');
+}
+function golf2HUD(g, T) {
+  const h = g2H(), B = G_.ball, cl = GOLF2.clubs[G_.club], d = Math.hypot(h.cup[0] - B.x, h.cup[1] - B.y);
+  T(`${h.n}  파${h.par}`, 14, 26); T(`${G_.stroke}타 · ${cl.n} (최대 ${Math.round(cl.max * 0.8)}m)`, 14, 48, '#f8d878'); T(`홀까지 ${Math.round(d * 0.8)}m`, 14, 70);
+  // 바람: 화살표
+  const wx = 700, wy = 46; g.fillStyle = '#000a'; g.beginPath(); g.arc(wx, wy, 24, 0, 7); g.fill(); T(G_.wind ? `${G_.wind}` : '-', wx, wy + 44, '#fcfcfc', 'center');
+  if (G_.wind) { g.strokeStyle = '#fcfcfc'; g.lineWidth = 3; g.beginPath(); g.moveTo(wx - Math.cos(G_.windA) * 16, wy - Math.sin(G_.windA) * 16); g.lineTo(wx + Math.cos(G_.windA) * 16, wy + Math.sin(G_.windA) * 16); g.stroke();
+    g.beginPath(); g.arc(wx + Math.cos(G_.windA) * 16, wy + Math.sin(G_.windA) * 16, 4, 0, 7); g.fillStyle = '#fcfcfc'; g.fill(); }
+  T('바람', wx, 20, '#fcfcfc', 'center');
+  // 스윙 게이지: 왼쪽 끝 근처 정확도 칸, 오른쪽 끝 최대
+  if (G_.phase === 'aim' || G_.phase === 'swing') { const x0 = 200, w = 360, y = 366, X = v => x0 + (v + 0.14) / 1.14 * w;
+    g.fillStyle = '#000b'; g.fillRect(x0 - 6, y - 6, w + 12, 30); g.fillStyle = '#306230'; g.fillRect(x0, y, w, 18);
+    g.fillStyle = '#9bbc0f'; g.fillRect(X(-0.03), y, X(0.03) - X(-0.03), 18); // 정확도 칸
+    if (G_.swStep >= 2) { g.fillStyle = '#8bac0f'; g.fillRect(X(0), y + 4, X(G_.pow) - X(0), 10); }
+    if (G_.phase === 'swing') { g.fillStyle = '#fcfcfc'; g.fillRect(X(G_.sw) - 2, y - 4, 4, 26); }
+    T(G_.phase === 'aim' ? '←→ 조준 · ↑↓ 클럽 · 누르면 스윙 시작' : G_.swStep === 1 ? '힘: 원하는 곳에서 누르기' : '정확도: 왼쪽 밝은 칸에서 누르기', 380, y - 12, '#fcfcfc', 'center'); }
+}
+function golf2Club(d) { if (G_.type !== 2 || G_.phase !== 'aim') return; const onG = golf2Surf(G_.ball.x, G_.ball.y) === 'green'; G_.club = onG ? 3 : (G_.club + d + 4) % 4; FX2.beep && FX2.beep(); }
 function golfPointer(e) {
   const r = golfCv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * GOLF.LW, y = (e.clientY - r.top) / r.height * GOLF.LH;
   golfPress();
 }
 golfCv.addEventListener('pointerdown', e => { e.preventDefault(); golfPointer(e); });
-$('golfHit').onclick = () => golfPress(); $('golfSkip').onclick = () => { if (G_.phase === 'ask') golfSkip(); };
+$('golfHit').onclick = () => golfPress(); $('golfClub').onclick = () => golf2Club(1);
+for (const [id, f] of [['golfL', 'tl'], ['golfR', 'tr']]) { const el = $(id), off = () => { G_[f] = false; }; el.addEventListener('pointerdown', e => { e.preventDefault(); G_[f] = true; }); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(ev, off); } $('golfSkip').onclick = () => { if (G_.phase === 'ask') golfSkip(); };
 $('golfOut').onclick = () => { G_.on = false; miniExit() || (career ? enterBase() : setMode('title')); };
 // 시작 화면 바로가기(테스트): 캠페인 기록을 복사본으로 바꿔 두고, 끝나면 되돌린다
 let miniTest = false;
@@ -4095,10 +4236,10 @@ function miniStart(kind) {
   if (!practice) practice = { saved: career, mem: memCareer };
   career = practice.saved ? JSON.parse(JSON.stringify(practice.saved)) : newCareer('연습 조종사', '독수리', 'calm');
   career.tokens = 3; career.day = GOLF.holiday; career.seen = (career.seen || []).concat(['golf1']); career.golfFound = false; miniTest = true;
-  if (kind === 'bar') openBar(); else openGolf(true);
+  if (kind === 'bar') openBar(); else openGolf(true, kind === 'golf2' ? 2 : 1);
 }
 function miniExit() { if (!miniTest) return false; miniTest = false; career = practice.saved; memCareer = practice.mem; practice = null; setMode('title'); return true; }
-$('tMiniBar').onclick = () => miniStart('bar'); $('tMiniGolf').onclick = () => miniStart('golf');
+$('tMiniBar').onclick = () => miniStart('bar'); $('tMiniGolf').onclick = () => miniStart('golf'); $('tMiniGolf2').onclick = () => miniStart('golf2');
 // ---------------- 술집 미니게임: 내 술 받기 (3줄) ----------------
 // 바텐더가 세 줄(레인)로 술잔을 천천히 내려보낸다. 내가 주문한 술이 아래 받는 칸에 오면 그 줄을 눌러 잡는다. 남의 술은 그냥 보낸다. 3잔
 const DRINKS = [
@@ -4910,7 +5051,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-if (location.hash === '#dbg') window.DBG = { get S() { return S; }, get career() { return career; }, set career(v) { career = v; }, game, update, setMode, startGame, CONFIG, gy, LAND_OFF, luck, genOperation, newStage, endSortie, callHQ, report, saveCareer, newCareer, BAR, openBar, openBrief, briefGo, openAdv, advNext, advPick, AREAS, TIERS, ADV_SCENES, activeBonus, applyCareerMods, HC, HELI_TYPES, room, heliCond, HULL_N, spawnEnemy, acceptMission, availMissions: typeof availableMissions === "function" ? availableMissions : null, enterBase, get B() { return B; }, doSleep, openColl, openShop, baseDo, storyFor, SIDE, missionGoal, updateEscort, startEscort, safeLzNear, lzHazard, dropSupply, openPractice, startPractice, get practice() { return practice; }, keys, openGolf, G_, GOLF, golfPress, golfDig };
+if (location.hash === '#dbg') window.DBG = { get S() { return S; }, get career() { return career; }, set career(v) { career = v; }, game, update, setMode, startGame, CONFIG, gy, LAND_OFF, luck, genOperation, newStage, endSortie, callHQ, report, saveCareer, newCareer, BAR, openBar, openBrief, briefGo, openAdv, advNext, advPick, AREAS, TIERS, ADV_SCENES, activeBonus, applyCareerMods, HC, HELI_TYPES, room, heliCond, HULL_N, spawnEnemy, acceptMission, availMissions: typeof availableMissions === "function" ? availableMissions : null, enterBase, get B() { return B; }, doSleep, openColl, openShop, baseDo, storyFor, SIDE, missionGoal, updateEscort, startEscort, safeLzNear, lzHazard, dropSupply, openPractice, startPractice, get practice() { return practice; }, keys, openGolf, G_, GOLF, GOLF2, golfPress, golfDig };
 if (document.fonts) document.fonts.load(`14px Galmuri11`).catch(() => {});
 </script>
 </body>

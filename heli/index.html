@@ -329,11 +329,12 @@ const CONFIG = {
   smoke: { life: 14, radius: 120, spread: 0.45 },  // 연막 안의 목표는 적 조준이 크게 흐트러진다
   // 기지 습격: 작전마다 chance 확률, 제한시간 at 비율 지점에 대규모 적이 기지로 진격. 기지 내구가 0이 되면 함락(출격 실패)
   napalm: { r: 78, life: 6, dps: 70, spDps: 150 }, // 네이팜: 땅에 닿으면 반지름 r 화염이 life초 동안 탄다 (보병 dps, 거점 spDps)
-  assault: { chance: [0, 0, 0.3, 0.35, 0.4], troops: 10, speed: 28, hp: 3, stop: 300, win: 5000, ptScore: 800, timeLimit: 420,
+  cover: { bonus: 10, every: 1 }, // 엄호 영역 안에 있으면 초당 보너스
+  assault: { troops: 10, speed: 28, hp: 3, stop: 300, win: 5000, ptScore: 800, timeLimit: 420,
     kinds: { mg: { n: '기관총 진지', hp: 320, w: 46, h: 34, every: [1.3, 1.9], burst: 3, range: 560, hitP: 0.3, mult: { mg: 0.25, rocket: 1, fire: 1 } },
              bunker: { n: '벙커', hp: 520, w: 66, h: 58, every: [1.8, 2.6], burst: 4, range: 600, hitP: 0.35, mult: { mg: 0.06, rocket: 0.6, fire: 1 } },
              base: { n: '적 기지', hp: 1100, w: 130, h: 96, every: [1.1, 1.7], burst: 4, range: 640, hitP: 0.3, mult: { mg: 0.12, rocket: 0.5, fire: 0.8 } } } },
-  escort: { chance: [0, 0, 0, 0.6, 0.8], speed: 105, cruise: 210, hp: 100, hitDmg: 6, hitP: 0.5, range: 540, troops: 4, hold: 24, score: 1200, allBonus: 1000, start: [25, 45] },
+  escort: { chance: [0, 0, 0.3, 0.6, 0.8], speed: 105, cruise: 210, hp: 100, hitDmg: 6, hitP: 0.5, range: 540, troops: 4, hold: 24, score: 1200, allBonus: 1000, start: [25, 45] },
   raid: { chance: 0.55, at: [0.3, 0.65], n: [12, 16], from: [1600, 2300], baseHp: 100, dmg: 0.5, reach: 120, bonus: 2500 },
   enemy: { hp: 45, speed: 40, fireMin: 1.2, fireMax: 2.5, dmgHeli: 5, dmgAlly: 18, bulletSpeed: 430, aimHeli: 0.65, score: 100 },
   boss: {
@@ -770,15 +771,15 @@ function genOperation(ai = null, defense = false) {
   }
   // 수송 헬기 호위 (격전·적 후방): 보병을 태운 그린백 편대를 착륙 지점(LZ)까지 엄호
   let escort = null;
-  const wantAssault = !defense && Math.random() < (CONFIG.assault.chance[area ? area.tier : 3] || 0);
-  if (!defense && !wantAssault && Math.random() < (CONFIG.escort.chance[area ? area.tier : 3] || 0)) { const x = take(x => x > Math.min(3000, L * 0.42) && x < L - 500); if (x != null) {
+  // 수송 헬기 호위 → 내린 보병이 그대로 적 기지로 진격 (지상 병력 엄호)
+  if (!defense && Math.random() < (CONFIG.escort.chance[area ? area.tier : 3] || 0)) { const x = take(x => x > 2400 && x < Math.max(3000, L * 0.5)); if (x != null) {
     const amb = []; for (let ax = 1700 + rnd(0, 300); ax < x - 600; ax += rnd(900, 1300)) amb.push({ x: Math.round(ax), n: 3 + Math.floor(Math.random() * 3) });
     escort = { lz: x, n: 2 + (Math.random() < 0.5 ? 1 : 0), amb, hot: 4 + Math.floor(Math.random() * 3), name: pick(['하늘소', '왜가리', '말벌', '두루미', '갈매기']) }; flat.push(x - 160, x, x + 160); } }
-  // 지상 진격 작전 (접경 이상): 아군 부대가 전진해 스테이지 끝 적 기지를 점령. 중간에 기관총 진지·벙커
+  // 진격 단계: LZ에서 스테이지 끝 적 기지까지 기관총 진지·벙커
   let assault = null; const tier0 = area ? area.tier : 3;
-  if (wantAssault && !escort) {
+  if (escort) {
     const n = tier0 >= 4 ? 4 : tier0 >= 3 ? 3 : 2, pts = [];
-    for (let i = 0; i < n; i++) { const x = take(x => x > 1800 && x < L - 900 && pts.every(p => Math.abs(p.x - x) > 700)); if (x == null) break; pts.push({ x, kind: Math.random() < (tier0 >= 3 ? 0.5 : 0.35) ? 'bunker' : 'mg' }); }
+    for (let i = 0; i < n; i++) { const x = take(x => x > escort.lz + 650 && x < L - 900 && pts.every(p => Math.abs(p.x - x) > 700)); if (x == null) break; pts.push({ x, kind: Math.random() < (tier0 >= 3 ? 0.5 : 0.35) ? 'bunker' : 'mg' }); }
     pts.sort((a, b) => a.x - b.x); assault = { pts, base: L - 260 }; flat.push(...pts.map(p => p.x), L - 260, L - 380, L - 140);
   }
   // 포위된 진지 (멀리 있는 진지일수록)
@@ -907,8 +908,8 @@ function startGame(ai) {
   if (!tut()) radio('hq', '관제 · 하늘둥지', `${sign()}, 이륙 허가. 진지·연막 위에서 교신(F), 적은 보고, 보급은 기지에서(T).`);
 }
 // ---------------- 호위 연습 ----------------
-const PRAC = { escort: { n: '호위 연습', d: '수송 헬기 편대를 착륙 지점까지 엄호해요. 다른 임무·기지 습격·장갑차는 나오지 않아요.' },
-  assault: { n: '진격 연습', d: '아군 보병이 적 기지로 전진해요. 기관총 진지·벙커에 막히면 로켓과 네이팜(N)으로 부숴 주세요. 연료·무장은 기지에서 채워요. 제한시간 안에 적 기지를 점령하면 승리.' } };
+const PRAC = { escort: { n: '호위 → 지상 엄호', d: '수송 헬기 편대를 착륙 지점까지 엄호하고, 내린 보병이 적 기지로 진격하면 이어서 지상 병력을 엄호해요. 기관총 진지·벙커는 로켓·네이팜(N)으로. 엄호 영역(초록 반투명) 안에 있으면 보너스.' },
+  assault: { n: '지상 엄호만', d: '보병이 이미 착륙 지점에 내린 상태에서 시작해요. 기관총 진지·벙커에 막히면 로켓과 네이팜(N)으로 부숴 주세요. 연료·무장은 기지에서 채워요. 제한시간 안에 적 기지를 점령하면 승리.' } };
 let pracKind = 'escort';
 function openPractice() {
   snd.unlockAudio && snd.unlockAudio();
@@ -924,19 +925,21 @@ function startPractice(ty = 'A') {
   career = practice.saved ? JSON.parse(JSON.stringify(practice.saved)) : newCareer('연습 조종사', '독수리', 'calm');
   career.heliType = ty; career.heliUnl = 4; career.heliCond = { A: HULL_N, B: HULL_N, C: HULL_N, D: HULL_N }; career.rested = true; if (career.map) career.map.threat = null;
   const ai = AREAS.findIndex(a => a.tier === 3); let st = null;
-  for (let i = 0; i < 80 && !(st && st[pracKind]); i++) st = genOperation(ai);
-  Object.assign(st, { name: PRAC[pracKind].n, area: null, posts: [], groups: [], inserts: [], ops: [], boss: null, raidChance: 0, timeLimit: pracKind === 'assault' ? CONFIG.assault.timeLimit : 300 });
-  if (pracKind === 'escort') st.assault = null; else st.escort = null;
-  applyCareerMods(ty); newStage(st); S.practice = pracKind; if (S.escort) { S.escort.startAt = 5; S.st.waves = []; } if (S.assault) { S.assault.startAt = 3; S.st.waves = S.st.waves.filter((_, i) => i % 2); }
-  setMode('play'); SFX.heliIn(); banner(PRAC[pracKind].n, pracKind === 'escort' ? '곧 수송 헬기 편대가 이륙해요 · 편대 위를 따라가며 지상 적을 쓸어 주세요' : '아군 보병이 곧 전진해요 · 막히면 로켓·네이팜으로 지원', 3);
+  for (let i = 0; i < 80 && !(st && st.escort && st.assault); i++) st = genOperation(ai);
+  const lz = st.escort.lz; Object.assign(st, { name: PRAC[pracKind].n + ' 연습', area: null, posts: [], groups: [], inserts: [], ops: [], boss: null, raidChance: 0, timeLimit: CONFIG.assault.timeLimit + (pracKind === 'escort' ? 60 : 0) });
+  if (pracKind === 'assault') st.escort = null;
+  applyCareerMods(ty); newStage(st); S.practice = pracKind; S.st.waves = S.st.waves.filter((_, i) => i % 2 && i > 1);
+  if (S.escort) S.escort.startAt = 5;
+  else { const A = S.assault; for (let i = 0; i < CONFIG.assault.troops; i++) A.troops.push(newTroop(lz - i * 24 + rnd(-6, 6))); S.heli.x = lz - 500; S.heli.y = gy(S.heli.x) - LAND_OFF - 160; S.heli.landed = false; S.camX = S.heli.x - VW() / 2; setTimeout(() => { if (S && S.assault === A) assaultBegin(); }, 2500); }
+  setMode('play'); SFX.heliIn(); banner(PRAC[pracKind].n + ' 연습', pracKind === 'escort' ? '곧 수송 헬기 편대가 이륙해요 · 초록 엄호 영역 안에서 지상 적을 쓸어 주세요' : '보병이 곧 전진해요 · 막히면 로켓·네이팜으로 지원', 3);
 }
 function endPractice(kind) {
-  const E = S.escort, A = S.assault, sc = Math.max(0, S.score), ok = E ? E.state === 'done' : A && A.state === 'won';
-  const rows = A ? [['결과', ok ? '승리 · 적 기지 점령' : A.state === 'fail' ? '실패 · ' + (A.troops.some(q => q.hp > 0) ? '시간 초과' : '진격 부대 전멸') : kind === 'crash' ? '격추됨' : '중단'],
-    ['제압한 거점', `${A.cleared}/${A.pts.length}`], ['남은 아군', `${A.troops.filter(q => q.hp > 0).length}/${A.troops.length}명`], ['격파', S.kills], ['연습 점수', sc], ['기록', '연습이라 캠페인에는 남지 않아요']] : [['결과', ok ? (E.lost ? `완수 · 수송 헬기 ${E.lost}대 손실` : '완수 · 편대 전원 무사') : E && E.state === 'fail' ? '실패 · 편대 전멸' : kind === 'crash' ? '격추됨' : '중단'],
+  const E = S.escort, A = S.assault, sc = Math.max(0, S.score), ok = A ? A.state === 'won' : E && E.state === 'done';
+  const rows = A ? [['결과', ok ? '승리 · 적 기지 점령' : E && E.state === 'fail' && A.state !== 'go' && !A.troops.length ? '실패 · 수송 편대 전멸' : A.state === 'fail' ? '실패 · ' + (A.troops.some(q => q.hp > 0) ? '시간 초과' : '진격 부대 전멸') : kind === 'crash' ? '격추됨' : '중단'],
+    ...(E ? [['수송 헬기', `${E.n - E.lost}/${E.n}대 생존 · 보병 ${E.troops}명 투입`]] : []), ['엄호 보너스', '+' + (S.coverPts || 0)], ['제압한 거점', `${A.cleared}/${A.pts.length}`], ['남은 아군', `${A.troops.filter(q => q.hp > 0).length}/${A.troops.length}명`], ['격파', S.kills], ['연습 점수', sc], ['기록', '연습이라 캠페인에는 남지 않아요']] : [['결과', ok ? (E.lost ? `완수 · 수송 헬기 ${E.lost}대 손실` : '완수 · 편대 전원 무사') : E && E.state === 'fail' ? '실패 · 편대 전멸' : kind === 'crash' ? '격추됨' : '중단'],
     ['투입 보병', (E ? E.troops : 0) + '명'], ['격파', S.kills], ['연습 점수', sc], ['기록', '연습이라 캠페인에는 남지 않아요']];
   career = practice.saved; memCareer = practice.mem; practice = null;
-  $('rTitle').textContent = (A ? '진격' : '호위') + ' 연습 결과'; $('oResult').classList.remove('art');
+  $('rTitle').textContent = S.st.name + ' 결과'; $('oResult').classList.remove('art');
   $('rTable').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${esc(String(r[1]))}</td></tr>`).join('');
   $('bNext').textContent = '다시 하기'; resultPractice = true;
   ok ? SFX.clear() : SFX.over(); setMode('result');
@@ -1498,9 +1501,8 @@ function update(dt) {
   if (S.boss) updateBoss(S.boss, dt);
 
   updateRequests(dt); updateDrops(dt); updateRecon(dt); updateOps(dt); if (S.ended) return; updateEscort(dt);
-  updateAssault(dt); updateFires(dt);
-  if (S.practice && S.assault && (S.assault.state === 'won' || S.assault.state === 'fail')) { S.pracEnd = (S.pracEnd || 0) + dt; if (S.pracEnd > 4 && !S.ended) { S.ended = true; endSortie('rtb'); return; } }
-  if (S.practice && S.escort && (S.escort.state === 'done' || S.escort.state === 'fail')) { S.pracEnd = (S.pracEnd || 0) + dt; if (S.pracEnd > 4 && !S.ended) { S.ended = true; endSortie('rtb'); return; } }
+  updateAssault(dt); updateFires(dt); updateCover(dt);
+  if (S.practice && ((S.assault && (S.assault.state === 'won' || S.assault.state === 'fail')) || (S.escort && S.escort.state === 'fail' && (!S.assault || S.assault.state !== 'go')))) { S.pracEnd = (S.pracEnd || 0) + dt; if (S.pracEnd > 4 && !S.ended) { S.ended = true; endSortie('rtb'); return; } }
   for (const m of S.radio) m.t += dt; chatter(dt); updateBubbles(dt); updateAA(dt);
   // 아군
   for (const a of S.allies) updateAlly(a, dt);
@@ -1651,12 +1653,48 @@ const cargoLoadTarget = () => baseLoadTarget();
 const cargoChoices = () => S.posts.filter(p => !p.fallen).flatMap(p => p.needs.filter(nd => !nd.done && (nd.kind === 'ammo' || nd.kind === 'food'))
   .map(nd => ({ p, kind: nd.kind, m: S.missions.find(m => m.type === 'cargo' && m.o === p && m.kind === nd.kind) })));
 const radioable = g => g.kind === 'medevac' ? false : g.kind === 'retreat' ? g.started && !g.done && g.members.some(a => a.state === 'retreat') : groupLeft(g).length > 0;
+// ---------------- 엄호 영역: 엄호 대상 주변의 넓은 반투명 구역. 안에 있으면 보너스 ----------------
+function coverZone() {
+  const E = S.escort, A = S.assault;
+  if (A && A.state === 'go') { const l = A.troops.filter(q => q.hp > 0); if (l.length) { const x0 = Math.min(...l.map(q => q.x)) - 220, x1 = Math.max(A.front, ...l.map(q => q.x)) + 380;
+    let g = 1e9; for (let x = x0; x <= x1; x += 40) g = Math.min(g, gy(x)); return { kind: 'ground', x0, x1, y0: g - 420, y1: null, lbl: '지상 병력 엄호 영역' }; } }
+  if (E && ['fly', 'hold', 'land', 'unload'].includes(E.state)) { const l = E.helis.filter(c => c.alive && c.x > -100); if (l.length) {
+    return { kind: 'air', x0: Math.min(...l.map(c => c.x)) - 300, x1: Math.max(...l.map(c => c.x)) + 380, y0: Math.min(...l.map(c => c.y)) - 220, y1: Math.max(...l.map(c => c.y)) + 200, lbl: '편대 엄호 영역' }; } }
+  return null;
+}
+function inCover(z, x, y) { return z && x > z.x0 && x < z.x1 && y > z.y0 && y < (z.y1 ?? gy(x) + 5); }
+function updateCover(dt) {
+  const z = coverZone(), h = S.heli; S.cover = z; S.inCover = !!z && !h.dead && !h.wrecked && !S.pilot && inCover(z, h.x, h.y);
+  if (!S.inCover) { S.coverT = 0; return; }
+  S.coverT = (S.coverT || 0) + dt; if (S.coverT >= CONFIG.cover.every) { S.coverT -= CONFIG.cover.every; addScore(CONFIG.cover.bonus); S.coverPts = (S.coverPts || 0) + CONFIG.cover.bonus;
+    if (S.coverPts % (CONFIG.cover.bonus * 5) === 0) addFx('txt', h.x, h.y - 50, { txt: `엄호 +${CONFIG.cover.bonus * 5}`, c: '#7ee081', life: 1 }); }
+}
+function drawCover() {
+  const z = S.cover; if (!z) return; const x0 = z.x0 - S.camX, x1 = z.x1 - S.camX; if (x1 < -20 || x0 > W + 20) return;
+  const on = S.inCover, a = on ? 0.13 : 0.07, pulse = (Math.sin(S.t * 3) + 1) / 2;
+  ctx.save(); ctx.fillStyle = `rgba(126,224,129,${a})`; ctx.strokeStyle = `rgba(126,224,129,${on ? 0.55 : 0.3 + 0.15 * pulse})`; ctx.lineWidth = 2; ctx.setLineDash([10, 8]);
+  ctx.beginPath(); ctx.moveTo(x0, z.y0);
+  if (z.y1 == null) { ctx.lineTo(x1, z.y0); for (let x = z.x1; x >= z.x0; x -= 20) ctx.lineTo(x - S.camX, gy(x)); ctx.closePath(); }
+  else ctx.roundRect ? ctx.roundRect(x0, z.y0, x1 - x0, z.y1 - z.y0, 40) : ctx.rect(x0, z.y0, x1 - x0, z.y1 - z.y0);
+  ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+  const lx = clamp((x0 + x1) / 2, 90, W - 90), ly = Math.max(z.y0 + 14, 250 / (S.zoom || 1) + S.camY); ctx.font = `bold 12px ${FONT}`; ctx.textAlign = 'center'; const t = z.lbl + (on ? ' · 보너스 중' : '');
+  const tw = ctx.measureText(t).width + 14; ctx.fillStyle = '#000a'; ctx.fillRect(lx - tw / 2, ly - 9, tw, 18); ctx.fillStyle = on ? '#b8ffb0' : '#7ee081'; ctx.textBaseline = 'middle'; ctx.fillText(t, lx, ly); ctx.restore();
+}
 // ---------------- 지상 진격 작전 ----------------
 function newAssault(a) {
   const K = CONFIG.assault.kinds, mk = (x, kind) => ({ sp: true, kind, x, name: K[kind].n, hp: K[kind].hp, max: K[kind].hp, dead: false, fireT: rnd(1, 2), burst: 0, burstT: 0, shotT: 0, hurtT: 0, smokeT: 0 });
   const A = { state: 'wait', startAt: 6, front: 760, block: null, pts: a.pts.map(p => mk(p.x, p.kind)), base: mk(a.base, 'base'), troops: [], lost: 0, cleared: 0 };
-  for (let i = 0; i < CONFIG.assault.troops; i++) A.troops.push({ x: 760 - i * 26 - rnd(0, 10), off: i * 26 + rnd(0, 10), y: 0, dep: rnd(-3, 7), hp: CONFIG.assault.hp, anim: rnd(0, 1), face: 1, fireT: rnd(0.5, 2), shotT: 0, hurtT: 0, deadT: 0, leader: i === 0 });
   return A;
+}
+const newTroop = (x, leader = false) => ({ x, off: 0, y: gy(x), dep: rnd(-3, 7), hp: CONFIG.assault.hp, anim: rnd(0, 1), face: 1, fireT: rnd(0.5, 2), shotT: 0, hurtT: 0, deadT: 0, leader, tx: x });
+// 보병이 다 내리면 '헬기 호위' → '지상 병력 엄호'로 임무가 넘어간다
+function assaultBegin() {
+  const A = S.assault; if (!A || A.state !== 'wait') return;
+  const live = A.troops.filter(q => q.hp > 0); if (!live.length) { A.state = 'fail'; return; }
+  A.front = Math.max(...live.map(q => q.x)) + 30; live.sort((a, b) => b.x - a.x).forEach((q, i) => { q.off = 20 + i * 24 + rnd(0, 8); q.leader = i === 0; });
+  A.state = 'go'; const m = { type: 'assault', o: A }; S.missions.unshift(m); A.m = m;
+  banner('임무 전환 · 지상 병력 엄호', `보병 ${live.length}명이 적 기지로 진격해요 · 막히면 지원 요청`, 3);
+  radio('ally', '진격 부대', `보병 ${live.length}명 전개 완료! 적 기지로 진격한다. 하늘에서 엄호 바란다!`); FX2.radio();
 }
 const spList = () => S.assault ? [...S.assault.pts, S.assault.base].filter(p => !p.dead) : [];
 const spBox = p => { const k = CONFIG.assault.kinds[p.kind], g = gy(p.x); return { x0: p.x - k.w, x1: p.x + k.w, y0: g - k.h, y1: g + 4 }; };
@@ -1672,8 +1710,7 @@ function updateAssault(dt) {
   const A = S.assault, C = CONFIG.assault; if (!A || S.ended) return;
   for (const q of A.troops) { q.y = gy(q.x) + q.dep + dOff(q.dep); q.shotT -= dt; q.hurtT -= dt; if (q.hp <= 0) q.deadT += dt; }
   for (const p of [...A.pts, A.base]) { p.shotT -= dt; p.hurtT -= dt; if (p.dead && Math.random() < dt * 2) addFx('smoke', p.x + rnd(-30, 30), gy(p.x) - rnd(10, 50), { life: 1.4 }); }
-  if (A.state === 'wait') { if ((S.st.timeLimit || 360) - S.timeLeft >= A.startAt) { A.state = 'go'; const m = { type: 'assault', o: A }; S.missions.unshift(m); A.m = m;
-      banner('지상 진격 개시!', `아군 ${A.troops.length}명이 적 기지로 전진해요 · 막히면 지원 요청`, 3); radio('hq', '본부', `진격 부대 전진 개시. ${sign()}, 하늘에서 길을 열어 줘라. 시간 안에 적 기지를 점령해야 한다.`); FX2.radio(); } return; }
+  if (A.state === 'wait') { for (const q of A.troops) if (q.hp > 0 && Math.abs(q.tx - q.x) > 2) { q.x += Math.sign(q.tx - q.x) * Math.min(Math.abs(q.tx - q.x), 60 * dt); q.anim += dt * 1.3; } return; }
   if (A.state !== 'go') return;
   const live = A.troops.filter(q => q.hp > 0);
   if (!live.length) { A.state = 'fail'; finishMission(A.m, false); radio('hq', '본부', '진격 부대와 연락 두절… 진격 실패다.'); return; }
@@ -1828,13 +1865,13 @@ function updateEscort(dt) {
   if (E.state === 'fly' && live.length && live.every(c => c.landed)) { E.state = 'unload'; E.unT = 0; radio('ally', E.name + ' 1', '착륙! 보병 하차 중!'); }
   if (E.state === 'unload') { E.unT += dt;
     for (const c of live) { const want = Math.min(C.troops, Math.floor(E.unT / 0.6) + 1); c.out = c.out || 0;
-      while (c.out < want) { c.out++; const tx = c.x + rnd(-40, 40) + (c.out % 2 ? 1 : -1) * rnd(60, 170); S.sfTeam.push({ guard: true, esc: true, x: c.x + rnd(-10, 10), tx, y: 0, dep: rnd(-2, 5), state: 'run', face: 1, anim: rnd(0, 1), fireT: rnd(0.5, 2), shotT: 0 }); E.troops++; } }
-    if (E.unT > C.troops * 0.6 + 1.2) { E.state = 'return'; E.delivered = live.length; addScore(C.score * live.length); S.covers++;
-      banner('보병 투입 완료!', `수송 헬기 ${live.length}대 착륙 · 보병 ${E.troops}명 · +${C.score * live.length}`, 2.4); radio('ally', E.name + ' 1', '보병 전원 하차! 귀환한다. 엄호 고맙다!'); FX2.radio(); } }
-  if (E.state === 'return' && live.every(c => c.x < BASE_X + 60)) { E.state = 'done'; E.helis = E.helis.filter(c => !c.alive && c.falling); const all = E.lost === 0;
-    if (all) { addScore(C.allBonus); banner('호위 임무 완수!', `편대 전원 무사 귀환 +${C.allBonus}`, 2.4); }
-    finishMission(E.m, true); }
-  if (!live.length && escortLive()) { const before = E.state; E.state = 'fail'; if (E.m) finishMission(E.m, before === 'return'); if (before !== 'return') radio('hq', '본부', `${E.name} 편대 전멸… 보병 투입 실패다.`); }
+      while (c.out < want) { c.out++; const tx = c.x + rnd(-40, 40) + (c.out % 2 ? 1 : -1) * rnd(60, 170);
+        if (S.assault) { const q = newTroop(c.x + rnd(-10, 10)); q.tx = tx; S.assault.troops.push(q); }
+        else S.sfTeam.push({ guard: true, esc: true, x: c.x + rnd(-10, 10), tx, y: 0, dep: rnd(-2, 5), state: 'run', face: 1, anim: rnd(0, 1), fireT: rnd(0.5, 2), shotT: 0 }); E.troops++; } }
+    if (E.unT > C.troops * 0.6 + 1.2) { E.state = 'return'; E.delivered = live.length; const add = C.score * live.length + (E.lost ? 0 : C.allBonus); addScore(add); S.covers++;
+      radio('ally', E.name + ' 1', '보병 전원 하차! 귀환한다. 엄호 고맙다!'); finishMission(E.m, true, true); assaultBegin(); } }
+  if (E.state === 'return' && live.every(c => c.x < BASE_X + 60)) { E.state = 'done'; E.helis = E.helis.filter(c => !c.alive && c.falling); }
+  if (!live.length && escortLive()) { const before = E.state; E.state = 'fail'; if (before !== 'return') { if (S.missions.includes(E.m)) finishMission(E.m, false); radio('hq', '본부', `${E.name} 편대 전멸… 보병 투입 실패다.`); if (S.assault && S.assault.state === 'wait') S.assault.state = 'fail'; } }
 }
 function escortFall(c, dt) {
   c.vy = (c.vy || 40) + 260 * dt; c.y += c.vy * dt; c.x += (c.face || 1) * 40 * dt; c.spin += dt * 2.4;
@@ -2047,10 +2084,10 @@ function smokeIcon(g) {
 const smokeHTML = g => { const s = smokeIcon(g); return s ? `<span class="smk" style="background:${s.css}" title="${s.name} 연막"></span><span class="smkN">${s.name} 연막</span> ` : ''; };
 function missionText(m) {
   if (m.type === 'assault') { const A = m.o, al = A.troops.filter(q => q.hp > 0).length, left = spList().length;
-    return { t: '지상 진격 · 적 기지 점령', d: `아군 ${al}/${A.troops.length}명 · ${A.block ? A.block.name + '에 막혀 지원 요청 · 로켓·네이팜으로 제압' : '진격 중'} · 남은 거점 ${left}` }; }
+    return { t: '지상 병력 엄호 · 적 기지 점령', d: `엄호 보너스 +${S.coverPts || 0} · 아군 ${al}/${A.troops.length}명 · ${A.block ? A.block.name + '에 막혀 지원 요청 · 로켓·네이팜으로 제압' : '진격 중'} · 남은 거점 ${left}` }; }
   if (m.type === 'escort') { const E = m.o, l = E.helis.filter(c => c.alive).length;
     const st = { fly: 'LZ로 비행 중 · 지상 적을 먼저 제거하세요', hold: 'LZ에 적! 착륙 지점 주변을 정리하세요', land: '착륙 중', unload: '보병 하차 중 · 엄호!', 'return': '귀환 중 · 기지까지 엄호' }[E.state] || '';
-    return { t: `수송 헬기 호위 · ${E.name} 편대`, d: `그린백 ${l}/${E.n}대 · ${st} · 편대 주변 격파는 점수 인정` }; }
+    return { t: `수송 헬기 호위 · ${E.name} 편대`, d: `엄호 보너스 +${S.coverPts || 0} · 그린백 ${l}/${E.n}대 · ${st} · 편대 주변 격파는 점수 인정` }; }
   if (m.type === 'reinf') { const ab = aboard(m), nd = m.nd;
     return { t: `보충병 수송 · ${m.o.name}`, d: ab ? `보충병 ${ab}명 탑승 · ${m.o.name} 근처에 착륙 (${nd.got}/${nd.n}명)` : `기지에 착륙해 보충병 태우기 → ${m.o.name} (${nd.got}/${nd.n}명, 자리 ${HC.seats}개라 여러 번)` }; }
   if (m.type === 'obs') { const ab = aboard(m);
@@ -2102,8 +2139,10 @@ function dropMission(m) {
   if (m.type === 'cargo' || m.type === 'reinf' || m.type === 'obs') S.heli.pax = S.heli.pax.filter(q => q.m !== m); // 실은 화물·인원은 기지에 두고
   S.missions = S.missions.filter(x => x !== m); FX2.radioNo();
 }
-function finishMission(m, ok) {
+function finishMission(m, ok, quiet = false) {
+  if (!S.missions.includes(m)) return;
   S.missions = S.missions.filter(x => x !== m);
+  if (ok && quiet) { S.doneMissions++; addScore(CONFIG.mission.bonus); addStress(CONFIG.stress.mission); return; }
   if (ok) {
     S.doneMissions++; addScore(CONFIG.mission.bonus); FX2.radio(); addStress(CONFIG.stress.mission);
     if (m.type === 'rescue' && m.o.kind === 'medevac') { const nd = m.o.post.needs.find(n => n.kind === 'medevac'); if (nd) nd.done = true; }
@@ -3899,7 +3938,7 @@ function drawHUD() {
     const y = 154 + (h.job ? 24 : 0); let t = null, c = '#ffd166';
     if (S.raid && S.raid.state === 'on') { t = `기지 습격! 적 ${S.raid.left}명 · 기지 ${Math.ceil(S.raid.baseHp)}%${S.raid.eta > 0 ? ` · 도착 ${Math.ceil(S.raid.eta)}초` : ' · 기지 공격 중!'}`; c = Math.floor(S.t * 3) % 2 ? '#ff6b5b' : '#ffd0c4'; }
     else if (S.order) { t = S.order.kind === 'engage' ? `본부: 교전 허가 ${Math.ceil(S.order.t)}초` : `본부: 교전 금지 ${Math.ceil(S.order.t)}초`; c = S.order.kind === 'engage' ? '#ff9f43' : '#9fd0ff'; }
-    else if (S.assault && S.assault.state === 'go') { const A = S.assault, al = A.troops.filter(q => q.hp > 0).length, bp = A.block; t = `진격 · 아군 ${al}/${A.troops.length}명${bp ? ' · ' + bp.name + '에 막힘!' : ''}`; c = bp && Math.floor(S.t * 3) % 2 ? '#ff9f43' : '#ffd166'; }
+    else if (S.assault && S.assault.state === 'go') { const A = S.assault, al = A.troops.filter(q => q.hp > 0).length, bp = A.block; t = `지상 엄호 · 아군 ${al}/${A.troops.length}명${bp ? ' · ' + bp.name + '에 막힘!' : ''}`; c = bp && Math.floor(S.t * 3) % 2 ? '#ff9f43' : '#ffd166'; }
     else if (S.contact) { t = tut() ? '적 발견 · 교신(F)으로 보고' : '적 발견 · 본부 보고'; c = Math.floor(S.t * 3) % 2 ? '#ffd166' : '#fff4d6'; }
     if (t) { const w = ctx.measureText(t).width + 16; ctx.fillStyle = '#000a'; ctx.fillRect(12, y - 2, w, 20); ctx.fillStyle = c; ctx.fillText(t, 20, y + 2); }
   }
@@ -3954,8 +3993,8 @@ function drawHUD() {
 // 임무 목표 지점: 싣기 전이면 기지, 실었으면 목적지
 function missionGoal(m) {
   const o = m.o; let x = o.x, lbl = '';
-  if (m.type === 'assault') { const A = o; return { x: A.block ? A.block.x : A.front + 200, lbl: A.block ? '지원 요청 · ' + A.block.name : '진격 엄호' }; }
-  if (m.type === 'escort') { const l = o.helis.filter(c => c.alive); x = o.state === 'hold' ? o.lz : l.length ? l.reduce((s, c) => s + c.x, 0) / l.length : o.lz; return { x: Math.max(BASE_X, x), lbl: o.state === 'hold' ? 'LZ 정리' : '편대 호위' }; }
+  if (m.type === 'assault') { const A = o; return { x: A.block ? A.block.x : A.front - 60, lbl: A.block ? '지원 요청 · ' + A.block.name : '지상 병력 엄호', zone: !A.block }; }
+  if (m.type === 'escort') { const l = o.helis.filter(c => c.alive); x = o.state === 'hold' ? o.lz : l.length ? l.reduce((s, c) => s + c.x, 0) / l.length : o.lz; return { x: Math.max(BASE_X, x), lbl: o.state === 'hold' ? 'LZ 정리' : '편대 호위', zone: o.state !== 'hold' }; }
   if (m.type === 'cargo' || m.type === 'reinf' || m.type === 'obs') { if (!aboard(m)) { x = BASE_X; lbl = '기지에서 싣기'; } else lbl = o.name || ''; }
   else if (m.type === 'insert') { if (!sfAboard(o)) { x = BASE_X; lbl = '기지에서 태우기'; } else lbl = '투입 지점'; }
   else if (m.type === 'rescue') { const l = groupLeft(o);
@@ -3976,6 +4015,7 @@ function drawGoalMarkers() {
     const g = missionGoal(m), col = i ? '#9fd0ff' : '#7ee081', rgb = i ? '159,208,255' : '126,224,129';
     const sx = (g.x - S.camX) * S.zoom, gyv = (gy(g.x) - S.camY) * S.zoom, near = Math.abs(g.x - h.x) < 140;
     const dist = Math.round(Math.abs(g.x - h.x) / 10), tag = `임무 ${i + 1}${g.lbl ? ' · ' + g.lbl : ''}`;
+    if (g.zone && sx > -200 && sx < W + 200) return; // 엄호 임무: 화면 안에선 반투명 엄호 영역으로 표시
     if (sx > 40 && sx < W - 40) { // 화면 안: 빛기둥 + 튀는 화살표
       const top = Math.max(150, gyv - 190);
       const gr = ctx.createLinearGradient(0, top, 0, gyv); gr.addColorStop(0, `rgba(${rgb},0)`); gr.addColorStop(1, `rgba(${rgb},${0.18 + 0.22 * pulse})`);
@@ -4022,6 +4062,7 @@ function draw() {
   for (const p of S.posts) drawPost(p);
   if (S.assault) { for (const p of [...S.assault.pts, S.assault.base]) drawSP(p); }
   for (const f of S.fires) drawFire(f);
+  drawCover();
   if (S.boss) drawBoss(S.boss);
   const hh = S.heli, people = [...S.allies.map(a => ({ wx: a.x, y: a.y, d: () => drawAlly(a) })), ...S.enemies.map(e => ({ wx: e.x, y: e.y, d: () => drawEnemy(e) })),
     ...S.sfTeam.map(m => ({ wx: m.x, y: m.y, d: () => drawSF(m) })),

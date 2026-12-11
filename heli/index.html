@@ -6,11 +6,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="헬기작전">
+<meta name="apple-mobile-web-app-title" content="강철계란">
 <meta name="theme-color" content="#0c0f16">
 <meta name="asset-base" content="../assets/">
-<title>헬기작전</title>
-<meta name="claude:search" content="헬기작전은 브라우저에서 바로 하는 1980년대 아케이드풍 횡스크롤 헬기 구출 게임입니다. 아군 헬기를 몰고 전장 위를 날며 기관총과 로켓으로 적을 막고, 착륙해서 고립된 아군 분대를 태워 기지로 데려옵니다. 손그림 스프라이트, 칩튠 효과음, 모바일 가상 스틱 지원.">
+<title>강철계란</title>
+<meta name="claude:search" content="강철계란은 브라우저에서 바로 하는 1980년대 아케이드풍 횡스크롤 헬기 구출 게임입니다. 아군 헬기를 몰고 전장 위를 날며 기관총과 로켓으로 적을 막고, 착륙해서 고립된 아군 분대를 태워 기지로 데려옵니다. 손그림 스프라이트, 칩튠 효과음, 모바일 가상 스틱 지원.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
 <style>
 :root{color-scheme:dark;--bg:#0c0f16;--ink:#f3e6c8;--acc:#ffb347;--red:#e8453c}
@@ -27,6 +27,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;background:#111}
 .ov{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2.2%;text-align:center;background:#07090fd0;z-index:8;padding:4%}
 .ov.on{display:flex}
 #oTitle{background:linear-gradient(#07090f99,#07090fd8)}
+.ov h1.ttl{font-size:clamp(44px,11vw,120px);letter-spacing:8px;margin-bottom:4%}
+#oPause .mpanel,#oLog .mpanel{align-items:center}
+#oPause .keys{text-align:left}
+#logBody .lv{border-left:3px solid #ffb34788;padding:2px 0 6px 12px;margin:6px 0}
+#logBody .lv b{color:#ffd166}#logBody .lv small{color:#9fa7b8;margin-left:8px}
+#logBody .lv ul{margin:4px 0 0;padding-left:18px;color:#e6dcc4;font-size:14px;line-height:1.6}
 .ov h1{font-size:clamp(30px,7vw,78px);margin:0;color:var(--acc);text-shadow:4px 4px 0 #6b1d14,0 0 24px #ff7a2a66;letter-spacing:2px;line-height:1.05}
 .ov h2{font-size:clamp(20px,3.6vw,40px);margin:0;color:var(--acc);text-shadow:3px 3px 0 #6b1d14}
 .ov p{margin:0;font-size:clamp(11px,1.7vw,17px);max-width:64ch;color:#d9cfb8}
@@ -240,16 +246,16 @@ body.portrait #bL{order:1!important}body.portrait #bBaseAct{order:2!important}bo
 <div id="aimLayer"><div id="aimTop">포격 지점을 누르세요 <button class="btn" id="aimCancel">취소</button></div></div>
 <div class="top"><button class="btn" id="bFull" style="display:none">전체화면</button><button class="btn" id="bQuit" style="display:none">중단</button><button class="btn" id="bMission" style="display:none">임무 <span id="msN">0/2</span><i class="pc">T</i></button><button class="btn" id="bPause" style="display:none"><span id="bPauseT">일시정지</span><i class="pc">P</i></button><button class="btn" id="bSound"><span id="bSoundT">소리 켬</span><i class="pc">M</i></button></div>
 <div class="ov on" id="oTitle">
-  <h1>헬기작전</h1>
-  <p>조종사를 골라 작전 지도의 지역을 하나씩 되찾으세요. 지역마다 점수를 모으면 아군 지역이 되고, 깊이 들어갈수록 대공포·미사일·장갑차가 기다려요. 제한시간 동안 정찰 비행을 하며 진지·낙오병·특수부대와 무전으로 교신해 임무를 고르고, 적을 만나면 본부의 교전/회피 명령을 따르세요. 출격할수록 경력과 훈장이 쌓이고, 스트레스는 술집에서 풀어요.</p>
+  <h1 class="ttl">강철계란</h1>
   <p id="tWho"></p>
-  <div class="row"><button class="btn big" id="bStart" aria-label="시작"><span id="bStartT">새로 시작</span></button><button class="btn big" id="bReset" style="display:none">초기화</button><button class="btn big" id="tColl">콜렉션</button><button class="btn big" id="tPrac">임무 연습</button></div>
-  <p class="keys">무전(F): 진지 위 → 요청(탄약·식량·부상자) · 연막/후퇴 부대 위 → 구조·엄호 요청 · 적이 보일 때 → 본부 보고(교전 허가면 격파 점수, 교전 금지면 피해서 이동) · 관측(X): 지금 위치에 관측 영역 지정<br><span class="pc">PC: WASD 또는 방향키로 비행 · 기관총은 앞쪽 적을 자동 조준 · 끝까지 내려가면 착륙 · 스페이스/E 로켓 · Q 탄약 투하 · R 연막 투하 · F 교신 · X 관측 영역 · V/B 무전 응답(수락/거절) · G 포격 요청(지점 지정) · T 임무 · C 조종사 하차/탑승(착륙 중) · P 일시정지 (화면 버튼도 함께 사용 가능) · M 소리<br></span>모바일: 왼쪽 가상 스틱으로 비행 · 오른쪽 버튼으로 로켓·탄약·연막·무전(교신·포격 요청)<br>앞으로 기울면 빨라지지만 고도가 조금씩 내려가요 · 조작하지 않으면 제자리에서 천천히 내려앉아요 · 보급품은 기지에 착륙해 있는 동안 하나씩 채워져요 · 연료는 날면서 줄고 기지에서 채워요. 연료가 떨어지거나 기체가 부서지면 추락 — 평평한 땅에 천천히 닿으면 불시착해 조종사가 탈출하고, 기지로 걸어가면 예비 헬기를 받아요<br>높이 오르면 화면이 넓게 축소되고, 낮게 내려오면 다시 확대돼요<br>정찰: 교신(F)을 누른 자리를 중심으로 관측 영역이 생겨요. 그 영역(땅에서 점선 위까지) 안을 날며 제한시간 안에 관측을 채우면(낮게 날수록 빨리 차요) 포격 요청(G)이 켜지고, 누르면 그 지역에 아군 포격이 쏟아져요. 잠시 피했다 돌아와도 이어서 관측 · 관측 영역은 한 번에 하나만</p>
+  <div class="row"><button class="btn big" id="bStart" aria-label="시작"><span id="bStartT">새로 시작</span></button><button class="btn big" id="tPrac">임무 연습</button><button class="btn big" id="tColl">콜렉션</button></div>
+  <div class="row"><button class="btn" id="tLog">빌드 로그</button><button class="btn" id="bReset" style="display:none">초기화</button></div>
 </div>
+<div class="ov" id="oLog"><div class="mpanel scroll"><div class="mhead"><h2>빌드 로그</h2><button class="btn" id="logX">✕ 닫기</button></div><div id="logBody"></div></div></div>
 <div class="ov" id="oMission"><div class="mpanel scroll"><div class="mhead"><h2 id="msTitle">임무</h2><button class="btn" id="msX" aria-label="임무 창 닫기">✕ 닫기<i class="pc">T</i></button></div><div id="msBody"></div><div class="row"><button class="btn big" id="msClose">닫기</button></div></div></div>
 <div class="ov" id="oPrac"><h2>임무 연습</h2><div class="row" id="pracKinds"></div><p id="pracDesc"></p><p>연습 기록은 캠페인(경력·작전 지도·기체 상태·봉급)에 남지 않아요. 헬기 4종 모두 고를 수 있어요.</p>
 <div class="row" id="pracHelis"></div><div class="row"><button class="btn big" id="pracBack">돌아가기</button></div></div>
-<div class="ov" id="oPause"><h2>일시정지</h2><div class="row"><button class="btn big" id="bResume">계속</button><button class="btn big" id="bTitle1">작전 중단</button></div></div>
+<div class="ov" id="oPause"><div class="mpanel scroll"><h2>일시정지</h2><div class="row"><button class="btn big" id="bResume">계속</button><button class="btn big" id="bTitle1">작전 중단</button></div><h3>조작법</h3><p class="keys">무전(F): 진지 위 → 요청(탄약·식량·부상자) · 연막/후퇴 부대 위 → 구조·엄호 요청 · 적이 보일 때 → 본부 보고(교전 허가면 격파 점수, 교전 금지면 피해서 이동) · 관측(X): 지금 위치에 관측 영역 지정<br><span class="pc">PC: WASD 또는 방향키로 비행 · 기관총은 앞쪽 적을 자동 조준 · 끝까지 내려가면 착륙 · 스페이스/E 로켓 · Q 탄약 투하 · R 연막 투하 · N 네이팜 투하 · F 교신 · X 관측 영역 · V/B 무전 응답(수락/거절) · G 포격 요청(지점 지정) · T 임무 · C 조종사 하차/탑승(착륙 중) · P 일시정지 (화면 버튼도 함께 사용 가능) · M 소리<br></span>모바일: 왼쪽 가상 스틱으로 비행 · 오른쪽 버튼으로 로켓·탄약·연막·네이팜·무전(교신·관측·포격 요청)<br>앞으로 기울면 빨라지지만 고도가 조금씩 내려가요 · 조작하지 않으면 제자리에서 천천히 내려앉아요 · 보급품은 기지에 착륙해 있는 동안 하나씩 채워져요 · 연료는 날면서 줄고 기지에서 채워요. 연료가 떨어지거나 기체가 부서지면 추락 — 평평한 땅에 천천히 닿으면 불시착해 조종사가 탈출하고, 기지로 걸어가면 예비 헬기를 받아요<br>높이 오르면 화면이 넓게 축소되고, 낮게 내려오면 다시 확대돼요<br>정찰: 관측(X)을 누른 자리를 중심으로 관측 영역이 생겨요. 그 영역(땅에서 점선 위까지) 안을 날며 제한시간 안에 관측을 채우면(낮게 날수록 빨리 차요) 포격 요청(G)이 켜지고, 누르면 그 지역에 아군 포격이 쏟아져요. 잠시 피했다 돌아와도 이어서 관측 · 관측 영역은 한 번에 하나만<br>기지 안: ← → (모바일 ◀ ▶)로 걷고, 사람·물건 앞에서 ↑ 또는 탭으로 대화·조사<br>엄호 임무: 초록 반투명 엄호 영역 안에 있으면 초당 보너스 · 기관총 진지·벙커는 로켓과 네이팜으로</p></div></div>
 <div class="ov" id="oQuit"><h2>작전을 중단할까요?</h2><p>이번 출격 기록은 경력에 남지 않아요.</p><div class="row"><button class="btn big" id="bQuitYes">본부로</button><button class="btn big" id="bQuitNo">계속 비행</button></div></div>
 <div class="ov" id="oResult"><div class="rpanel scroll"><h2 id="rTitle">작전 완료</h2><table id="rTable"></table><div class="row"><button class="btn big" id="bNext">기지로</button></div></div><img id="rArt" alt=""></div>
 <div class="ov" id="oReset"><h2>모든 기록을 지울까요?</h2><p>조종사·경력·훈장·작전 지도·동료와의 대화 진행이 모두 지워지고 캐릭터 선택부터 다시 시작해요.</p><div class="row"><button class="btn big" id="bResetYes">초기화</button><button class="btn big" id="bResetNo">취소</button></div></div>
@@ -560,11 +566,11 @@ addEventListener('keydown', e => {
   const k = keyOf(e);
   if (game.mode === 'bar') { if (!e.repeat) { const l = BAR_KEYS.findIndex(ks => ks.includes(k)); if (l >= 0) { e.preventDefault(); barPush(l); } } return; }
   if (game.mode === 'base') { if ([' ', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(k)) e.preventDefault(); keys[k] = true;
-    if (!e.repeat) { if (k === 'e' || k === ' ' || k === 'enter' || k === 'f') baseInteract(); else if (k === 'c' || k === 'i') openColl('story', 'base'); else if (k === 'm') toggleSound(); } return; }
+    if (!e.repeat) { if (k === 'arrowup' || k === 'w' || k === 'e' || k === ' ' || k === 'enter' || k === 'f') baseInteract(); else if (k === 'c' || k === 'i') openColl('story', 'base'); else if (k === 'm') toggleSound(); } return; }
   if (['sleep', 'shop', 'coll', 'view'].includes(game.mode)) { if (!e.repeat) { if (k === 'escape') { if (game.mode === 'coll' && collRet === 'brief') openBrief(); else setMode(game.mode === 'view' ? 'coll' : game.mode === 'coll' ? collRet : 'base'); } else if (game.mode === 'sleep' && (k === 'enter' || k === ' ' || k === 'e')) doSleep(); } return; }
   if (game.mode === 'adv') { if (!e.repeat) { e.preventDefault(); if (k === ' ' || k === 'enter') advNext(); else if (/^[1-4]$/.test(k)) advPick(+k - 1); else if (k === 'escape') closeAdv(); } return; }
   if (game.mode === 'brief') { if (!e.repeat) { if (k === 'enter' || k === ' ') { e.preventDefault(); briefGo(); } else if (k === 'escape') enterBase(); else if (BRIEF_MOVE[k]) { e.preventDefault(); briefMove(BRIEF_MOVE[k]); } } return; }
-  if (game.mode === 'reset' || game.mode === 'prac') { if (k === 'escape') setMode('title'); return; }
+  if (game.mode === 'reset' || game.mode === 'prac' || game.mode === 'log') { if (k === 'escape') setMode('title'); return; }
   if (game.mode === 'hub' || game.mode === 'create') { if (k === 'm') toggleSound(); return; }
   if ([' ', 'arrowup', 'arrowleft', 'arrowright', 'arrowdown'].includes(k)) e.preventDefault();
   keys[k] = true;
@@ -944,13 +950,15 @@ function endPractice(kind) {
   $('bNext').textContent = '다시 하기'; resultPractice = true;
   ok ? SFX.clear() : SFX.over(); setMode('result');
 }
+const BUILD_LOG = [{"v": "v50", "d": "12-11", "t": "강철계란", "i": ["게임 이름을 “강철계란”으로 바꾸고 시작 화면을 타이틀과 메뉴만 남기도록 정리", "변경 사항을 모은 빌드 로그 페이지 추가", "조작법은 일시정지 화면에서 안내", "기지 안은 좌우로만 걷고, 앞에 있는 사람·물건과 ↑ 또는 탭으로 대화·조사"]}, {"v": "v49", "d": "12-11", "t": "비행 상한 수정", "i": ["산이 없는 작전에서 헬기가 화면 가운데 위로 못 오르던 버그 수정", "상한 근처에서는 헬기가 화면 위쪽까지 올라감"]}, {"v": "v48", "d": "12-11", "t": "호위 → 지상 병력 엄호", "i": ["Green Bag 편대가 내려 준 보병이 그대로 적 기지로 진격, 임무가 자동으로 지상 병력 엄호로 전환", "엄호 대상 주변을 초록 반투명 영역으로 표시, 안에 있으면 보너스", "연습 모드: 호위 → 지상 엄호 / 지상 엄호만"]}, {"v": "v47", "d": "12-11", "t": "지상 진격 · 네이팜", "i": ["기관총 진지·벙커에 막히면 지원 요청, 적 기지를 점령하면 승리", "새 장비 네이팜 수류탄(N)", "안내 문구를 화면 가운데에서 무전 기록 아래로 옮기고 키 안내는 처음 몇 번만"]}, {"v": "v46", "d": "12-11", "t": "임무 연습", "i": ["시작 화면에서 바로 하는 연습 모드(캠페인 기록에 영향 없음)"]}, {"v": "v45", "d": "12-11", "t": "수송 헬기 호위", "i": ["격전·적 후방에서 Green Bag 편대 호위 임무", "9/8 질주 행진 비행 음악(직접 합성)"]}, {"v": "v44", "d": "12-11", "t": "헬기 해금 · 정비", "i": ["처음엔 Love Ball만, 지역을 확보할 때마다 한 종씩 해금", "기체 상태 6단계 유지, 하룻밤에 2단계 정비"]}, {"v": "v43", "d": "12-11", "t": "헬기 4종", "i": ["Love Ball · Thunder Egg · Green Bag · Lunch Box", "로켓 발사기 연사, Lunch Box 전방 기관총 4정"]}, {"v": "v42", "d": "12-11", "t": "기지 어드벤처 · 콜렉션", "i": ["기지 안을 걸으며 동료·PX병과 대화, 술집, 숙소에서 잠자기", "이야기·사진·기록·도색·복장 콜렉션", "목표 지점 화살표, 지역 확보 점수 누적"]}, {"v": "v41", "d": "12-11", "t": "작전 지도 · 반격", "i": ["3×3 헥스 작전 지도, 지역 난이도별 위협, 동료와의 비리 대화", "아군 지역 보너스, 적 반격과 방어 작전"]}, {"v": "v40", "d": "12-11", "t": "캐릭터 선택", "i": ["이어서 하기·초기화, 조종사 두 명 중 선택"]}, {"v": "v39", "d": "12-11", "t": "기지 습격 · 엄폐물", "i": ["무작위 기지 습격, 바위·덤불 엄폐물, 벙커 탑승 연출, 연막 색 아이콘", "술집 3줄 미니게임, 화물은 병사가 직접 날라야 완수"]}, {"v": "v38", "d": "12-11", "t": "조종사 · 구조", "i": ["새 캐릭터 그림, 조종사 권총 탄창, 구조 헬기 요청", "즉석 지원(임무 없이 부상병 후송), 경착륙 탈출", "관측 영역 지정을 X 키로 분리"]}, {"v": "v37", "d": "12-11", "t": "헬기 그림 교체", "i": ["로터 회전·방향 전환 애니메이션"]}, {"v": "v36", "d": "12-11", "t": "무전 · 보급", "i": ["화면 위 무전 기록과 응답 버튼, 동료 잡담·적 감청", "탑재량별 연료, 기지 보급 선택, 보충병·관측조 수송, 숨은 특수부대 연막", "부상병 부축, 병사 말풍선, 대공포·대공미사일", "화물 싣기·전달, 기체 내구도 단계"]}, {"v": "v30", "d": "12-11", "t": "조종사 육성", "i": ["본부(경력·훈장·능력치), 매번 새로 만들어지는 작전과 제한시간", "진지 요청, 본부 교전·회피 명령, 후퇴 엄호, 포위 해제, 스트레스·행운, 술집"]}, {"v": "v20", "d": "12-10", "t": "비행 감각", "i": ["바람, 조작이 없으면 천천히 하강, 고도에 따른 줌", "착륙 시 비스듬한 지상 시점, 조종사 하차·도보", "연료·추락·불시착·예비 헬기"]}, {"v": "v10", "d": "12-10", "t": "임무 시스템", "i": ["무전 교신과 임무 목록, 관측 영역과 포격 요청(지점 지정)", "특수부대 투입, 기지 앞 방어 초소", "한글 입력 상태에서도 키 동작"]}, {"v": "v1", "d": "12-10", "t": "첫 빌드", "i": ["에셋으로 만든 헬기 구출 게임", "기울여 전진, 부상병 구조, 탄약·연막 투하, 산악 지형, 세로 화면 지원, 효과음"]}];
+function renderLog() { $('logBody').innerHTML = BUILD_LOG.map(e => `<div class="lv"><b>${e.v} · ${esc(e.t)}</b><small>${e.d}</small><ul>${e.i.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join(''); }
 let resultPractice = false;
 function leavePractice() { if (practice) { career = practice.saved; memCareer = practice.mem; practice = null; } S = null; setMode('title'); }
 function setMode(m) {
   game.mode = m; document.body.classList.toggle('ingame', m === 'play' || m === 'pause' || m === 'quit' || m === 'mission');
   $('oMission').classList.toggle('on', m === 'mission');
   $('aimLayer').classList.toggle('on', m === 'play' && !!(S && S.aim));
-  $('oTitle').classList.toggle('on', m === 'title'); $('oPrac').classList.toggle('on', m === 'prac');
+  $('oTitle').classList.toggle('on', m === 'title'); $('oPrac').classList.toggle('on', m === 'prac'); $('oLog').classList.toggle('on', m === 'log'); if (m === 'log') renderLog();
   $('oHub').classList.toggle('on', m === 'hub'); $('oCreate').classList.toggle('on', m === 'create'); $('oBar').classList.toggle('on', m === 'bar');
   $('oBrief').classList.toggle('on', m === 'brief'); $('oAdv').classList.toggle('on', m === 'adv'); $('oReset').classList.toggle('on', m === 'reset');
   for (const [id, k] of [['oSleep', 'sleep'], ['oShop', 'shop'], ['oColl', 'coll'], ['oView', 'view']]) $(id).classList.toggle('on', m === k);
@@ -3361,13 +3369,13 @@ function drawBaseScene() {
     if (near && near.kind === 'npc' && near.npc === n || st) bText(d.n(), n.x, F - 136, st ? (st.main ? '#ffd166' : '#9fd0ff') : '#cfd6e4', 12);
   }
   if (B.say) { const n = B.say.npc; ctx.font = `13px ${FONT}`; const tw = ctx.measureText(B.say.text).width + 16; ctx.fillStyle = '#f3ede2'; ctx.fillRect(n.x - tw / 2, F - 182, tw, 24); ctx.beginPath(); ctx.moveTo(n.x - 6, F - 158); ctx.lineTo(n.x, F - 150); ctx.lineTo(n.x + 6, F - 158); ctx.fill(); ctx.fillStyle = '#2a2418'; ctx.textAlign = 'center'; ctx.fillText(B.say.text, n.x, F - 165); ctx.textAlign = 'left'; }
-  if (near) { const lbl = (isTouch ? '탭 · ' : 'E · ') + (near.kind === 'npc' ? (storyFor(near.id) ? '대화' : near.id === 'px' ? 'PX 이용' : '말 걸기') : near.n); bText(lbl, near.x, F - (near.kind === 'npc' ? 200 : 210), '#ffd166', 15); }
+  if (near) { const lbl = (isTouch ? '탭 · ' : '↑ · ') + (near.kind === 'npc' ? (storyFor(near.id) ? '대화' : near.id === 'px' ? 'PX 이용' : '말 걸기') : near.n); bText(lbl, near.x, F - (near.kind === 'npc' ? 200 : 210), '#ffd166', 15); }
   ctx.restore();
   // 화면 UI
   const C = career;
   ctx.fillStyle = '#000a'; ctx.fillRect(10, 10, 300, 58); ctx.font = `15px ${FONT}`; ctx.fillStyle = '#ffd166'; ctx.fillText(`제${C.day}일 ${C.rested ? '아침' : '저녁'} · 하늘둥지 기지`, 20, 32);
   ctx.font = `12px ${FONT}`; ctx.fillStyle = '#cfd6e4'; ctx.fillText(`봉급 ${C.pay || 0} · 술 쿠폰 ${C.tokens} · 스트레스 ${C.stress}`, 20, 54);
-  const hint = B.msgT > 0 ? B.msg : C.rested ? '숙소 문에서 작전 지도로 출격해요' : '동료와 이야기하거나 PX에 들렀다가, 숙소 문에서 잠자면 다음 날 아침이에요';
+  const hint = B.msgT > 0 ? B.msg : (isTouch ? '◀ ▶ 이동 · 앞에서 탭 · ' : '← → 이동 · ↑ 대화/조사 · ') + (C.rested ? '숙소 문에서 출격' : '숙소 문에서 잠자면 다음 날');
   ctx.font = `13px ${FONT}`; ctx.textAlign = 'center'; const tw = ctx.measureText(hint).width + 20; ctx.fillStyle = '#000a'; ctx.fillRect(W / 2 - tw / 2, H - 34, tw, 24); ctx.fillStyle = B.msgT > 0 ? '#ffd166' : '#d9cfb8'; ctx.fillText(hint, W / 2, H - 17); ctx.textAlign = 'left';
   // 화면 밖 이야기 아이콘 방향 표시
   for (const n of B.npcs) { const st = storyFor(n.d.id); if (!st) continue; const sx = n.x - B.camX; if (sx > 0 && sx < W) continue;
@@ -3378,9 +3386,8 @@ function drawBaseScene() {
 function baseClick(e) {
   if (game.mode !== 'base' || !B || B.fade) return;
   const r = cv.getBoundingClientRect(), x = B.camX + (e.clientX - r.left) * SW / r.width, y = (e.clientY - r.top) * H / r.height;
-  let best = null; for (const t of baseTargets()) { const d = Math.abs(t.x - x); if (d < (t.kind === 'npc' ? 46 : 70) && y > BFLOOR - 330 && (!best || d < best.d)) best = { ...t, d }; }
-  if (best) { if (Math.abs(best.x - B.x) < 70) baseDo(best); else { B.tx = best.x + (best.x > B.x ? -50 : 50); B.act = { kind: best.kind, id: best.id }; } }
-  else { B.tx = clamp(x, 60, BASE_WORLD - 60); B.act = null; }
+  // 이동은 좌우(키·◀▶ 버튼)로만. 탭은 지금 앞에 있는 사람·물건과 대화/조사
+  const t = baseNear(); if (t) baseDo(t); else { B.msg = isTouch ? '◀ ▶ 버튼으로 걸어가서, 사람이나 물건 앞에서 탭하세요' : '← → 로 걸어가서, 사람이나 물건 앞에서 ↑ 또는 클릭'; B.msgT = 2.5; }
 }
 cv.addEventListener('pointerdown', baseClick);
 function doSleep() {
@@ -3459,7 +3466,7 @@ function renderColl() {
 $('viewImg').onclick = () => setMode('coll'); $('viewX').onclick = () => setMode('coll');
 $('bSleepYes').onclick = () => doSleep(); $('bSleepNo').onclick = () => setMode('base');
 $('tColl').onclick = () => openColl('story', 'title');
-$('tPrac').onclick = openPractice; $('pracBack').onclick = () => setMode('title');
+$('tPrac').onclick = openPractice; $('tLog').onclick = () => setMode('log'); $('logX').onclick = () => setMode('title'); $('pracBack').onclick = () => setMode('title');
 for (const [id, k] of [['bL', 'a'], ['bR', 'd']]) { const el = $(id), off = () => { keys[k] = false; };
   el.addEventListener('pointerdown', e => { e.preventDefault(); keys[k] = true; }); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(ev, off); }
 $('bBaseColl').onclick = () => openColl('story', 'base'); $('bBaseRec').onclick = () => setMode('hub'); $('bBaseAct').onclick = () => baseInteract();

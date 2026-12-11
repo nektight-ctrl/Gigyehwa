@@ -35,7 +35,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;background:#111}
 .ov td{padding:3px 14px;text-align:left}.ov td+td{text-align:right;color:var(--acc)}
 .rpanel{display:flex;flex-direction:column;align-items:center;gap:10px}
 #oMission{background:#07090fe6;justify-content:center}
-.mpanel{width:min(92%,620px);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:10px;text-align:left}
+.mpanel{width:min(92%,620px);max-height:100%;min-height:0;flex:0 1 auto;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;text-align:left}
 .mpanel h2{text-align:center}
 .mpanel h3{margin:6px 0 0;font-size:clamp(12px,2.2cqh,16px);color:#9fa7b8;font-weight:normal}
 .mitem{display:flex;align-items:center;gap:10px;background:#1a2030;border:2px solid #3a4358;padding:8px 10px;border-radius:8px}
@@ -67,7 +67,8 @@ body.portrait .mpanel{width:94%}
 #rk button.ready{opacity:1;background:#e8302a;border-color:#ffd1c4;color:#fff}
 #rk #amBtn,#rk #smBtn{width:clamp(48px,13cqh,74px)}
 #rk button{position:relative}
-#rk button i{position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);font-style:normal;font-size:10px;color:#cfd6e4;background:#000a;padding:0 4px;border-radius:3px;white-space:nowrap}
+#rk button i{position:absolute;left:50%;bottom:-20px;transform:translateX(-50%);font-style:normal;font-weight:bold;font-size:13px;line-height:16px;color:#1a1408;background:#ffd166;border:1px solid #fff3c4;box-shadow:0 2px 0 #8a6a1a;padding:0 6px;border-radius:4px;white-space:nowrap}
+.top .btn i.pc{font-style:normal;font-weight:bold;font-size:11px;color:#1a1408;background:#ffd166;border-radius:3px;padding:0 4px;margin-left:5px;vertical-align:1px}
 /* 무전 말풍선: 교신 · 포격 요청 */
 #aimLayer{position:absolute;inset:0;z-index:7;display:none;cursor:crosshair;touch-action:none}
 #aimLayer.on{display:block}
@@ -167,14 +168,14 @@ body.portrait .hcols{grid-template-columns:1fr}
 <div id="rk"><div id="rkRow"><button id="bsBtn" aria-label="기지 보급·화물">보급<i class="pc">T</i></button><button id="pBtn" aria-label="조종사 하차·탑승">하차<i class="pc">C</i></button><button id="amBtn" aria-label="탄약 투하">탄약<br><span id="amN">2</span><i class="pc">Q</i></button><button id="smBtn" aria-label="연막 투하">연막<br><span id="smN">2</span><i class="pc">R</i></button></div><div id="radio"><button id="rpBtn" class="bub" aria-label="무전 교신">교신<i class="pc">F</i></button><button id="stBtn" class="bub" aria-label="무전 포격 요청">포격 요청<i class="pc">G</i></button></div><button id="rkBtn" aria-label="로켓 발사">로켓<br><span id="rkN">6</span><i class="pc">Space</i></button></div>
 <div id="respBar"><div id="respWho"></div><div id="respBtns"></div><div id="respTime"><i></i></div></div>
 <div id="aimLayer"><div id="aimTop">포격 지점을 누르세요 <button class="btn" id="aimCancel">취소</button></div></div>
-<div class="top"><button class="btn" id="bFull" style="display:none">전체화면</button><button class="btn" id="bQuit" style="display:none">중단</button><button class="btn" id="bMission" style="display:none">임무 <span id="msN">0/2</span></button><button class="btn" id="bPause" style="display:none">일시정지</button><button class="btn" id="bSound">소리 켬</button></div>
+<div class="top"><button class="btn" id="bFull" style="display:none">전체화면</button><button class="btn" id="bQuit" style="display:none">중단</button><button class="btn" id="bMission" style="display:none">임무 <span id="msN">0/2</span><i class="pc">T</i></button><button class="btn" id="bPause" style="display:none"><span id="bPauseT">일시정지</span><i class="pc">P</i></button><button class="btn" id="bSound"><span id="bSoundT">소리 켬</span><i class="pc">M</i></button></div>
 <div class="ov on" id="oTitle">
   <h1>헬기작전</h1>
   <p>조종사를 만들어 매일 바뀌는 작전에 출격하세요. 제한시간 동안 정찰 비행을 하며 진지·낙오병·특수부대와 무전으로 교신해 임무를 고르고, 적을 만나면 본부의 교전/회피 명령을 따르세요. 출격할수록 경력과 훈장이 쌓이고, 스트레스는 술집에서 풀어요.</p>
   <button class="btn big" id="bStart" aria-label="본부로 들어가기"><span class="tri"></span></button>
   <p class="keys">무전(F): 진지 위 → 요청(탄약·식량·부상자) · 연막/후퇴 부대 위 → 구조·엄호 요청 · 적이 보일 때 → 본부 보고(교전 허가면 격파 점수, 교전 금지면 피해서 이동) · 그 밖 → 관측 영역<br><span class="pc">PC: WASD 또는 방향키로 비행 · 기관총은 앞쪽 적을 자동 조준 · 끝까지 내려가면 착륙 · 스페이스/E 로켓 · Q 탄약 투하 · R 연막 투하 · F 교신 · V/B 무전 응답(수락/거절) · G 포격 요청(지점 지정) · T 임무 · C 조종사 하차/탑승(착륙 중) · P 일시정지 (화면 버튼도 함께 사용 가능) · M 소리<br></span>모바일: 왼쪽 가상 스틱으로 비행 · 오른쪽 버튼으로 로켓·탄약·연막·무전(교신·포격 요청)<br>앞으로 기울면 빨라지지만 고도가 조금씩 내려가요 · 조작하지 않으면 제자리에서 천천히 내려앉아요 · 보급품은 기지에 착륙해 있는 동안 하나씩 채워져요 · 연료는 날면서 줄고 기지에서 채워요. 연료가 떨어지거나 기체가 부서지면 추락 — 평평한 땅에 천천히 닿으면 불시착해 조종사가 탈출하고, 기지로 걸어가면 예비 헬기를 받아요<br>높이 오르면 화면이 넓게 축소되고, 낮게 내려오면 다시 확대돼요<br>정찰: 교신(F)을 누른 자리를 중심으로 관측 영역이 생겨요. 그 영역(땅에서 점선 위까지) 안을 날며 제한시간 안에 관측을 채우면(낮게 날수록 빨리 차요) 포격 요청(G)이 켜지고, 누르면 그 지역에 아군 포격이 쏟아져요. 잠시 피했다 돌아와도 이어서 관측 · 관측 영역은 한 번에 하나만</p>
 </div>
-<div class="ov" id="oMission"><div class="mpanel"><h2 id="msTitle">임무</h2><div id="msBody"></div><div class="row"><button class="btn big" id="msClose">닫기</button></div></div></div>
+<div class="ov" id="oMission"><div class="mpanel scroll"><h2 id="msTitle">임무</h2><div id="msBody"></div><div class="row"><button class="btn big" id="msClose">닫기</button></div></div></div>
 <div class="ov" id="oPause"><h2>일시정지</h2><div class="row"><button class="btn big" id="bResume">계속</button><button class="btn big" id="bTitle1">작전 중단</button></div></div>
 <div class="ov" id="oQuit"><h2>작전을 중단할까요?</h2><p>이번 출격 기록은 경력에 남지 않아요.</p><div class="row"><button class="btn big" id="bQuitYes">본부로</button><button class="btn big" id="bQuitNo">계속 비행</button></div></div>
 <div class="ov" id="oResult"><div class="rpanel scroll"><h2 id="rTitle">작전 완료</h2><table id="rTable"></table><div class="row"><button class="btn big" id="bNext">본부로</button></div></div><img id="rArt" alt=""></div>
@@ -249,7 +250,7 @@ const CONFIG = {
     apc:  { hp: 1500, speed: 55, burst: 6, mgDmg: 5, mgEvery: 3.0, rocketEvery: 5.0, rocketDmg: 22, summon: 2, score: 3000 },
     apc2: { hp: 2300, speed: 50, burst: 8, mgDmg: 6, mgEvery: 2.4, rocketEvery: 3.8, rocketDmg: 24, summon: 3, score: 5000 },
   },
-  rescueScore: 500, woundedScore: 800, leaderScore: 2000,
+  rescueScore: 500, woundedScore: 800, leaderScore: 2000, adhocScore: 1500,  // adhoc: 임무 없이 발견한 부상병을 태워 온 즉석 지원(1명당)
   stages: [
     // hills: 산 (x 중심, top 평평한 꼭대기 반폭, base 밑변 반폭, h 높이). trees: 소나무 밀도(0~1)
     { name: '제1작전 · 강변 고립 분대', length: 5200, night: false, cap: 7, ambient: [3.0, 5.0], trees: 0.45,
@@ -704,12 +705,12 @@ function setMode(m) {
   $('bQuit').style.display = inGame ? '' : 'none';
   $('bPause').style.display = inGame ? '' : 'none';
   $('rk').style.display = inGame ? 'flex' : 'none'; // 가로·세로, 키보드든 터치든 버튼 표시
-  $('bPause').textContent = m === 'pause' ? '계속' : '일시정지';
+  $('bPauseT').textContent = m === 'pause' ? '계속' : '일시정지';
   if ((m === 'play' || m === 'mission') && soundOn) snd.startMusic(); else snd.stopMusic();
   if (m === 'hub') renderHub();
 }
 function togglePause() { if (game.mode === 'play') setMode('pause'); else if (game.mode === 'pause') setMode('play'); }
-function toggleSound() { soundOn = !soundOn; snd.setSoundOn(soundOn); $('bSound').textContent = soundOn ? '소리 켬' : '소리 끔'; if (!soundOn) snd.stopMusic(); else if (game.mode === 'play') snd.startMusic(); }
+function toggleSound() { soundOn = !soundOn; snd.setSoundOn(soundOn); $('bSoundT').textContent = soundOn ? '소리 켬' : '소리 끔'; if (!soundOn) snd.stopMusic(); else if (game.mode === 'play') snd.startMusic(); }
 $('bStart').onclick = () => { snd.unlockAudio && snd.unlockAudio(); career ? setMode('hub') : openCreate(); };
 $('rkBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (S && S.pilot) pilotShoot(); else fireRocket(); });
 $('bsBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); openMission(); });
@@ -1107,7 +1108,8 @@ function update(dt) {
         h.unloadT -= dt;
         if (h.unloadT <= 0) {
           h.unloadT = 0.28; const p = h.pax.splice(h.pax.findIndex(q => !q.sf && !q.cargo && !q.troop), 1)[0]; S.rescued++;
-          addScore(p.leader ? CONFIG.leaderScore : p.wounded ? CONFIG.woundedScore : CONFIG.rescueScore); SFX.pickup();
+          addScore(p.adhoc ? CONFIG.adhocScore : p.leader ? CONFIG.leaderScore : p.wounded ? CONFIG.woundedScore : CONFIG.rescueScore); SFX.pickup();
+          if (p.adhoc) { S.adhoc = (S.adhoc || 0) + 1; banner('즉석 지원 완료', `부상병 후송 +${CONFIG.adhocScore}`, 1.6); }
           S.walkers.push({ x: h.x - 10, dep: rnd(0, 6), y: GROUND, leader: p.leader, wounded: p.wounded, anim: 0 });
           if (!rescuedPax()) banner(`구출 ${S.rescued}명`, remainingWaiting() ? '다음 구출 지점으로' : '', 1.8);
         }
@@ -1303,6 +1305,7 @@ function update(dt) {
     else if (rp && !S.missions.some(m => m.type === 'rescue' && groupLeft(m.o).length)) S.hint = '기지로 귀환';
     else if (h.pax.some(q => q.troop)) { const q = h.pax.find(q => q.troop); S.hint = `${q.troop === 'obs' ? '관측조' : '보충병'} 탑승 · ${q.m.o.name} 근처에 착륙`; }
     else if (cargoLoadTarget()) S.hint = h.landed && h.x < BASE_ZONE ? '기지에서 싣는 중' : '기지에 착륙해 화물·인원을 실으세요';
+    else if (S.groups.some(g => g.kind !== 'sf' && !hasMission('rescue', g) && Math.abs(g.x - h.x) < 420 && g.members.some(a => a.wounded && (a.state === 'wait' || a.state === 'retreat')))) S.hint = '부상병 발견 · 옆에 착륙하면 즉석 지원으로 태울 수 있어요 (고득점)';
     else if (np && !np.known) S.hint = '교신(F)으로 ' + np.name + '와 교신';
     else if (near && needsContact(near)) S.hint = '교신(F)으로 ' + near.name + '와 교신';
     else if (S.contact && !S.order) S.hint = '적 발견 · 교신(F)으로 본부에 보고';
@@ -2048,13 +2051,15 @@ function updateAlly(a, dt) {
   }
   const door = h.x - h.face * 14 * HS;
   const G = a.group, woundedLeft = !a.wounded && G.members.some(b => b.wounded && (b.state === 'wait' || b.state === 'run' || b.state === 'retreat'));
-  const canBoard = !h.dead && h.landed && h.pax.length < HC.seats && Math.abs(h.x - a.x) < HC.boardRange && h.x > BASE_ZONE && (hasMission('rescue', G) || (G.kind === 'retreat' && hasMission('cover', G))) && !woundedLeft; // 부상병부터
+  const mis = hasMission('rescue', G) || (G.kind === 'retreat' && hasMission('cover', G));
+  const adhoc = !mis && a.wounded && G.kind !== 'sf'; // 즉석 지원: 임무가 없어도 부상병은 태울 수 있다
+  const canBoard = !h.dead && h.landed && h.pax.length < HC.seats && Math.abs(h.x - a.x) < HC.boardRange && h.x > BASE_ZONE && (mis || adhoc) && !woundedLeft; // 부상병부터
   if ((a.state === 'wait' || a.state === 'retreat') && canBoard) a.state = 'run';
   if (a.state === 'run') {
     if (!canBoard && !(h.landed && Math.abs(door - a.x) < 40)) { a.state = G.kind === 'retreat' && G.started ? 'retreat' : 'wait'; return; }
     const dx = door - a.x; a.face = Math.sign(dx) || 1; a.anim += dt * (a.leader ? 1 : 1.3);
     a.x += Math.sign(dx) * Math.min(Math.abs(dx), (a.wounded ? CONFIG.ally.woundedRun : CONFIG.ally.run) * dt);
-    if (Math.abs(dx) < 10 && h.pax.length < HC.seats) { if (Math.random() < 0.4) say(h, a.wounded ? '고마워…' : '탑승 완료!', 1.6); a.state = 'onboard'; h.pax.push({ leader: a.leader, wounded: a.wounded, group: a.group }); SFX.reloadOut(); if (h.pax.length >= HC.seats) banner('만석!', '기지로 귀환하세요', 2); else if (a.leader) banner('소대장 탑승', '', 1.6); }
+    if (Math.abs(dx) < 10 && h.pax.length < HC.seats) { if (Math.random() < 0.4) say(h, a.wounded ? '고마워…' : '탑승 완료!', 1.6); a.state = 'onboard'; h.pax.push({ leader: a.leader, wounded: a.wounded, group: a.group, adhoc }); if (adhoc) { banner('즉석 지원 · 부상병 탑승', `기지로 데려가면 1명당 ${CONFIG.adhocScore}점`, 1.8); radio('ally', G.name, '부상병을 부탁한다! 고맙다!'); } SFX.reloadOut(); if (h.pax.length >= HC.seats) banner('만석!', '기지로 귀환하세요', 2); else if (a.leader) banner('소대장 탑승', '', 1.6); }
     return;
   }
   // 대기 중: 가까운 적에게 응사

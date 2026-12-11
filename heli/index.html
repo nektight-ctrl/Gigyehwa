@@ -185,7 +185,9 @@ body.portrait .brief{grid-template-columns:1fr}
 .hex.sel polygon{stroke:#ffd166;stroke-width:5}
 .hex.lock{cursor:not-allowed}.hex.lock polygon{fill:#232836}
 .hex text{fill:#f3e6c8;text-anchor:middle;pointer-events:none;font-family:inherit}
-.hex text.s{fill:#e9e1cf;font-size:11px}
+.hex text.s{fill:#e9e1cf;font-size:11px}.hex text.b{fill:#d6f5d8;font-size:10px}
+.hex.thr polygon{stroke:#ff4a3c;stroke-width:5;animation:thrP 1s infinite}@keyframes thrP{50%{stroke:#ffd166}}
+.threatCall{border-color:#ff6b5b;background:#2a1414}.threatCall b{color:#ff8a7a}.threatCall small{color:#e9c7c0}
 .tierTag{display:inline-block;padding:1px 8px;border-radius:10px;color:#111;font-size:.85em;margin-left:6px}
 .threats{margin:0;padding-left:1.2em;color:#cfd6e4;line-height:1.5;font-size:.92em}
 .threats .no{color:#7ee081}.threats .yes{color:#ff8a7a}
@@ -620,10 +622,22 @@ const TIERS = [null,
   { n: '적 후방', col: '#c0443c', aa: 3, boss: 0.8, apc2: 0.6, raid: 0.6, siege: 0.7, wave: [4, 5], need: 14000, d: '낮은 고도에서도 미사일이 날아와요 · 중장갑차 · 기지 습격이 잦아요' },
 ];
 const AREAS = [
-  { n: '북부 고원', tier: 3 }, { n: '철령', tier: 4 }, { n: '적 전진기지', tier: 4 },
-  { n: '강변 마을', tier: 2 }, { n: '중앙 협곡', tier: 3 }, { n: '동부 산맥', tier: 3 },
-  { n: '남부 평야', tier: 1 }, { n: '송림 계곡', tier: 1 }, { n: '해안 도로', tier: 2 },
-]; // 3열 × 3행, 위가 적진. 아래 줄은 처음부터 출격 가능
+  { n: '북부 고원', tier: 3, b: 'spare' }, { n: '철령', tier: 4, b: 'score' }, { n: '적 전진기지', tier: 4, b: 'rocket' },
+  { n: '강변 마을', tier: 2, b: 'ammo' }, { n: '중앙 협곡', tier: 3, b: 'rocket' }, { n: '동부 산맥', tier: 3, b: 'calm' },
+  { n: '남부 평야', tier: 1, b: 'fuel' }, { n: '송림 계곡', tier: 1, b: 'hull' }, { n: '해안 도로', tier: 2, b: 'smoke' },
+];
+// 아군 지역 보너스: 확보한 지역마다 매 출격에 붙는다 (적 반격을 받는 중인 지역은 끊김)
+const AREA_BONUS = {
+  fuel: { n: '연료 +10%', d: '남부 평야 유류 저장소' }, hull: { n: '기체 내구도 +10', d: '송림 계곡 정비 공장' },
+  smoke: { n: '연막탄 +1', d: '해안 도로 보급 창고' }, ammo: { n: '탄약 상자 +1', d: '강변 마을 탄약고' },
+  rocket: { n: '로켓 +2', d: '로켓 보급로' }, calm: { n: '스트레스 −15%', d: '동부 산맥 휴양소' },
+  spare: { n: '예비 헬기 +1', d: '북부 고원 비행장' }, score: { n: '작전 점수 +10%', d: '철령 통신소' },
+};
+const CONTER = { chance: 0.3, per: 0.05, max: 0.55, sorties: 2, lostKeep: 0.6 }; // 적 반격: 출격 뒤 확률, 막을 출격 횟수, 잃으면 남는 진행도
+function activeBonus(C = career) { const M = C && C.map, out = []; if (!M) return out; M.own.forEach((o, i) => { if (o && !(M.threat && M.threat.a === i)) out.push(AREAS[i].b); }); return out; }
+const bonusCount = (k, C) => activeBonus(C).filter(x => x === k).length;
+const bonusText = C => { const c = {}; for (const k of activeBonus(C)) c[k] = (c[k] || 0) + 1; return Object.entries(c).map(([k, n]) => AREA_BONUS[k].n + (n > 1 ? ' ×' + n : '')).join(' · '); };
+const frontline = M => AREAS.map((_, i) => i).filter(i => M.own[i] && areaNbrs(i).some(j => !M.own[j])); // 3열 × 3행, 위가 적진. 아래 줄은 처음부터 출격 가능
 const MAP_COLS = 3, MAP_ROWS = 3;
 const areaRC = i => [Math.floor(i / MAP_COLS), i % MAP_COLS];
 function areaNbrs(i) { // 홀수 줄이 반 칸 오른쪽으로 밀린 헥스
@@ -653,15 +667,17 @@ const curStress = () => career ? clamp(career.stress + (S && S.stressGain || 0),
 function luck() { if (!career) return 50; return clamp(Math.round(50 + (career.trait === 'lucky' ? 15 : 0) - Math.max(0, curStress() - 25) * 0.9), 0, 100); }
 function addStress(n) {
   if (!S || !career || n <= 0) return;
-  S.stressGain += n * (career.trait === 'calm' ? 0.7 : 1) * (1 - 0.05 * career.stats.nerve);
+  S.stressGain += n * (career.trait === 'calm' ? 0.7 : 1) * (1 - 0.05 * career.stats.nerve) * (1 - 0.15 * bonusCount('calm', career));
 }
 // 능력치·특성을 기체 성능에 반영 (출격할 때마다 기본값에서 다시 계산)
-const HC0 = { speed: HC.speed, accel: HC.accel, mgDmg: HC.mgDmg, hp: HC.hp, fuel: HC.fuel, mgSpread: HC.mgSpread };
+const HC0 = { speed: HC.speed, accel: HC.accel, mgDmg: HC.mgDmg, hp: HC.hp, fuel: HC.fuel, mgSpread: HC.mgSpread, rockets: HC.rockets, ammoCrates: HC.ammoCrates, smokes: HC.smokes, spares: HC.spares };
 function applyCareerMods() {
   const s = career ? career.stats : { fly: 0, gun: 0, mech: 0 }, t = career ? career.trait : '';
   HC.speed = HC0.speed * (1 + 0.03 * s.fly); HC.accel = HC0.accel * (1 + 0.03 * s.fly);
   HC.mgDmg = HC0.mgDmg * (1 + 0.04 * s.gun) * (t === 'shot' ? 1.15 : 1); HC.mgSpread = HC0.mgSpread * (t === 'shot' ? 0.6 : 1);
-  HC.hp = Math.round(HC0.hp + 4 * s.mech + (t === 'mech' ? 15 : 0)); HC.fuel = Math.round(HC0.fuel * (1 + 0.04 * s.mech + (t === 'mech' ? 0.15 : 0)));
+  const bc = k => bonusCount(k, career);
+  HC.hp = Math.round(HC0.hp + 4 * s.mech + (t === 'mech' ? 15 : 0) + 10 * bc('hull')); HC.fuel = Math.round(HC0.fuel * (1 + 0.04 * s.mech + (t === 'mech' ? 0.15 : 0) + 0.1 * bc('fuel')));
+  HC.rockets = HC0.rockets + 2 * bc('rocket'); HC.ammoCrates = HC0.ammoCrates + bc('ammo'); HC.smokes = HC0.smokes + bc('smoke'); HC.spares = HC0.spares + bc('spare');
 }
 
 // ---------------- 오늘의 작전: 매번 랜덤 생성 ----------------
@@ -670,7 +686,7 @@ const OP_NAMES = ['송골매', '늑대', '번개', '여우', '독수리', '눈�
 const POST_NAMES = ['백두', '한라', '설악', '지리', '태백', '오대', '소백', '덕유'];
 const pick = a => a[Math.floor(Math.random() * a.length)];
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-function genOperation(ai = null) {
+function genOperation(ai = null, defense = false) {
   const area = ai == null ? null : AREAS[ai], T = TIERS[area ? area.tier : 3];
   const day = (career ? career.sorties : 0) + 1, L = Math.round(rnd(6500, 8500));
   const xs = []; for (let x = 1350 + rnd(0, 200); x < L - 150; x += rnd(620, 880)) xs.push(Math.round(x));
@@ -722,7 +738,7 @@ function genOperation(ai = null) {
   }
   const waves = []; for (let x = 900 + rnd(0, 300); x < L; x += rnd(1300, 1900)) waves.push({ at: Math.round(x), n: T.wave[0] + Math.floor(Math.random() * (T.wave[1] - T.wave[0] + 2)) });
   const night = Math.random() < 0.35, windMax = Math.round(rnd(30, 90)), timeLimit = Math.round(rnd(300, 420) / 10) * 10;
-  return { name: `제${day}일 · ${area ? area.n + ' · ' : ''}${pick(OP_NAMES)} 작전`, area: ai, tier: area ? area.tier : 3, aa: T.aa, raidChance: T.raid, day, length: L, night, cap: 8, ambient: [2.6, 4.6], trees: rnd(0.3, 0.6), seed: Math.random() * 1000,
+  return { name: `제${day}일 · ${area ? area.n + ' · ' : ''}${defense ? '방어' : pick(OP_NAMES) + ' 작전'}`, area: ai, defense, tier: area ? area.tier : 3, aa: T.aa, raidChance: defense ? 1 : T.raid, day, length: L, night, cap: 8, ambient: [2.6, 4.6], trees: rnd(0.3, 0.6), seed: Math.random() * 1000,
     hills, posts, groups, inserts, ops, waves, boss, windMax, timeLimit };
 }
 
@@ -737,7 +753,7 @@ function newStage(st) {
     groups: [], allies: [], enemies: [], sfTeam: [], sfLoadT: 0, bullets: [], rockets: [], eRockets: [], fx: [], walkers: [], drops: [], shells: [], clouds: [], crates: [],
     waveIdx: 0, queue: [], spawnT: 0, ambientT: 2, boss: null, bossSpawned: false,
     barrages: 0, score: 0, kills: 0, rescued: 0, lost: 0, total: 0, delivered: 0, banner: null, ended: false, endT: 0, hint: '',
-    raid: Math.random() < (st.raidChance ?? CONFIG.raid.chance) ? { at: (st.timeLimit || 360) * rnd(CONFIG.raid.at[0], CONFIG.raid.at[1]), state: 'wait', baseHp: CONFIG.raid.baseHp } : null,
+    raid: Math.random() < (st.raidChance ?? CONFIG.raid.chance) ? { at: (st.timeLimit || 360) * (st.defense ? rnd(0.12, 0.25) : rnd(CONFIG.raid.at[0], CONFIG.raid.at[1])), state: 'wait', baseHp: CONFIG.raid.baseHp, counter: !!st.defense } : null,
     timeLeft: st.timeLimit || 360, overtime: false, rtb: 90, order: null, contact: false, seenT: 0, stressGain: 0, scoredKills: 0, deliveries: 0, sieges: 0, covers: 0,
     violations: 0, forced: 0, posts: [], lastViol: -9, luckStart: 0, bubbles: [], flak: [], aaT: 0, boarders: [], rocks: [], carriers: [], radio: [], chatT: rnd(25, 35), responses: 0,
     snow: Array.from({ length: 70 }, () => ({ x: Math.random() * 2400, y: Math.random() * H, s: rnd(0.6, 1.6) })),
@@ -788,6 +804,8 @@ function newStage(st) {
     else for (const side of [-1, 1]) { const rx = s.x + side * rnd(260, 340); if (!nearAny(rx)) S.rocks.push({ x: rx, kind: Math.random() < 0.5 ? 'rock' : 'bush', s: 1.1 }); }
   }
   S.luckStart = luck();
+  if (career && st.area != null) { const bt = bonusText(career); if (bt) radio('hq', '본부', `아군 지역 지원 도착: ${bt}.`); }
+  if (st.defense) radio('hq', '본부', `${sign()}, 적이 ${AREAS[st.area].n}을(를) 되찾으러 온다. 기지로 밀려오는 적을 막아 내라!`);
   radio('hq', '본부', () => `${sign()}, ${st.name} 개시. 정찰 비행부터 시작하라. 제한시간 ${Math.round((st.timeLimit || 360) / 60)}분.`);
   const wk = st.windMax > 70 ? '강풍' : st.windMax > 45 ? '바람 보통' : '바람 약함';
   banner('출격 · ' + st.name, `제한시간 ${Math.floor(S.timeLeft / 60)}분${S.timeLeft % 60 ? ' ' + S.timeLeft % 60 + '초' : ''} · ${st.night ? '야간' : '주간'} · ${wk} · 정찰 비행으로 시작`, 3.6);
@@ -799,7 +817,7 @@ function startGame(ai) {
   if (!career) { openCreate(); return; }
   const M = career.map; if (ai == null) ai = M.sel; if (!areaOpen(M, ai)) ai = AREAS.findIndex((_, i) => areaOpen(M, i));
   M.sel = ai; saveCareer(); syncFace();
-  applyCareerMods(); newStage(genOperation(ai)); setMode('play'); SFX.heliIn();
+  applyCareerMods(); newStage(genOperation(ai, !!(M.threat && M.threat.a === ai))); setMode('play'); SFX.heliIn();
 }
 function setMode(m) {
   game.mode = m; document.body.classList.toggle('ingame', m === 'play' || m === 'pause' || m === 'quit' || m === 'mission');
@@ -1485,9 +1503,9 @@ function updateRaid(dt) {
   const R = S.raid, C = CONFIG.raid; if (!R || S.ended) return false;
   const limit = S.st.timeLimit || 360, el = limit - S.timeLeft;
   if (R.state === 'wait' && el >= R.at && !S.overtime) {
-    R.state = 'on'; const n = Math.round(rnd(C.n[0], C.n[1]));
+    R.state = 'on'; const n = Math.round(rnd(C.n[0], C.n[1]) * (R.counter ? 1.25 : 1));
     for (let i = 0; i < n; i++) { const e = spawnEnemy(rnd(C.from[0], C.from[1])); e.raid = true; e.stand = rnd(10, 60); e.fireT = rnd(1, 3); }
-    R.total = n; banner('기지 습격!', `적 ${n}명이 기지로 진격 중 · 돌아가 막지 못하면 기지 함락`, 3.0); SFX.alarm();
+    R.total = n; banner(R.counter ? '적 반격 개시!' : '기지 습격!', `적 ${n}명이 기지로 진격 중 · 돌아가 막지 못하면 기지 함락`, 3.0); SFX.alarm();
     radio('hq', '관제 · 하늘둥지', `긴급! 대규모 적이 기지로 온다! ${sign()}, 즉시 귀환해 기지를 지켜라!`);
   }
   if (R.state !== 'on') return false;
@@ -2352,6 +2370,7 @@ function endSortie(kind) {
   addStress(X.sortie + (kind === 'late' || kind === 'rescue' ? X.late : 0) + (kind === 'crash' || kind === 'captured' ? X.shotDown : 0));
   let score = Math.max(0, S.score + bonus);
   if (kind === 'crash') score = Math.round(score * 0.5); else if (kind === 'late') score = Math.round(score * 0.8); else if (kind === 'rescue') score = Math.round(score * 0.7); else if (kind === 'captured') score = Math.round(score * 0.3);
+  const sBonus = bonusCount('score', C); if (sBonus && score > 0) score = Math.round(score * (1 + 0.1 * sBonus));
   C.sorties++; C.missionsDone += S.doneMissions; C.rescued += S.rescued; C.kills += S.scoredKills; C.deliveries += S.deliveries; C.sieges += S.sieges; C.covers += S.covers;
   C.crashes += S.forced; if (kind === 'crash') C.shotDown++; if (S.forced && kind === 'rtb') C.phoenix++;
   C.stress = clamp(Math.round(C.stress + S.stressGain), 0, 100); S.stressGain = 0;
@@ -2365,13 +2384,27 @@ function endSortie(kind) {
     if (M.own[ai]) areaRow = [A.n, '아군 지역 (확보 완료)'];
     else { M.prog[ai] = Math.min(need, M.prog[ai] + score); if (M.prog[ai] >= need) { M.own[ai] = true; captured = true; }
       areaRow = [A.n, captured ? '지역 확보! 아군 지역이 됐어요' : `확보 ${M.prog[ai]} / ${need}`]; } }
+  // 적 반격: 방어 작전 결과 → 남은 기회 줄이기 → 새 반격
+  const counterRows = [];
+  if (C.map) { const M = C.map;
+    if (M.threat) { const T0 = M.threat, A0 = AREAS[T0.a];
+      if (S.st.defense && T0.a === ai) {
+        if (kind === 'captured') { M.own[T0.a] = false; M.prog[T0.a] = Math.floor(TIERS[A0.tier].need * CONTER.lostKeep); M.threat = null; counterRows.push(['적 반격', `${A0.n}을(를) 빼앗겼어요`]); }
+        else if (S.raid && S.raid.state === 'done') { M.threat = null; C.statPts++; counterRows.push(['적 반격', `${A0.n} 방어 성공! 능력치 +1`]); }
+        else { T0.left--; counterRows.push(['적 반격', `${A0.n} 아직 위험 · 남은 기회 ${T0.left}회`]); }
+      } else T0.left--;
+      if (M.threat && M.threat.left <= 0) { M.own[T0.a] = false; M.prog[T0.a] = Math.floor(TIERS[A0.tier].need * CONTER.lostKeep); M.threat = null; counterRows.push(['적 반격', `${A0.n}을(를) 빼앗겼어요 (확보 진행 ${Math.round(CONTER.lostKeep * 100)}% 남음)`]); }
+      else if (M.threat && !(S.st.defense && T0.a === ai)) counterRows.push(['적 반격', `${A0.n} 위험 · 방어 작전 기회 ${M.threat.left}회`]); }
+    else if (!captured) { const F = frontline(M);
+      if (F.length && Math.random() < Math.min(CONTER.max, CONTER.chance + CONTER.per * M.own.filter(Boolean).length)) {
+        const a = pick(F); M.threat = { a, left: CONTER.sorties }; counterRows.push(['적 반격!', `적이 ${AREAS[a].n}을(를) 노려요 · ${CONTER.sorties}번 출격 안에 방어 작전`]); } } }
   const advBefore = C.adv ? C.adv.seen : 0, advReady = !!ADV_SCENES[advBefore] && C.cp >= ADV_SCENES[advBefore].at && C.cp - score < ADV_SCENES[advBefore].at;
   const rank1 = rankOf(C.cp), promoted = rank1 !== rank0, pts = (kind === 'rtb' ? 1 : 0) + (promoted ? 1 : 0) + (captured ? 1 : 0); C.statPts += pts;
   const medals = MEDALS.filter(m => !C.medals.includes(m.id) && m.ok(C)); for (const m of medals) C.medals.push(m.id);
   C.history.unshift({ n: S.st.name, k: kind, s: score, m: S.doneMissions, r: S.rescued }); C.history = C.history.slice(0, 8);
   saveCareer();
   const rows = [
-    ['작전', S.st.name], ...(areaRow ? [areaRow] : []), ['완료한 임무', S.doneMissions], ['구조', S.rescued + '명'], ['진지 수송', S.deliveries + '회'],
+    ['작전', S.st.name], ...(areaRow ? [areaRow] : []), ...counterRows, ['완료한 임무', S.doneMissions], ['구조', S.rescued + '명'], ['진지 수송', S.deliveries + '회'],
     ['격파 (점수 인정/전체)', `${S.scoredKills} / ${S.kills}`], ...(S.violations ? [['명령 위반', S.violations + '회']] : []),
     ...(bonus ? [['기체 보존 보너스', '+' + bonus]] : []), ['작전 점수', score + (kind === 'crash' ? ' (격추 −50%)' : kind === 'late' ? ' (지연 −20%)' : kind === 'rescue' ? ' (구조 −30%)' : kind === 'captured' ? ' (기지 함락 −70%)' : '')],
     ['스트레스', `${stress0} → ${C.stress}`], ['행운', `${luck0} → ${luck()}`],
@@ -2398,6 +2431,7 @@ function renderHub() {
   const sc = advPending(), sp = sc ? ADV_WHO[sc.who]() : null;
   $('hubBody').innerHTML = `<h2>본부 · 조종사 기록</h2>
   ${sc ? `<div class="card advCall"><div class="who"><div class="pf"><img src="${sp.img}" alt=""></div><div><b>새 대화 · ${sc.title}</b><small>${esc(sp.n)}이(가) 할 얘기가 있대요. 선택 사항이라 안 봐도 출격할 수 있어요.</small></div><button class="btn big" id="hAdv" style="margin-left:auto">대화하기</button></div></div>` : ''}
+  ${C.map.threat ? `<div class="card threatCall"><b>⚠ 적 반격 · ${AREAS[C.map.threat.a].n}</b><small>작전 지도에서 이 지역으로 출격해 기지로 밀려오는 적을 막아 내세요. 남은 기회 ${C.map.threat.left}번 · 못 막으면 지역을 잃어요. 그동안 이 지역 보너스는 끊겨요.</small></div>` : ''}
   <div class="row"><button class="btn big" id="hGo">작전 지도 · 출격</button><button class="btn big" id="hBar" ${C.tokens > 0 ? '' : 'disabled'}>술집 (쿠폰 ${C.tokens})</button><button class="btn big" id="hNew">${newConfirm ? '정말 새로 만들까요? (기록 삭제)' : '새 조종사'}</button></div>
   <div class="hcols">
     <div class="card">
@@ -2452,26 +2486,30 @@ function renderBrief() {
   let svg = '';
   AREAS.forEach((A, i) => {
     const [r, c] = areaRC(i), cx = ox + c * w + (r % 2 ? w / 2 : 0), cy = oy + r * 1.5 * R, T = TIERS[A.tier];
-    const open = areaOpen(M, i), own = M.own[i], fill = own ? '#3f7fb8' : T.col, pct = Math.floor(M.prog[i] / T.need * 100);
-    svg += `<g class="hex${i === M.sel ? ' sel' : ''}${open ? '' : ' lock'}" data-a="${i}"><polygon points="${hexPts(cx, cy, R - 2)}" fill="${fill}"/>`
-      + `<text x="${cx}" y="${cy - 6}" font-size="14">${own ? '⚑ ' : open ? '' : '🔒 '}${A.n}</text>`
-      + `<text class="s" x="${cx}" y="${cy + 13}">${own ? '아군 지역' : T.n + ' · ' + pct + '%'}</text></g>`;
+    const open = areaOpen(M, i), own = M.own[i], fill = own ? '#3f7fb8' : T.col, pct = Math.floor(M.prog[i] / T.need * 100), thr = M.threat && M.threat.a === i;
+    svg += `<g class="hex${i === M.sel ? ' sel' : ''}${open ? '' : ' lock'}${thr ? ' thr' : ''}" data-a="${i}"><polygon points="${hexPts(cx, cy, R - 2)}" fill="${fill}"/>`
+      + `<text x="${cx}" y="${cy - 12}" font-size="14">${thr ? '⚠ ' : own ? '⚑ ' : open ? '' : '🔒 '}${A.n}</text>`
+      + `<text class="s" x="${cx}" y="${cy + 6}">${thr ? '적 반격!' : own ? '아군 지역' : T.n + ' · ' + pct + '%'}</text>`
+      + `<text class="s b" x="${cx}" y="${cy + 22}">${AREA_BONUS[A.b].n}</text></g>`;
   });
   const by = oy + 1.5 * R * (MAP_ROWS - 1) + R + 24;
   svg += `<text x="${W2 / 2}" y="${by}" fill="#9fd0ff" text-anchor="middle" font-size="14">▲ 아군 기지 · 아래 줄부터 출격 ▲</text><text x="${W2 / 2}" y="12" fill="#ff8a7a" text-anchor="middle" font-size="12">▼ 적 지역 ▼</text>`;
   const i = M.sel, A = AREAS[i], T = TIERS[A.tier], open = areaOpen(M, i), own = M.own[i];
-  const th = [['적 장갑차', T.boss > 0], ['기지 습격', T.raid > 0], ['대공포', T.aa >= 1], ['대공미사일', T.aa >= 2]];
-  const status = own ? '아군 지역이에요. 계속 출격해 점수를 벌 수 있어요.' : open ? `점수 ${T.need}점을 모으면 아군 지역이 돼요.` : '잠겨 있어요. 붙어 있는 지역을 먼저 확보하세요.';
+  const th = [['적 장갑차', T.boss > 0], ['기지 습격', T.raid > 0 || (M.threat && M.threat.a === i)], ['대공포', T.aa >= 1], ['대공미사일', T.aa >= 2]];
+  const thr = M.threat && M.threat.a === i;
+  const status = thr ? `적 반격! 출격하면 초반에 적이 기지로 대거 몰려와요. 막아 내면 지역을 지키고 능력치 +1. 남은 기회 ${M.threat.left}번.` : own ? '아군 지역이에요. 계속 출격해 점수를 벌 수 있어요.' : open ? `점수 ${T.need}점을 모으면 아군 지역이 돼요.` : '잠겨 있어요. 붙어 있는 지역을 먼저 확보하세요.';
   $('briefBody').innerHTML = `<h2>작전 브리핑 · 지역 선택</h2>
   <div class="brief"><div class="card"><svg id="hexSvg" viewBox="0 0 ${W2} ${H2}" role="group" aria-label="작전 지도">${svg}</svg>
-    <div class="note">지역을 눌러 고르세요<span class="pc"> (방향키로 이동 · Enter 출격 · Esc 본부)</span> · 확보한 지역 옆 지역이 열려요 · 확보 ${M.own.filter(Boolean).length}/${AREAS.length}</div></div>
+    <div class="note">지역을 눌러 고르세요<span class="pc"> (방향키로 이동 · Enter 출격 · Esc 본부)</span> · 확보한 지역 옆 지역이 열려요 · 확보 ${M.own.filter(Boolean).length}/${AREAS.length}</div>
+    <div class="note">받는 보너스: ${bonusText(C) || '없음'}</div></div>
   <div class="card"><h3>${A.n}<span class="tierTag" style="background:${T.col}">${A.tier}단계 · ${T.n}</span></h3>
-    <div class="note">${T.d}</div>
-    <div class="meter"><span>확보 진행</span><div class="bar"><i style="width:${Math.min(100, M.prog[i] / T.need * 100)}%;background:${own ? '#3f7fb8' : '#7ee081'}"></i></div><em>${own ? '완료' : Math.floor(M.prog[i] / T.need * 100) + '%'}</em></div>
+    <div class="note">${thr ? '적 반격 작전: 기지 습격이 반드시 일어나요 (적 25% 더 많음)' : T.d}</div>
+    <div class="note">지역 보너스: <b style="color:${own && !thr ? '#7ee081' : '#9fa7b8'}">${AREA_BONUS[A.b].n}</b> (${AREA_BONUS[A.b].d}) · ${own ? (thr ? '반격 중이라 끊김' : '받는 중') : '확보하면 매 출격에 붙어요'}</div>
+    <div class="meter"><span>확보 진행</span><div class="bar"><i style="width:${own ? 100 : Math.min(100, M.prog[i] / T.need * 100)}%;background:${own ? '#3f7fb8' : '#7ee081'}"></i></div><em>${own ? '완료' : Math.floor(M.prog[i] / T.need * 100) + '%'}</em></div>
     <div class="note">${own ? '' : `${M.prog[i]} / ${T.need}점 · `}${status}</div>
     <h3>예상 위협</h3><ul class="threats">${th.map(([n, y]) => `<li class="${y ? 'yes' : 'no'}">${n}: ${y ? '있음' : '없음'}</li>`).join('')}<li>적 병력: ${['', '적음', '보통', '많음', '아주 많음'][A.tier]}</li></ul>
   </div></div>
-  <div class="row"><button class="btn big" id="bfGo" ${open ? '' : 'disabled'}>${open ? '출격' : '잠김'}</button><button class="btn big" id="bfBack">본부로</button></div>`;
+  <div class="row"><button class="btn big" id="bfGo" ${open ? '' : 'disabled'}>${!open ? '잠김' : thr ? '방어 출격' : '출격'}</button><button class="btn big" id="bfBack">본부로</button></div>`;
   for (const g of $('briefBody').querySelectorAll('.hex')) g.addEventListener('click', () => { M.sel = +g.dataset.a; saveCareer(); renderBrief(); });
   $('bfGo').onclick = () => briefGo(); $('bfBack').onclick = () => setMode('hub');
 }
@@ -3230,7 +3268,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-if (location.hash === '#dbg') window.DBG = { get S() { return S; }, get career() { return career; }, set career(v) { career = v; }, game, update, setMode, startGame, CONFIG, gy, LAND_OFF, luck, genOperation, newStage, endSortie, callHQ, report, saveCareer, newCareer, BAR, openBar, openBrief, briefGo, openAdv, advNext, advPick, AREAS, TIERS, ADV_SCENES };
+if (location.hash === '#dbg') window.DBG = { get S() { return S; }, get career() { return career; }, set career(v) { career = v; }, game, update, setMode, startGame, CONFIG, gy, LAND_OFF, luck, genOperation, newStage, endSortie, callHQ, report, saveCareer, newCareer, BAR, openBar, openBrief, briefGo, openAdv, advNext, advPick, AREAS, TIERS, ADV_SCENES, activeBonus, applyCareerMods, HC };
 if (document.fonts) document.fonts.load(`14px Galmuri11`).catch(() => {});
 </script>
 </body>

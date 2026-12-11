@@ -183,8 +183,8 @@ body.portrait .hcols{grid-template-columns:1fr}
   <div class="card"><div class="cpf"><img id="cFace" alt="조종사 얼굴"><span class="note">조종사 사진 · 여군 조종사</span></div><h3>이름</h3><input id="cName" maxlength="10" placeholder="예: 한서린" autocomplete="off"><h3>호출부호</h3><input id="cSign" maxlength="10" placeholder="예: 매버릭" autocomplete="off"></div>
   <div class="card"><h3>특성 (하나 고르기)</h3><div class="traits" id="cTraits"></div></div>
   <div class="row"><button class="btn big" id="cOk">입대</button><button class="btn big" id="cBack">돌아가기</button></div></div></div>
-<div class="ov scroll" id="oBar"><div class="hub" style="align-items:center"><h2>술집 · 잔 밀기</h2><p class="note" id="barMsg"></p><canvas id="barCv" width="760" height="300"></canvas>
-  <div class="row"><button class="btn big" id="barGo">밀기</button><button class="btn big" id="barOut">본부로</button></div></div></div>
+<div class="ov scroll" id="oBar"><div class="hub" style="align-items:center"><h2>술집 · 내 술 받기</h2><p class="note" id="barMsg"></p><canvas id="barCv" width="760" height="300"></canvas>
+  <div class="row"><button class="btn big" id="barGo">잡기</button><button class="btn big" id="barOut">본부로</button></div></div></div>
 </div></div>
 <script type="module">
 // =====================================================================
@@ -631,7 +631,7 @@ let S = null;
 function newStage(st) {
   S = {
     st, t: 0, camX: 0,
-    camY: 0, zoom: 1, wind: { v: 0, target: 0, t: 4, cur: 0, streaks: [] }, tilt: 0, pilot: null, zone: null, strikeSpots: [], missions: [], doneMissions: 0, spares: HC.spares, wrecks: [], heli: { fuel: HC.fuel, falling: null, fallT: 0, wrecked: false, x: BASE_X, y: LANDY, vx: 0, vy: 0, face: 1, hp: HC.hp, pax: [], rockets: HC.rockets, ammo: HC.ammoCrates, smoke: HC.smokes, pitch: 0, job: null, fireT: 0, rocketCd: 0, dropCd: 0, hurtT: 0, landed: true, dead: false, deadT: 0, spin: 0, unloadT: 0, rotorT: 0 },
+    camY: 0, zoom: 1, wind: { v: 0, target: 0, t: 4, cur: 0, streaks: [] }, tilt: 0, pilot: null, zone: null, strikeSpots: [], missions: [], doneMissions: 0, spares: HC.spares, wrecks: [], heli: { fuel: HC.fuel, falling: null, fallT: 0, wrecked: false, x: BASE_X, y: LANDY, vx: 0, vy: 0, face: 1, cap: 3, hp: HC.hp, pax: [], rockets: HC.rockets, ammo: HC.ammoCrates, smoke: HC.smokes, pitch: 0, job: null, fireT: 0, rocketCd: 0, dropCd: 0, hurtT: 0, landed: true, dead: false, deadT: 0, spin: 0, unloadT: 0, rotorT: 0 },
     groups: [], allies: [], enemies: [], sfTeam: [], sfLoadT: 0, bullets: [], rockets: [], eRockets: [], fx: [], walkers: [], drops: [], shells: [], clouds: [], crates: [],
     waveIdx: 0, queue: [], spawnT: 0, ambientT: 2, boss: null, bossSpawned: false,
     barrages: 0, score: 0, kills: 0, rescued: 0, lost: 0, total: 0, delivered: 0, banner: null, ended: false, endT: 0, hint: '',
@@ -960,9 +960,13 @@ function hurtAlly(a, dmg) {
   a.hp -= dmg; a.hurtT = 0.3; SFX.allyHit();
   if (a.hp <= 0) { a.state = 'dead'; a.deadT = 0; S.lost++; SFX.allyDie(); }
 }
+const hullTier = hp => Math.max(1, Math.ceil(hp / (HC.hp / 3) - 1e-6));
+const hullMax = h => HC.hp * (h.cap || 3) / 3;
 function hurtHeli(dmg) {
   const h = S.heli; if (h.dead || h.wrecked) return;
   h.hp -= dmg; h.hurtT = 0.15; SFX.hit(); addStress(dmg * CONFIG.stress.dmg); if (S.order) S.order.dmg += dmg;
+  // 내구도 3단계: 한 단계 아래로 떨어지면 그 단계가 수리 한계가 된다 (이번 출격 동안)
+  const tier = hullTier(h.hp); if (h.hp > 0 && tier < (h.cap || 3)) { h.cap = tier; banner(`기체 손상 · 내구 ${tier}단계`, `수리해도 ${tier}단계(${Math.round(tier / 3 * 100)}%)까지만 복구돼요`, 2.0); SFX.alarm(); }
   if (h.hp <= 0) { h.hp = 0; if (!h.falling) startFall('damage'); }
 }
 // ---------------- 추락 · 불시착 ----------------
@@ -998,7 +1002,7 @@ function updateWrecks(dt) {
   // 부서진 기체를 두고 걸어서 기지에 오면 예비 헬기
   if (h.wrecked && P && P.hp > 0 && P.x < BASE_ZONE && S.spares > 0) {
     S.spares--;
-    Object.assign(h, { x: BASE_X, y: LANDY, vx: 0, vy: 0, face: 1, hp: HC.hp, fuel: HC.fuel, rockets: HC.rockets, ammo: HC.ammoCrates, smoke: HC.smokes, pitch: 0, job: null, landed: true, wrecked: false, falling: null, fallT: 0, pax: [] });
+    Object.assign(h, { x: BASE_X, y: LANDY, vx: 0, vy: 0, face: 1, cap: 3, hp: HC.hp, fuel: HC.fuel, rockets: HC.rockets, ammo: HC.ammoCrates, smoke: HC.smokes, pitch: 0, job: null, landed: true, wrecked: false, falling: null, fallT: 0, pax: [] });
     banner('예비 헬기 지급', `헬기 문 앞에서 탑승(C) · 남은 예비 ${S.spares}대`, 2.4); FX2.radio();
   }
   if (S.noSpareT !== undefined && !S.ended) { S.noSpareT -= dt; if (S.noSpareT <= 0) { S.ended = true; endSortie('crash'); } }
@@ -1121,7 +1125,7 @@ function update(dt) {
           h.pax.push(m.type === 'cargo' ? { cargo: m.kind, post: m.o, m } : { troop: m.type, m }); m.type === 'cargo' ? SFX.reloadOut() : SFX.step();
           if (!cargoLoadTarget() || h.pax.length >= HC.seats) banner(m.type === 'cargo' ? '화물 적재 완료' : m.type === 'reinf' ? '보충병 탑승' : '관측조 탑승', `${m.o.name}(으)로 이동`, 1.6); }
       }
-      if (h.hp < HC.hp) h.hp = Math.min(HC.hp, h.hp + HC.repair * dt);
+      if (h.hp < hullMax(h)) h.hp = Math.min(hullMax(h), h.hp + HC.repair * dt);
       // 보급: 한 개씩 시간을 들여 채운다
       if (!h.job) { // 기지 보급창(교신 F · 임무 T)에서 고른 것만 하나씩 채운다
         const item = (h.supplyQ || []).shift();
@@ -2175,68 +2179,103 @@ $('cOk').onclick = () => {
   career = newCareer($('cName').value.trim() || '무명', $('cSign').value.trim() || '독수리', cTrait); saveCareer(); setMode('hub');
 };
 $('cBack').onclick = () => setMode(career ? 'hub' : 'title');
-// ---------------- 술집 미니게임: 잔 밀기 ----------------
-// 힘 게이지가 오가는 동안 눌러 잔을 민다. 받침(목표)에 가까이 멈출수록 스트레스가 많이 풀린다. 3번
-const BAR = { state: 'aim', pow: 0, dir: 1, throws: 0, res: [], glass: null, waitT: 0, relief: 0, target: 0.8, width: 0.04, msg: '' };
+// ---------------- 술집 미니게임: 내 술 받기 ----------------
+// 바텐더가 여러 잔을 천천히 밀어 보낸다. 내가 주문한 술이 손 앞(받는 자리)에 오면 잡기. 남의 술은 그냥 보낸다. 3잔
+const DRINKS = [
+  { id: 'beer', n: '맥주' }, { id: 'whisky', n: '위스키' }, { id: 'cocktail', n: '칵테일' },
+];
+const BAR = { state: 'play', round: 0, res: [], wrong: 0, glasses: [], spawnT: 0, sinceMine: 0, order: 'beer', relief: 0, zone: 0.86, width: 0.07, msg: '', flash: 0, flashCol: '' };
 const barCv = $('barCv'), bctx = barCv.getContext('2d');
+const drinkName = id => DRINKS.find(d => d.id === id).n;
+function barNewOrder() { BAR.order = pick(DRINKS).id; BAR.sinceMine = 0; BAR.msg = `내 주문: ${drinkName(BAR.order)} · 내 술이 손 앞(초록 칸)에 오면 잡기 (스페이스/엔터/잡기 버튼) · 남의 술은 보내요`; $('barMsg').textContent = BAR.msg; }
 function openBar() {
   if (!career || career.tokens <= 0) return;
   career.tokens--; career.barVisits++; saveCareer();
-  Object.assign(BAR, { state: 'aim', pow: 0, dir: 1, throws: 0, res: [], glass: null, waitT: 0, relief: 0, target: rnd(0.72, 0.86), width: 0.035 + luck() * 0.0004 });
-  BAR.msg = `잔을 밀어 받침 위에 세우세요 (${CONFIG.bar.throws}번) · 스페이스/엔터/밀기 버튼`;
-  $('barMsg').textContent = BAR.msg; $('barGo').disabled = false; setMode('bar');
+  Object.assign(BAR, { state: 'play', round: 0, res: [], wrong: 0, glasses: [], spawnT: 0.6, relief: 0, width: 0.07 + luck() * 0.0004, flash: 0 });
+  barNewOrder(); $('barGo').disabled = false; setMode('bar');
 }
-function barPush() {
-  if (BAR.state !== 'aim') return;
-  BAR.state = 'slide'; BAR.glass = { x: 0, to: BAR.pow, t: 0 }; SFX.reloadOut && SFX.reloadOut();
+function barSay(t, col) { BAR.msg = t; BAR.flash = 1.2; BAR.flashCol = col; $('barMsg').textContent = t; }
+function barRoundEnd(v) {
+  const B = BAR; B.res.push(v); B.round++;
+  if (B.round >= CONFIG.bar.throws) {
+    B.state = 'done'; B.glasses = []; const sum = B.res.reduce((s, x) => s + x, 0); B.relief = Math.max(4, Math.round(6 + 9 * sum - 2 * B.wrong));
+    const before = career.stress; career.stress = Math.max(0, career.stress - B.relief); saveCareer();
+    B.msg = `건배! 스트레스 ${before} → ${career.stress} (−${before - career.stress}) · 행운 ${luck()}`; $('barMsg').textContent = B.msg; $('barGo').disabled = true; FX2.radio();
+  } else setTimeout(() => { if (BAR.state === 'play') barNewOrder(); }, 900);
+}
+function barPush() { // 잡기
+  const B = BAR; if (B.state !== 'play') return;
+  const inZ = B.glasses.filter(g => !g.gone && Math.abs(g.x - B.zone) <= B.width + 0.02).sort((a, b) => Math.abs(a.x - B.zone) - Math.abs(b.x - B.zone));
+  const g = inZ[0];
+  if (!g) { barSay('아직 손 앞에 잔이 없어요', '#ffd166'); return; }
+  g.gone = true;
+  if (g.id !== B.order) { B.wrong++; FX2.thud(); barSay(`앗, 그건 남의 술(${drinkName(g.id)})이에요! 내 주문은 ${drinkName(B.order)}`, '#ff6b5b'); return; }
+  const err = Math.abs(g.x - B.zone), v = err <= B.width * 0.5 ? 1 : 0.75;
+  SFX.pickup(); barSay(v >= 1 ? `완벽! ${drinkName(g.id)} 한 잔 🍻` : `잡았어요! ${drinkName(g.id)}`, '#7ee081'); barRoundEnd(v);
 }
 function updateBar(dt) {
-  const B = BAR;
-  if (B.state === 'aim') { B.pow += B.dir * dt * (0.9 + B.throws * 0.35); if (B.pow > 1) { B.pow = 1; B.dir = -1; } if (B.pow < 0) { B.pow = 0; B.dir = 1; } }
-  else if (B.state === 'slide') {
-    const g = B.glass; g.t += dt; const k = Math.min(1, g.t / 1.1); g.x = g.to * (1 - Math.pow(1 - k, 3));
-    if (k >= 1) {
-      const err = Math.abs(g.to - B.target), fell = g.to > 0.97;
-      const a = fell ? 0 : err <= B.width ? 1 : clamp(1 - (err - B.width) / 0.22, 0, 1);
-      B.res.push(a); B.throws++; B.state = 'wait'; B.waitT = 1.1;
-      B.msg = fell ? '잔이 떨어졌어요!' : a >= 1 ? '완벽! 바텐더가 엄지를 들어요' : a > 0.6 ? '좋아요!' : a > 0.2 ? '조금 아쉬워요' : '빗나갔어요';
-      $('barMsg').textContent = B.msg; a >= 1 ? SFX.pickup() : FX2.thud();
-    }
-  } else if (B.state === 'wait') {
-    B.waitT -= dt;
-    if (B.waitT <= 0) {
-      if (B.throws < CONFIG.bar.throws) { B.state = 'aim'; B.glass = null; B.pow = 0; B.dir = 1; }
-      else {
-        B.state = 'done'; const sum = B.res.reduce((s, v) => s + v, 0); B.relief = Math.round(6 + 9 * sum);
-        const before = career.stress; career.stress = Math.max(0, career.stress - B.relief); saveCareer();
-        B.msg = `건배! 스트레스 ${before} → ${career.stress} (−${before - career.stress}) · 행운 ${luck()}`; $('barMsg').textContent = B.msg; $('barGo').disabled = true; FX2.radio();
-      }
+  const B = BAR; B.flash = Math.max(0, B.flash - dt);
+  if (B.state !== 'play') return;
+  const speed = 0.16 + B.round * 0.02; // 화면 폭 비율/초 (천천히)
+  B.spawnT -= dt;
+  if (B.spawnT <= 0) {
+    const mineOnBar = B.glasses.some(g => !g.gone && g.id === B.order && g.x < B.zone);
+    const mine = !mineOnBar && (B.sinceMine >= 2 || Math.random() < 0.4);
+    const id = mine ? B.order : pick(DRINKS.filter(d => d.id !== B.order)).id;
+    B.sinceMine = mine ? 0 : B.sinceMine + 1;
+    B.glasses.push({ id, x: 0.02, gone: false }); B.spawnT = rnd(1.6, 2.3); SFX.reloadOut && SFX.reloadOut();
+  }
+  for (const g of B.glasses) {
+    if (g.gone) continue; g.x += speed * dt;
+    if (g.x > 1.0) { g.gone = true;
+      if (g.id === B.order) { FX2.thud(); barSay(`내 ${drinkName(g.id)} 잔이 떨어졌어요… 다음 잔을 노려요`, '#ff6b5b'); barRoundEnd(0); }
     }
   }
+  B.glasses = B.glasses.filter(g => !g.gone);
+}
+// 술 그림 (x: 잔 바닥 가운데, y: 바닥 높이, s: 크기 배율)
+function drawDrink(c, id, x, y, s = 1) {
+  c.save(); c.translate(x, y); c.scale(s, s); c.lineWidth = 1.5; c.strokeStyle = '#fff8';
+  if (id === 'beer') { // 손잡이 달린 큰 맥주잔
+    c.fillStyle = '#e0a23a'; c.fillRect(-10, -30, 20, 30); c.fillStyle = '#fff6e0'; c.beginPath(); c.ellipse(-6, -31, 6, 4, 0, 0, 7); c.ellipse(1, -32, 6, 5, 0, 0, 7); c.ellipse(7, -31, 5, 4, 0, 0, 7); c.fill();
+    c.strokeStyle = '#f3e6c8'; c.lineWidth = 3; c.beginPath(); c.arc(12, -16, 7, -Math.PI / 2, Math.PI / 2); c.stroke(); c.lineWidth = 1.5; c.strokeStyle = '#fff8'; c.strokeRect(-10, -30, 20, 30);
+    c.fillStyle = '#fff5'; c.fillRect(-7, -26, 3, 22);
+  } else if (id === 'whisky') { // 낮은 잔 + 얼음
+    c.fillStyle = '#9a5a1e'; c.fillRect(-11, -13, 22, 13); c.fillStyle = '#dff3ff'; c.fillRect(-6, -17, 8, 8); c.fillRect(2, -14, 6, 6);
+    c.strokeRect(-12, -20, 24, 20); c.fillStyle = '#fff4'; c.fillRect(-10, -19, 3, 18);
+  } else { // 칵테일: 역삼각 잔 + 체리
+    c.fillStyle = '#ff6fae'; c.beginPath(); c.moveTo(-14, -30); c.lineTo(14, -30); c.lineTo(0, -14); c.closePath(); c.fill(); c.stroke();
+    c.strokeStyle = '#f3e6c8'; c.beginPath(); c.moveTo(0, -14); c.lineTo(0, -2); c.moveTo(-7, 0); c.lineTo(7, 0); c.stroke();
+    c.fillStyle = '#d0202a'; c.beginPath(); c.arc(8, -33, 3.5, 0, 7); c.fill(); c.strokeStyle = '#3a6a2a'; c.beginPath(); c.moveTo(8, -36); c.lineTo(11, -41); c.stroke();
+  }
+  c.restore();
 }
 function drawBar() {
-  const c = bctx, Wb = 760, Hb = 300, B = BAR, x0 = 60, len = 640;
+  const c = bctx, Wb = 760, Hb = 300, B = BAR, x0 = 90, len = 640;
   c.clearRect(0, 0, Wb, Hb);
   const wall = c.createLinearGradient(0, 0, 0, 200); wall.addColorStop(0, '#2a1a10'); wall.addColorStop(1, '#3d2616'); c.fillStyle = wall; c.fillRect(0, 0, Wb, 200);
-  for (let s = 0; s < 2; s++) { c.fillStyle = '#5a3a20'; c.fillRect(30, 50 + s * 60, 700, 6);
-    for (let i = 0; i < 14; i++) { const bx = 50 + i * 49 + (s * 20), hh = 26 + hash(i * 3 + s) * 16; c.fillStyle = ['#3f7a4a', '#8a3a2a', '#c9a45a', '#4a5a8a', '#6a4a7a'][(i + s * 2) % 5]; c.fillRect(bx, 50 + s * 60 - hh, 12, hh); c.fillRect(bx + 4, 50 + s * 60 - hh - 8, 4, 8); } }
-  c.fillStyle = '#ffd16655'; c.beginPath(); c.arc(640, 24, 8, 0, 7); c.fill();
+  for (let s = 0; s < 2; s++) { c.fillStyle = '#5a3a20'; c.fillRect(200, 50 + s * 60, 530, 6);
+    for (let i = 0; i < 10; i++) { const bx = 220 + i * 50 + (s * 20), hh = 26 + hash(i * 3 + s) * 16; c.fillStyle = ['#3f7a4a', '#8a3a2a', '#c9a45a', '#4a5a8a', '#6a4a7a'][(i + s * 2) % 5]; c.fillRect(bx, 50 + s * 60 - hh, 12, hh); c.fillRect(bx + 4, 50 + s * 60 - hh - 8, 4, 8); } }
+  // 바텐더 (왼쪽)
+  c.fillStyle = '#1a120c'; c.beginPath(); c.arc(50, 120, 16, 0, 7); c.fill(); c.fillRect(30, 136, 40, 62); c.fillStyle = '#f3ede2'; c.fillRect(44, 140, 12, 30);
   // 카운터
   c.fillStyle = '#7a4a26'; c.fillRect(0, 196, Wb, 22); c.fillStyle = '#5a3418'; c.fillRect(0, 218, Wb, 82); c.fillStyle = '#a0683a'; c.fillRect(0, 196, Wb, 3);
-  // 받침(목표)
-  const tx = x0 + B.target * len, tw = Math.max(10, B.width * len);
-  c.fillStyle = '#e9d9a6'; c.beginPath(); c.ellipse(tx, 202, tw + 8, 5, 0, 0, 7); c.fill(); c.fillStyle = '#c94a3a'; c.beginPath(); c.ellipse(tx, 202, tw, 3.5, 0, 0, 7); c.fill();
-  c.fillStyle = '#3a2416'; c.fillRect(x0 + len + 14, 196, 26, 22); c.fillStyle = '#ffd0c4'; c.font = `12px ${FONT}`; c.fillText('끝', x0 + len + 18, 212);
-  // 잔
-  const gx = x0 + (B.glass ? B.glass.x : 0) * len, fell = B.glass && B.glass.to > 0.97 && B.state !== 'slide';
-  if (!fell) { c.fillStyle = '#f3e6c8cc'; c.fillRect(gx - 9, 168, 18, 30); c.fillStyle = '#e0a23a'; c.fillRect(gx - 7, 178, 14, 18); c.fillStyle = '#fff8'; c.fillRect(gx - 7, 172, 14, 6); }
-  // 힘 게이지
-  c.fillStyle = '#000a'; c.fillRect(x0 - 6, 244, len + 12, 26); c.fillStyle = '#2a2f3a'; c.fillRect(x0, 252, len, 10);
-  c.fillStyle = '#7ee08166'; c.fillRect(tx - tw, 250, tw * 2, 14);
-  if (B.state === 'aim') { const mx = x0 + B.pow * len; c.fillStyle = '#ffd166'; c.fillRect(mx - 3, 246, 6, 22); }
+  // 받는 자리 (내 손 앞)
+  const zx = x0 + B.zone * len, zw = B.width * len;
+  c.fillStyle = B.flash > 0 ? B.flashCol + '55' : '#7ee08133'; c.fillRect(zx - zw, 130, zw * 2, 68); c.strokeStyle = '#7ee081'; c.lineWidth = 2; c.strokeRect(zx - zw, 130, zw * 2, 68);
+  c.fillStyle = '#d9b48a'; c.beginPath(); c.ellipse(zx + zw + 18, 206, 16, 8, 0, 0, 7); c.fill(); // 손
+  c.fillStyle = '#7ee081'; c.font = `bold 13px ${FONT}`; c.textAlign = 'center'; c.fillText('여기서 잡기', zx, 124);
+  // 미끄러지는 잔들
+  for (const g of B.glasses) { const gx = x0 + g.x * len; drawDrink(c, g.id, gx, 197, 1.1); if (g.id === B.order) { c.fillStyle = '#ffd166'; c.beginPath(); c.moveTo(gx - 6, 150); c.lineTo(gx + 6, 150); c.lineTo(gx, 158); c.fill(); } }
+  // 내 주문 카드 (왼쪽 위)
+  c.textAlign = 'left'; c.fillStyle = '#000b'; c.fillRect(90, 10, 110, 106); c.strokeStyle = '#ffd166'; c.lineWidth = 2; c.strokeRect(90, 10, 110, 106);
+  c.fillStyle = '#ffd166'; c.font = `bold 13px ${FONT}`; c.fillText('내 주문', 102, 28);
+  if (B.state === 'play') { drawDrink(c, B.order, 145, 92, 1.6); c.fillStyle = '#fff'; c.font = `bold 14px ${FONT}`; c.textAlign = 'center'; c.fillText(drinkName(B.order), 145, 110); c.textAlign = 'left'; }
+  else { c.fillStyle = '#fff'; c.font = `bold 16px ${FONT}`; c.fillText('건배!', 120, 70); }
   // 결과
-  c.font = `15px ${FONT}`; c.fillStyle = '#ffd166'; c.fillText(`잔 ${Math.min(B.throws + (B.state === 'aim' || B.state === 'slide' ? 1 : 0), CONFIG.bar.throws)}/${CONFIG.bar.throws}`, 16, 290);
-  B.res.forEach((a, i) => { c.fillStyle = a >= 1 ? '#7ee081' : a > 0.5 ? '#ffd166' : a > 0 ? '#ffb347' : '#ff6b5b'; c.fillText(a >= 1 ? '완벽' : a > 0 ? Math.round(a * 100) + '%' : '실패', 110 + i * 70, 290); });
+  c.font = `15px ${FONT}`; c.fillStyle = '#ffd166'; c.fillText(`잔 ${Math.min(B.round + (B.state === 'play' ? 1 : 0), CONFIG.bar.throws)}/${CONFIG.bar.throws}`, 16, 290);
+  B.res.forEach((a, i) => { c.fillStyle = a >= 1 ? '#7ee081' : a > 0 ? '#ffd166' : '#ff6b5b'; c.fillText(a >= 1 ? '완벽' : a > 0 ? '잡음' : '놓침', 110 + i * 70, 290); });
+  if (B.wrong) { c.fillStyle = '#ff8a7a'; c.fillText(`남의 술 ${B.wrong}`, 330, 290); }
 }
 $('barGo').onclick = () => barPush();
 barCv.addEventListener('pointerdown', e => { e.preventDefault(); barPush(); });
@@ -2531,7 +2570,10 @@ function drawHUD() {
   ctx.fillStyle = '#000a'; ctx.fillRect(10, 10, isTouch ? 262 : 318, 138 + (h.job ? 24 : 0));
   ctx.fillStyle = '#f3e6c8'; ctx.fillText('기체', 18, 16);
   ctx.fillStyle = '#331'; ctx.fillRect(70, 18, 190, 12);
-  ctx.fillStyle = h.hp > 35 ? '#7ee081' : '#ff6b5b'; ctx.fillRect(70, 18, 190 * Math.max(0, h.hp / HC.hp), 12);
+  { const t = hullTier(Math.max(0.01, h.hp)); ctx.fillStyle = t >= 3 ? '#7ee081' : t === 2 ? '#ffd166' : '#ff6b5b'; ctx.fillRect(70, 18, 190 * Math.max(0, h.hp / HC.hp), 12);
+    const cw = 190 * (h.cap || 3) / 3; if (cw < 190) { ctx.fillStyle = '#5a1a14'; ctx.fillRect(70 + cw, 18, 190 - cw, 12); ctx.strokeStyle = '#ff6b5b88'; ctx.lineWidth = 1; for (let i = 70 + cw; i < 260; i += 6) { ctx.beginPath(); ctx.moveTo(i, 30); ctx.lineTo(i + 6, 18); ctx.stroke(); } }
+    ctx.fillStyle = '#000'; ctx.fillRect(70 + 190 / 3 - 1, 16, 2, 16); ctx.fillRect(70 + 380 / 3 - 1, 16, 2, 16);
+    ctx.fillStyle = '#000c'; ctx.font = `bold 11px ${FONT}`; ctx.fillText(`${t}단계`, 72, 18); ctx.font = `14px ${FONT}`; }
   ctx.fillStyle = '#f3e6c8'; ctx.fillText('로켓', 18, 37);
   for (let i = 0; i < HC.rockets; i++) { ctx.fillStyle = i < h.rockets ? '#ff8a4a' : '#3a3528'; ctx.beginPath(); ctx.moveTo(70 + i * 20, 39); ctx.lineTo(84 + i * 20, 44); ctx.lineTo(70 + i * 20, 49); ctx.fill(); }
   ctx.fillStyle = '#f3e6c8'; ctx.fillText('보급', 18, 58);

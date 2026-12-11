@@ -223,7 +223,7 @@ const CONFIG = {
   // 줌: 고도에 따라 연속으로. low 고도 이하 1배, high 고도 이상 min배. 착륙하면 land배 + 지면을 비스듬히(tilt) 본다
   zoom: { alt: 200, out: 0.6, speed: 2.2, low: 40, high: 520, min: 0.55, land: 1.2, tiltSpeed: 2.2, depth: 9, back: 100 },
   // 조종사(착륙 중 하차): 걷는 속도, 앞뒤 이동 속도, 체력, 권총
-  pilot: { speed: 120, depthSpeed: 9, hp: 60, dmg: 22, range: 460, cd: 0.35 },
+  pilot: { speed: 120, depthSpeed: 9, hp: 60, dmg: 22, range: 280, cd: 0.35, mags: 2, magSize: 13, reload: 1.3, rescueDelay: 9 },  // 조종사 K5 권총: 가까운 적만, 탄창 2개(13발)뿐 · 구조 헬기 도착 시간
   recon: { need: 6, range: 160, minAlt: 45, shells: 12, duration: 4.5, radius: 70, dmg: 240,
            bossRange: 320, bossDmg: 95, aimTime: 6, aimSpread: 120, maxAlt: 380, zoneLife: 45, rateLow: 2.2, rateTop: 0.5, // 관측 속도 배율: 땅 가까이 rateLow, 영역 꼭대기 rateTop // maxAlt: 관측 가능한 최고 고도(땅 위), zoneLife: 관측 영역 제한시간(초) // aimTime: 포격 지점 지정 제한시간(초, 그동안 시간 정지)     // 적 장갑차 관측: 장갑차에서 좌우 bossRange 안 저고도. 포탄 한 발당 장갑차 피해
            search: 650, bonus: 400 },
@@ -270,7 +270,7 @@ const CONFIG = {
 // =====================================================================
 
 const ASSET = (document.querySelector('meta[name=asset-base]') || {}).content || '../assets/';
-const SPR = {"1":{"w":106,"h":114,"ax":33.8,"ay":112,"mx":70.2,"my":-48},"2":{"w":106,"h":114,"ax":33.8,"ay":112,"mx":69.2,"my":-50},"3":{"w":106,"h":114,"ax":33.8,"ay":112,"mx":51.2,"my":-18},"4":{"w":107,"h":60,"ax":53.5,"ay":59},"5":{"w":120,"h":127,"ax":42.0,"ay":124,"mx":54.0,"my":-69},"6":{"w":120,"h":127,"ax":42.0,"ay":124,"mx":55.0,"my":-59},"7":{"w":120,"h":127,"ax":42.0,"ay":124,"mx":76.0,"my":-61},"8":{"w":120,"h":127,"ax":42.0,"ay":113,"mx":46,"my":-61},"9":{"w":120,"h":127,"ax":42.0,"ay":113,"mx":48,"my":-63},"10":{"w":152,"h":102,"ax":88.0,"ay":100,"mx":-80.0,"my":-33},"11":{"w":152,"h":102,"ax":88.0,"ay":100,"mx":-87.0,"my":-35},"12":{"w":152,"h":102,"ax":88.0,"ay":100,"mx":-47.0,"my":-59},"13":{"w":45,"h":64,"ax":22.5,"ay":32.0},"14":{"w":14,"h":29,"ax":7.0,"ay":14.5},"15":{"w":356,"h":292,"ax":178.0,"ay":290,"mx":-178.0,"my":-133},"16":{"w":356,"h":292,"ax":178.0,"ay":290,"mx":-178.0,"my":-125},"17":{"w":271,"h":194,"ax":141.4,"ay":95.55},"18":{"w":271,"h":194,"ax":141.4,"ay":95.55},"21":{"w":327,"h":162,"ax":143.8,"ay":100},"22":{"w":327,"h":162,"ax":143.8,"ay":100},"25":{"w":320,"h":160,"ax":156.8,"ay":98},"23":{"w":280,"h":211,"ax":103.5,"ay":149},"24":{"w":250,"h":209,"ax":94.5,"ay":147},"26":{"w":326,"h":163,"ax":157.7,"ay":101}};
+const SPR = {"1":{"w":106,"h":114,"ax":33.8,"ay":112,"mx":70.2,"my":-48},"2":{"w":106,"h":114,"ax":33.8,"ay":112,"mx":69.2,"my":-50},"3":{"w":106,"h":114,"ax":33.8,"ay":112,"mx":51.2,"my":-18},"4":{"w":107,"h":60,"ax":53.5,"ay":59},"5":{"w":120,"h":127,"ax":42.0,"ay":124,"mx":54.0,"my":-69},"6":{"w":120,"h":127,"ax":42.0,"ay":124,"mx":55.0,"my":-59},"7":{"w":120,"h":127,"ax":42.0,"ay":124,"mx":76.0,"my":-61},"8":{"w":120,"h":127,"ax":42.0,"ay":113,"mx":46,"my":-61},"9":{"w":120,"h":127,"ax":42.0,"ay":113,"mx":48,"my":-63},"10":{"w":152,"h":102,"ax":88.0,"ay":100,"mx":-80.0,"my":-33},"11":{"w":152,"h":102,"ax":88.0,"ay":100,"mx":-87.0,"my":-35},"12":{"w":152,"h":102,"ax":88.0,"ay":100,"mx":-47.0,"my":-59},"13":{"w":45,"h":64,"ax":22.5,"ay":32.0},"14":{"w":14,"h":29,"ax":7.0,"ay":14.5},"15":{"w":356,"h":292,"ax":178.0,"ay":290,"mx":-178.0,"my":-133},"16":{"w":356,"h":292,"ax":178.0,"ay":290,"mx":-178.0,"my":-125},"17":{"w":271,"h":194,"ax":141.4,"ay":95.55},"18":{"w":271,"h":194,"ax":141.4,"ay":95.55},"21":{"w":327,"h":162,"ax":143.8,"ay":100},"22":{"w":327,"h":162,"ax":143.8,"ay":100},"25":{"w":320,"h":160,"ax":156.8,"ay":98},"23":{"w":280,"h":211,"ax":103.5,"ay":149},"24":{"w":250,"h":209,"ax":94.5,"ay":147},"26":{"w":326,"h":163,"ax":157.7,"ay":101},"31":{"w":108,"h":109,"ax":35.6,"ay":107,"mx":71.9,"my":-52.6},"32":{"w":107,"h":110,"ax":34.8,"ay":108,"mx":71.9,"my":-56.8},"33":{"w":93,"h":118,"ax":40.6,"ay":116},"34":{"w":112,"h":63,"ax":56.1,"ay":61},"35":{"w":107,"h":116,"ax":43.3,"ay":114,"mx":63.0,"my":-56.0},"36":{"w":107,"h":114,"ax":42.9,"ay":112,"mx":63.7,"my":-50.5},"43":{"w":79,"h":138,"ax":36.8,"ay":136},"44":{"w":80,"h":134,"ax":37.3,"ay":132},"41":{"w":76,"h":138,"ax":38.3,"ay":136,"mx":30,"my":-62},"42":{"w":81,"h":131,"ax":37.3,"ay":129},"37":{"w":62,"h":117,"ax":29.9,"ay":115},"38":{"w":63,"h":118,"ax":31.5,"ay":116}};
 const IMG = {};
 for (const k in SPR) { const im = new Image(); im.src = ASSET + 'sprites/' + String(k).padStart(2, '0') + '.png'; IMG[k] = im; }
 const FACE_SRC = ASSET + 'portraits/pilot.png', FACE = new Image(); FACE.src = FACE_SRC;
@@ -992,7 +992,7 @@ function crashLand() {
     h.pax = [];
     S.pilot = makePilot(h.x - h.face * 14 * HS, -h.face);
     banner('불시착! 조종사 탈출', S.spares > 0 ? `기지로 걸어가면 예비 헬기 지급 (남은 ${S.spares}대)` : '예비 헬기가 없어요', 3);
-    if (S.spares <= 0) S.noSpareT = 3.5;
+
   } else {
     h.dead = true; h.deadT = 0; SFX.boom(true); addFx('boom', h.x, h.y, { r: 60 });
     S.lost += h.pax.filter(p => !p.cargo).length; h.pax = []; banner('추락!', '너무 빠르게 땅에 부딪혔어요', 2.4);
@@ -1209,7 +1209,7 @@ function update(dt) {
   for (const m of S.radio) m.t += dt; chatter(dt); updateBubbles(dt); updateAA(dt);
   // 아군
   for (const a of S.allies) updateAlly(a, dt);
-  updateSF(dt); updateMissions(); updatePilot(dt); updateWrecks(dt);
+  updateSF(dt); updateMissions(); updatePilot(dt); updateRescue(dt); updateWrecks(dt);
   for (const w of S.walkers) { w.x -= (w.wounded ? 28 : 55) * dt; w.anim += dt; w.y = gy(w.x) + (w.dep || 0) + dOff(w.dep || 0); if (w.crash && !w.counted && w.x < BASE_X + 40) { w.counted = true; S.rescued++; addScore(w.leader ? CONFIG.leaderScore : w.wounded ? CONFIG.woundedScore : CONFIG.rescueScore); SFX.pickup(); } }
   S.walkers = S.walkers.filter(w => w.x > -80);
   // 적
@@ -1288,7 +1288,7 @@ function update(dt) {
   else if (z) og = `관측 영역 안으로 비행 · 남은 ${Math.ceil(z.life)}초`;
   if (og) S.hint = og;
   if (!og && h.falling && !h.dead && !h.wrecked) og = '추락 중! 평평한 땅에 천천히 내려앉기 (↑ 버티기)';
-  if (!og && h.wrecked && S.pilot) og = S.spares > 0 ? '기지로 걸어가 예비 헬기 받기' : '예비 헬기 없음';
+  if (!og && h.wrecked && S.pilot) og = S.rescue ? (S.rescue.state === 'wait' ? '구조 헬기로 걸어가 탑승' : `구조 헬기 오는 중 · ${Math.max(1, Math.ceil(S.rescue.eta))}초`) : S.spares > 0 ? '기지로 걸어가 예비 헬기 받기 · 또는 교신(F)으로 구조 요청' : '예비 헬기 없음 · 교신(F)으로 구조 요청';
   if (!og && !h.falling && !h.wrecked && !h.landed && h.fuel < 25) og = '연료 부족 · 기지로 귀환';
   if (S.pilot && !og) og = nearDoor() ? '헬기 문 앞 · 탑승(C)' : '조종사 하차 중 · 헬기로 돌아가 탑승(C)';
   if (og) S.hint = og;
@@ -1618,7 +1618,7 @@ function updateSF(dt) {
     if (tg) m.face = Math.sign(tg.x - m.x) || m.face;
     if (tg && m.fireT <= 0) {
       m.fireT = rnd(C.fireMin, C.fireMax);
-      const s = SPR[1], mx = m.x + s.mx * D * m.face, my = m.y + s.my * D, t = boxMid(enemyBox(tg));
+      const s = SPR[m.guard ? 31 : 35], mx = m.x + s.mx * D * m.face, my = m.y + s.my * D, t = boxMid(enemyBox(tg));
       const ang = Math.atan2(t.y - my, t.x - mx) + rnd(-0.04, 0.04);
       S.bullets.push({ team: 'ally', x: mx, y: my, vx: Math.cos(ang) * 950, vy: Math.sin(ang) * 950, dmg: m.guard ? CONFIG.outpost.dmg : C.dmg, t: 0 });
       addFx('flash', mx, my, { a: ang, life: 0.06 }); m.shotT = 0.12; SFX.ally();
@@ -1628,9 +1628,9 @@ function updateSF(dt) {
 function drawSF(m) {
   const x = m.x - S.camX; if (x < -120 || x > W + 120) return;
   shadow(x + 2, m.y, 13);
-  const id = m.state === 'run' ? (Math.floor(m.anim * 6) % 2 ? 2 : 1) : 1;
-  if (m.guard) { const c = m.post && m.post.cheerT > 0 ? Math.abs(Math.sin((S.t + m.x * 0.01) * 9)) * 9 : 0; spr(1, x, m.y - c, m.face < 0); return; }
-  ctx.save(); ctx.filter = 'grayscale(0.7) brightness(0.62) contrast(1.2)'; spr(id, x, m.y, m.face < 0); ctx.restore();
+  const step = m.state === 'run' && Math.floor(m.anim * 6) % 2;
+  if (m.guard) { const c = m.post && m.post.cheerT > 0 ? Math.abs(Math.sin((S.t + m.x * 0.01) * 9)) * 9 : 0; spr(m.state === 'run' && step ? 32 : 31, x, m.y - c, m.face < 0); return; }
+  spr(step ? 36 : 35, x, m.y, m.face < 0);
   ctx.fillStyle = '#6fb6ff'; ctx.beginPath(); ctx.moveTo(x - 4, m.y - 66); ctx.lineTo(x + 4, m.y - 66); ctx.lineTo(x, m.y - 60); ctx.fill();
 }
 function drawOutpost(ox = CONFIG.outpost.x, label = '방어 초소', p = null) {
@@ -1793,7 +1793,7 @@ function drawWindHUD(cx, y) {
 // ---------------- 조종사 (착륙 중 하차) ----------------
 const pilotBox = p => ({ x0: p.x - 22 * D, x1: p.x + 30 * D, y0: p.y - 100 * D, y1: p.y });
 const nearDoor = () => S.pilot && !S.heli.wrecked && Math.abs(S.pilot.x - (S.heli.x - S.heli.face * 14 * HS)) < 70;
-function makePilot(x, face) { return { x, dep: 5, y: gy(x) + 5, face, anim: 0, hp: CONFIG.pilot.hp, fireT: 0, shotT: 0, hurtT: 0 }; }
+function makePilot(x, face) { const C = CONFIG.pilot; return { x, dep: 5, y: gy(x) + 5, face, anim: 0, hp: C.hp, fireT: 0, shotT: 0, hurtT: 0, rounds: C.magSize, mags: C.mags - 1, reloadT: 0 }; }
 function togglePilot() {
   if (game.mode !== 'play' || !S || S.aim) return;
   const h = S.heli;
@@ -1807,12 +1807,13 @@ function togglePilot() {
   SFX.step(); banner('조종사 하차', isTouch ? '이동: 스틱 · 사격 버튼 · 문 앞에서 탑승 버튼' : '이동: 방향키 · 사격: 스페이스 · 탑승: C (문 앞)', 2.0);
 }
 function pilotShoot() {
-  const P = S.pilot, C = CONFIG.pilot; if (!P || P.fireT > 0) return;
+  const P = S.pilot, C = CONFIG.pilot; if (!P || P.fireT > 0 || P.reloadT > 0) return;
+  if (P.rounds <= 0) { P.fireT = 0.5; FX2.radioNo(); banner('권총 탄약 없음', '탄창을 다 썼어요 · 교신(F)으로 구조 요청', 1.4); return; }
   let tg = null, bd = C.range;
   for (const e of aliveEnemies()) { const d = Math.abs(e.x - P.x); if (d < bd && Math.sign(e.x - P.x) === P.face) { bd = d; tg = e; } }
   if (!tg) for (const e of aliveEnemies()) { const d = Math.abs(e.x - P.x); if (d < bd) { bd = d; tg = e; } }
-  P.fireT = C.cd; P.shotT = 0.15; if (tg) P.face = Math.sign(tg.x - P.x) || P.face;
-  const s = SPR[9], mx = P.x + s.mx * D * P.face, my = P.y + s.my * D;
+  P.fireT = C.cd; P.shotT = 0.18; P.rounds--; if (P.rounds <= 0 && P.mags > 0) { P.mags--; P.reloadT = C.reload; } if (tg) P.face = Math.sign(tg.x - P.x) || P.face;
+  const s = SPR[43], mx = P.x + s.mx * D * P.face, my = P.y + s.my * D;
   const t = tg ? boxMid(enemyBox(tg)) : { x: mx + P.face * 300, y: my };
   const ang = Math.atan2(t.y - my, t.x - mx) + rnd(-0.04, 0.04);
   S.bullets.push({ team: 'ally', x: mx, y: my, vx: Math.cos(ang) * 950, vy: Math.sin(ang) * 950, dmg: C.dmg, t: 0, crit: Math.random() < luck() * 0.0025 });
@@ -1822,6 +1823,7 @@ function updatePilot(dt) {
   const P = S.pilot; if (!P) return;
   const C = CONFIG.pilot, inp = readInput();
   P.fireT -= dt; P.shotT -= dt; P.hurtT -= dt;
+  if (P.reloadT > 0) { P.reloadT -= dt; if (P.reloadT <= 0) { P.rounds = C.magSize; SFX.reloadOut(); } }
   if (inp.h) { P.face = Math.sign(inp.h); P.anim += dt * 1.6; }
   P.x = clamp(P.x + inp.h * C.speed * dt, BASE_X - 120, S.st.length + 250);
   P.dep = clamp(P.dep + inp.v * C.depthSpeed * dt, -3, 8);
@@ -1831,15 +1833,18 @@ function updatePilot(dt) {
 }
 function drawPilot(P) {
   const x = P.x - S.camX; if (x < -120 || x > W + 120) return;
-  if (P.hp <= 0) { spr(4, x, P.y, P.face < 0, 0.8); return; }
+  if (P.hp <= 0) { spr(34, x, P.y, P.face < 0, 0.8); return; }
   shadow(x + 2, P.y, 13);
   const moving = P.anim % 1 !== P.lastAnim; P.lastAnim = P.anim % 1;
-  const id = P.shotT > 0 ? 9 : moving ? (Math.floor(P.anim * 6) % 2 ? 6 : 5) : 8;
+  // 41·42 걷기, 43·44 K5 권총 사격 (쏠 때 43 → 반동 44)
+  const id = P.shotT > 0 ? (P.shotT > 0.09 ? 43 : 44) : moving ? (Math.floor(P.anim * 6) % 2 ? 42 : 41) : 41;
   ctx.save(); if (P.hurtT > 0) ctx.filter = 'brightness(1.9) saturate(0.5)';
   spr(id, x, P.y, P.face < 0); ctx.restore();
-  ctx.fillStyle = '#9fd0ff'; ctx.font = `12px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('조종사', x + 4, P.y - 64);
-  ctx.fillStyle = '#331'; ctx.fillRect(x - 16, P.y - 60, 32, 4); ctx.fillStyle = '#7ee081'; ctx.fillRect(x - 16, P.y - 60, 32 * Math.max(0, P.hp / CONFIG.pilot.hp), 4);
-  if (nearDoor()) { ctx.fillStyle = '#ffd166'; ctx.fillText(isTouch ? '탑승 버튼' : 'C 탑승', x + 4, P.y - 78); }
+  ctx.fillStyle = '#9fd0ff'; ctx.font = `12px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('조종사', x + 4, P.y - 74);
+  ctx.fillStyle = '#331'; ctx.fillRect(x - 16, P.y - 70, 32, 4); ctx.fillStyle = '#7ee081'; ctx.fillRect(x - 16, P.y - 70, 32 * Math.max(0, P.hp / CONFIG.pilot.hp), 4);
+  ctx.font = `11px ${FONT}`; ctx.fillStyle = P.rounds + P.mags * CONFIG.pilot.magSize > 0 ? '#ffd166' : '#ff6b5b';
+  ctx.fillText(P.reloadT > 0 ? 'K5 장전 중…' : P.rounds > 0 ? `K5 ${P.rounds}발 · 탄창 ${P.mags}` : 'K5 탄약 없음', x + 4, P.y - 86); ctx.font = `12px ${FONT}`;
+  if (nearDoor()) { ctx.fillStyle = '#ffd166'; ctx.fillText(isTouch ? '탑승 버튼' : 'C 탑승', x + 4, P.y - 100); }
   ctx.textAlign = 'left';
 }
 // 착륙 시 비스듬한 시점: 깊이(dep)를 화면 위아래로 넓게 벌린다
@@ -1878,10 +1883,39 @@ function updateRecon(dt) {
   S.shells = S.shells.filter(sh => !sh.dead);
 }
 // 교신(무전): 지금 헬기 위치를 중심으로 관측 영역을 정한다
+function callRescue() {
+  if (S.rescue) { banner('구조 헬기 오는 중', S.rescue.state === 'wait' ? '구조 헬기로 가세요' : `도착까지 약 ${Math.max(1, Math.ceil(S.rescue.eta))}초`, 1.4); return; }
+  const P = S.pilot; S.rescue = { state: 'fly', eta: CONFIG.pilot.rescueDelay, x: P.x - 1100, y: gy(P.x) - 420, face: 1, tx: P.x + 90, t: 0 };
+  FX2.radio(); radio('me', sign(), '메이데이, 메이데이! 기체를 잃었다. 구조 바란다!');
+  radio('hq', '본부', `수신했다, ${sign()}. 구조 헬기를 보낸다. 버텨라!`);
+  banner('구조 요청', `구조 헬기 도착까지 약 ${CONFIG.pilot.rescueDelay}초 · 착륙하면 타세요 (작전 종료)`, 2.4);
+}
+function updateRescue(dt) {
+  const R = S.rescue, P = S.pilot; if (!R || S.ended) return;
+  R.t += dt; R.eta -= dt;
+  if (R.state === 'fly') {
+    if (P && P.hp > 0) R.tx = clamp(P.x + 90, 200, S.st.length);
+    const k = clamp(1 - R.eta / CONFIG.pilot.rescueDelay, 0, 1), sx = R.tx - 1100;
+    R.x = sx + (R.tx - sx) * (1 - Math.pow(1 - k, 2)); const gyl = gy(R.x) - LAND_OFF;
+    R.y = gyl - 420 * (1 - Math.max(0, (k - 0.55) / 0.45)); R.face = 1;
+    if (R.eta <= 0) { R.state = 'wait'; R.x = R.tx; R.y = gy(R.x) - LAND_OFF; addFx('dust', R.x, gy(R.x), { r: 70 }); banner('구조 헬기 착륙', '구조 헬기로 걸어가면 탑승 · 작전 종료', 2.0); FX2.radio(); }
+  } else if (R.state === 'wait' && P && P.hp > 0 && Math.abs(P.x - R.x) < 60) {
+    R.state = 'board'; S.pilot = null; SFX.reloadOut(); banner('구조 헬기 탑승', '본부로 돌아갑니다', 1.6); radio('hq', '본부', '조종사 회수 완료. 수고했다.');
+    setTimeout(() => { if (S && !S.ended) { S.ended = true; endSortie('rescue'); } }, 1600);
+  }
+  if (R.state === 'board') { R.y -= 120 * dt; R.x -= 60 * dt; R.face = -1; }
+}
+function drawRescue() {
+  const R = S.rescue; if (!R) return; const x = R.x - S.camX; if (x < -200 || x > W + 200) return;
+  ctx.save(); ctx.filter = 'hue-rotate(-60deg) saturate(0.6) brightness(1.15)'; spr(Math.floor(S.t / 0.05) % 2 ? 22 : 21, x, R.y, R.face < 0, 1, HS, 0); ctx.restore();
+  ctx.fillStyle = '#fff'; ctx.font = `bold 12px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('구조 헬기', x, R.y - 52); ctx.textAlign = 'left';
+}
 function report() {
   if (game.mode !== 'play' || !S || S.heli.dead || S.aim) return;
   const h = S.heli, hx = S.pilot ? S.pilot.x : h.x;
   if (h.landed && h.x < BASE_ZONE && !S.pilot) { openMission(); return; } // 기지: 임무 목록
+  // 헬기를 잃고 걷는 조종사: 무전으로 구조 요청 → 구조 헬기가 와서 태우면 출격 종료
+  if (S.pilot && h.wrecked && S.pilot.hp > 0) { callRescue(); return; }
   // 아군 진지 근처: 요청 듣기
   const p = S.posts.filter(p => !p.fallen && Math.abs(p.x - hx) < 300).sort((a, b) => Math.abs(a.x - hx) - Math.abs(b.x - hx))[0];
   if (p) { p.known = true; FX2.radio(); openMission(p); return; }
@@ -2030,7 +2064,7 @@ function updateAlly(a, dt) {
   if (tg) a.face = Math.sign(tg.x - a.x) || a.face;
   if (tg && a.fireT <= 0 && a.hurtT <= 0 && a.ammo > 0 && !a.wounded) {
     a.fireT = rnd(CONFIG.ally.fireMin, CONFIG.ally.fireMax) * (a.leader ? 0.6 : 1); a.ammo--;
-    const id = a.leader ? 8 : 1, s = SPR[id], mx = a.x + s.mx * D * a.face, my = a.y + s.my * D, m = boxMid(enemyBox(tg));
+    const id = a.sf ? 35 : 31, s = SPR[id], mx = a.x + s.mx * D * a.face, my = a.y + s.my * D, m = boxMid(enemyBox(tg));
     const ang = Math.atan2(m.y - my, m.x - mx) + rnd(-0.06, 0.06);
     S.bullets.push({ team: 'ally', x: mx, y: my, vx: Math.cos(ang) * 900, vy: Math.sin(ang) * 900, dmg: CONFIG.ally.dmg, t: 0 });
     addFx('flash', mx, my, { a: ang, life: 0.06 }); a.shotT = 0.12; a.leader ? SFX.pistol() : SFX.ally();
@@ -2107,9 +2141,9 @@ function endSortie(kind) {
   S.aim = null; $('aimLayer').classList.remove('on');
   const C = career, X = CONFIG.stress, h = S.heli, stress0 = C.stress, luck0 = S.luckStart, rank0 = rankOf(C.cp);
   const bonus = kind === 'rtb' ? Math.round(Math.max(0, h.hp) / HC.hp * 500) : 0;
-  addStress(X.sortie + (kind === 'late' ? X.late : 0) + (kind === 'crash' ? X.shotDown : 0));
+  addStress(X.sortie + (kind === 'late' || kind === 'rescue' ? X.late : 0) + (kind === 'crash' ? X.shotDown : 0));
   let score = Math.max(0, S.score + bonus);
-  if (kind === 'crash') score = Math.round(score * 0.5); else if (kind === 'late') score = Math.round(score * 0.8);
+  if (kind === 'crash') score = Math.round(score * 0.5); else if (kind === 'late') score = Math.round(score * 0.8); else if (kind === 'rescue') score = Math.round(score * 0.7);
   C.sorties++; C.missionsDone += S.doneMissions; C.rescued += S.rescued; C.kills += S.scoredKills; C.deliveries += S.deliveries; C.sieges += S.sieges; C.covers += S.covers;
   C.crashes += S.forced; if (kind === 'crash') C.shotDown++; if (S.forced && kind === 'rtb') C.phoenix++;
   C.stress = clamp(Math.round(C.stress + S.stressGain), 0, 100); S.stressGain = 0;
@@ -2124,13 +2158,13 @@ function endSortie(kind) {
   const rows = [
     ['작전', S.st.name], ['완료한 임무', S.doneMissions], ['구조', S.rescued + '명'], ['진지 수송', S.deliveries + '회'],
     ['격파 (점수 인정/전체)', `${S.scoredKills} / ${S.kills}`], ...(S.violations ? [['명령 위반', S.violations + '회']] : []),
-    ...(bonus ? [['기체 보존 보너스', '+' + bonus]] : []), ['작전 점수', score + (kind === 'crash' ? ' (격추 −50%)' : kind === 'late' ? ' (지연 −20%)' : '')],
+    ...(bonus ? [['기체 보존 보너스', '+' + bonus]] : []), ['작전 점수', score + (kind === 'crash' ? ' (격추 −50%)' : kind === 'late' ? ' (지연 −20%)' : kind === 'rescue' ? ' (구조 −30%)' : '')],
     ['스트레스', `${stress0} → ${C.stress}`], ['행운', `${luck0} → ${luck()}`],
     ['계급', promoted ? `${rank0[1]} → ${rank1[1]} 진급!` : rank1[1]], ...(pts ? [['능력치 포인트', '+' + pts]] : []),
     ['술집 쿠폰', tok ? `+${tok}장 (보유 ${C.tokens})` : `보유 ${C.tokens} · 다음까지 ${CONFIG.bar.cost - C.barPts}점`],
     ...(medals.length ? [['새 훈장', medals.map(m => m.n).join(', ')]] : []),
   ];
-  $('rTitle').textContent = kind === 'rtb' ? '귀환 · ' + S.st.name : kind === 'late' ? '귀환 지연 · 작전 종료' : '격추 · 작전 실패';
+  $('rTitle').textContent = kind === 'rtb' ? '귀환 · ' + S.st.name : kind === 'late' ? '귀환 지연 · 작전 종료' : kind === 'rescue' ? '구조 헬기로 귀환 · 작전 종료' : '격추 · 작전 실패';
   $('oResult').classList.toggle('art', kind === 'rtb');
   if (kind === 'rtb') $('rArt').src = pick(CLEAR_ART);
   $('rTable').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${esc(r[1])}</td></tr>`).join('');
@@ -2404,14 +2438,16 @@ function drawAlly(a) {
   const x = a.x - S.camX; if (x < -120 || x > W + 120) return;
   if (a.state === 'onboard') return;
   if (a.state === 'hidden') return;
-  if (a.state === 'dead') { spr(4, x, a.y, a.face < 0, Math.max(0.35, 1 - a.deadT * 0.2)); return; }
+  if (a.state === 'dead') { spr(34, x, a.y, a.face < 0, Math.max(0.35, 1 - a.deadT * 0.2)); return; }
   shadow(x + 2, a.y, 13);
   let id, bob = 0;
   const mv = a.state === 'run' || a.state === 'retreat' || a.escort;
-  if (a.leader) id = mv ? (Math.floor(a.anim * 6) % 2 ? 6 : 5) : (a.shotT > 0 ? 9 : 8);
-  else if (a.wounded) { id = 3; if (mv) bob = Math.abs(Math.sin(a.anim * 5)) * -2; } // 부상병: 3번 그림
-  else id = mv ? (Math.floor(a.anim * 6) % 2 ? 2 : 1) : 1;
-  ctx.save(); if (a.hurtT > 0) ctx.filter = 'brightness(1.9) saturate(0.5)'; else if (a.sf) ctx.filter = 'grayscale(0.7) brightness(0.62) contrast(1.2)';
+  // 그림: 31·32 병사(걷기·사격), 33 피격, 35·36 특수부대, 37·38 부상병 걷기
+  const step = Math.floor(a.anim * 6) % 2;
+  if (a.wounded) { id = mv ? (step ? 38 : 37) : 37; if (mv) bob = Math.abs(Math.sin(a.anim * 5)) * -2; }
+  else if (a.sf) id = mv ? (step ? 36 : 35) : 35;
+  else id = a.hurtT > 0 ? 33 : mv ? (step ? 32 : 31) : 31;
+  ctx.save(); if (a.hurtT > 0) ctx.filter = 'brightness(1.5) saturate(0.7)';
   spr(id, x, a.y + bob, a.face < 0); ctx.restore();
   if (a.sf) { ctx.fillStyle = '#b48cff'; ctx.beginPath(); ctx.moveTo(x - 4, a.y - 66); ctx.lineTo(x + 4, a.y - 66); ctx.lineTo(x, a.y - 60); ctx.fill(); }
   if (a.wounded) { const cy = a.y - 60; ctx.fillStyle = '#fff'; ctx.fillRect(x, cy, 9, 9); ctx.fillStyle = '#e8453c'; ctx.fillRect(x + 3.5, cy + 1.5, 2, 6); ctx.fillRect(x + 1.5, cy + 3.5, 6, 2); }
@@ -2684,9 +2720,10 @@ function draw() {
   const hh = S.heli, people = [...S.allies.map(a => ({ wx: a.x, y: a.y, d: () => drawAlly(a) })), ...S.enemies.map(e => ({ wx: e.x, y: e.y, d: () => drawEnemy(e) })),
     ...S.sfTeam.map(m => ({ wx: m.x, y: m.y, d: () => drawSF(m) })),
     ...(S.pilot ? [{ wx: S.pilot.x, y: S.pilot.y, d: () => drawPilot(S.pilot) }] : []),
+    ...(S.rescue ? [{ wx: S.rescue.x, y: gy(S.rescue.x) - 2, d: drawRescue }] : []),
     { y: hh.landed ? gy(hh.x) + 1 + dOff(1.5) : 1e9, d: () => drawHeli() },
     ...S.wrecks.map(w => ({ wx: w.x, y: gy(w.x) + 1 + dOff(1.5), d: () => { const x = w.x - S.camX; if (x < -200 || x > W + 200) return; ctx.save(); ctx.filter = 'brightness(0.32) sepia(0.5)'; spr(21, x, gy(w.x) - LAND_OFF + 14, w.face < 0, 1, HS, HELI_LEVEL + 0.2); ctx.restore(); } })),
-    ...S.walkers.map(w => ({ wx: w.x, y: w.y, d: () => { const x = w.x - S.camX; spr(w.leader ? (Math.floor(w.anim * 6) % 2 ? 6 : 5) : w.wounded ? 3 : (Math.floor(w.anim * 6) % 2 ? 2 : 1), x, w.y, true); } }))];
+    ...S.walkers.map(w => ({ wx: w.x, y: w.y, d: () => { const x = w.x - S.camX; spr((Math.floor(w.anim * 6) % 2 ? 1 : 0) + (w.wounded ? 37 : w.sf ? 35 : 31), x, w.y, true); } }))];
   for (const t of S.trees) drawTree(t);
   for (const c of S.crates) drawCrate(c.x - S.camX, c.y, false);
   // 비스듬한 시점: 앞(아래)에 있을수록 크게, 뒤(위)에 있을수록 작게

@@ -250,6 +250,8 @@ const CONFIG = {
   // 바람: 작전별 최대 세기(px/초), 바뀌는 간격(초), 돌풍 비율, 이 고도(땅 위)부터 최대 세기
   wind: { max: [55, 85], change: [7, 14], gust: 0.35, altFull: 420 },
   smoke: { life: 14, radius: 120, spread: 0.45 },  // 연막 안의 목표는 적 조준이 크게 흐트러진다
+  // 기지 습격: 작전마다 chance 확률, 제한시간 at 비율 지점에 대규모 적이 기지로 진격. 기지 내구가 0이 되면 함락(출격 실패)
+  raid: { chance: 0.55, at: [0.3, 0.65], n: [12, 16], from: [1600, 2300], baseHp: 100, dmg: 0.5, reach: 120, bonus: 2500 },
   enemy: { hp: 45, speed: 40, fireMin: 1.2, fireMax: 2.5, dmgHeli: 5, dmgAlly: 18, bulletSpeed: 430, aimHeli: 0.65, score: 100 },
   boss: {
     apc:  { hp: 1500, speed: 55, burst: 6, mgDmg: 5, mgEvery: 3.0, rocketEvery: 5.0, rocketDmg: 22, summon: 2, score: 3000 },
@@ -644,6 +646,7 @@ function newStage(st) {
     groups: [], allies: [], enemies: [], sfTeam: [], sfLoadT: 0, bullets: [], rockets: [], eRockets: [], fx: [], walkers: [], drops: [], shells: [], clouds: [], crates: [],
     waveIdx: 0, queue: [], spawnT: 0, ambientT: 2, boss: null, bossSpawned: false,
     barrages: 0, score: 0, kills: 0, rescued: 0, lost: 0, total: 0, delivered: 0, banner: null, ended: false, endT: 0, hint: '',
+    raid: Math.random() < CONFIG.raid.chance ? { at: (st.timeLimit || 360) * rnd(CONFIG.raid.at[0], CONFIG.raid.at[1]), state: 'wait', baseHp: CONFIG.raid.baseHp } : null,
     timeLeft: st.timeLimit || 360, overtime: false, rtb: 90, order: null, contact: false, seenT: 0, stressGain: 0, scoredKills: 0, deliveries: 0, sieges: 0, covers: 0,
     violations: 0, forced: 0, posts: [], lastViol: -9, luckStart: 0, bubbles: [], flak: [], aaT: 0, radio: [], chatT: rnd(25, 35), responses: 0,
     snow: Array.from({ length: 70 }, () => ({ x: Math.random() * 2400, y: Math.random() * H, s: rnd(0.6, 1.6) })),
@@ -939,6 +942,7 @@ function damageEnemy(e, dmg) {
 // 격파 점수가 인정되는가: 본부 교전 허가 중이거나, 포위 해제·후퇴 엄호 임무 지역
 function combatOK(x) {
   if (S.order && S.order.kind === 'engage') return true;
+  if (S.raid && S.raid.state === 'on' && x < CONFIG.raid.from[1] + 200) return true; // 기지 방어는 언제나 교전 허가
   return S.missions.some(m => (m.type === 'siege' || m.type === 'cover') && Math.abs(m.o.x - x) < 900);
 }
 function violation(what) {
@@ -1342,6 +1346,28 @@ const cargoLoadTarget = () => baseLoadTarget();
 const cargoChoices = () => S.posts.filter(p => !p.fallen).flatMap(p => p.needs.filter(nd => !nd.done && (nd.kind === 'ammo' || nd.kind === 'food'))
   .map(nd => ({ p, kind: nd.kind, m: S.missions.find(m => m.type === 'cargo' && m.o === p && m.kind === nd.kind) })));
 const radioable = g => g.kind === 'medevac' ? false : g.kind === 'retreat' ? g.started && !g.done && g.members.some(a => a.state === 'retreat') : groupLeft(g).length > 0;
+// ---------------- 기지 습격 ----------------
+function updateRaid(dt) {
+  const R = S.raid, C = CONFIG.raid; if (!R || S.ended) return false;
+  const limit = S.st.timeLimit || 360, el = limit - S.timeLeft;
+  if (R.state === 'wait' && el >= R.at && !S.overtime) {
+    R.state = 'on'; const n = Math.round(rnd(C.n[0], C.n[1]));
+    for (let i = 0; i < n; i++) { const e = spawnEnemy(rnd(C.from[0], C.from[1])); e.raid = true; e.stand = rnd(10, 60); e.fireT = rnd(1, 3); }
+    R.total = n; banner('기지 습격!', `적 ${n}명이 기지로 진격 중 · 돌아가 막지 못하면 기지 함락`, 3.0); SFX.alarm();
+    radio('hq', '관제 · 하늘둥지', `긴급! 대규모 적이 기지로 온다! ${sign()}, 즉시 귀환해 기지를 지켜라!`);
+  }
+  if (R.state !== 'on') return false;
+  const live = S.enemies.filter(e => e.raid && !e.dead);
+  R.left = live.length;
+  const atBase = live.filter(e => e.x < BASE_ZONE + C.reach).length;
+  if (atBase) { R.baseHp -= atBase * C.dmg * dt; if (Math.random() < dt * atBase * 0.6) addFx('boom', rnd(40, BASE_ZONE), gy(200) - rnd(10, 60), { r: 16 }); }
+  const near = live.length ? Math.min(...live.map(e => e.x)) : 0; R.eta = Math.max(0, (near - BASE_ZONE - C.reach) / CONFIG.enemy.speed);
+  if (!R.warned && R.eta < 20 && live.length) { R.warned = true; radio('hq', '관제 · 하늘둥지', '적이 기지 코앞이다! 서둘러라!'); FX2.beep(); }
+  if (R.baseHp <= 0) { R.baseHp = 0; R.state = 'lost'; banner('기지 함락!', '적에게 기지를 빼앗겼어요', 2.6); radio('hq', '관제 · 하늘둥지', '기지가… 점령당했다…');
+    setTimeout(() => { if (S && !S.ended) { S.ended = true; endSortie('captured'); } }, 2200); return true; }
+  if (!live.length) { R.state = 'done'; addScore(C.bonus); S.raidsHeld = (S.raidsHeld || 0) + 1; banner('기지 방어 성공!', `습격을 막았어요 +${C.bonus}`, 2.4); radio('hq', '관제 · 하늘둥지', '습격 격퇴! 기지는 무사하다. 잘했다!'); FX2.radio(); }
+  return false;
+}
 // ---------------- 작전 진행: 제한시간 · 적 발견/본부 명령 · 진지 · 후퇴 · 화물 ----------------
 function updateOps(dt) {
   const h = S.heli, O = CONFIG.order, PL = S.pilot && S.pilot.hp > 0 ? S.pilot : null, px = PL ? PL.x : h.x;
@@ -1350,11 +1376,12 @@ function updateOps(dt) {
     if (before > 60 && S.timeLeft <= 60) { banner('작전 종료 1분 전', '기지로 귀환을 준비하세요', 2.2); FX2.radio(); radio('hq', '본부', '작전 종료 1분 전. 귀환을 준비하라.'); }
     if (S.timeLeft <= 0) { S.timeLeft = 0; S.overtime = true; banner('작전 시간 종료!', `${S.rtb}초 안에 기지로 귀환하세요`, 2.6); radio('hq', '본부', `작전 시간 종료. ${S.rtb}초 안에 귀환하라.`); SFX.alarm(); }
   } else if (!(h.landed && h.x < BASE_ZONE)) { S.rtb -= dt; if (S.rtb <= 0 && !S.ended) { S.ended = true; endSortie('late'); return; } }
+  if (updateRaid(dt)) return;
   // 시간이 끝난 뒤 기지에 내려 있으면 작전 종료
   if (S.overtime && h.landed && h.x < BASE_ZONE && !rescuedPax() && !S.pilot && !h.wrecked) { S.endT += dt; if (S.endT > 1.2 && !S.ended) { S.ended = true; endSortie('rtb'); return; } }
   // 적 발견 → 교신으로 본부에 보고
   const seen = !h.dead && aliveEnemies().some(e => e.x > S.camX - 20 && e.x < S.camX + VW() + 20 && Math.abs(e.x - px) < 800);
-  if (seen) { S.seenT = 0; if (!S.order && !S.contact) { S.contact = true; banner('적 발견!', '교신(F)으로 본부에 보고하고 명령을 받으세요', 2.2); FX2.beep(); radio('hq', '관제 · 하늘둥지', '적 발견. 본부에 보고하라.', { resp: 'report' }); } }
+  if (seen) { S.seenT = 0; if (!S.order && !S.contact && !(S.raid && S.raid.state === 'on')) { S.contact = true; banner('적 발견!', '교신(F)으로 본부에 보고하고 명령을 받으세요', 2.2); FX2.beep(); radio('hq', '관제 · 하늘둥지', '적 발견. 본부에 보고하라.', { resp: 'report' }); } }
   else { S.seenT += dt; if (S.seenT > O.seenReset && !S.order) S.contact = false; }
   if (S.order) {
     S.order.t -= dt;
@@ -2099,10 +2126,11 @@ function updateEnemy(e, dt) {
   let goalX = P && (Math.abs(P.x - e.x) < 750 || Math.abs(P.x - e.x) < ad) ? P.x : ally && ad < 900 ? ally.x : h.x;
   // 진지를 포위한 적은 헬기·조종사가 가까이 오기 전까지 제자리
   if (e.hold !== undefined && !(e.siege && e.siege.fallen) && Math.abs((P ? P.x : h.x) - e.x) > 650) goalX = e.hold;
+  if (e.raid) goalX = BASE_X + 40;
   const dx = goalX - e.x;
   e.face = Math.sign((h.dead ? goalX : (ally && ad < 450 ? ally.x : h.x)) - e.x) || e.face;
   if (Math.abs(dx) > e.stand) { e.x += Math.sign(dx) * E.speed * dt; e.anim += dt * 2.2; }
-  e.x = Math.max(BASE_ZONE + 120, e.x);
+  e.x = Math.max(e.raid ? BASE_X : BASE_ZONE + 120, e.x);
   e.fireT -= dt;
   if (e.fireT <= 0 && e.x > S.camX - 40 && e.x < S.camX + VW() + 40) {
     e.fireT = rnd(E.fireMin, E.fireMax);
@@ -2159,9 +2187,9 @@ function endSortie(kind) {
   S.aim = null; $('aimLayer').classList.remove('on');
   const C = career, X = CONFIG.stress, h = S.heli, stress0 = C.stress, luck0 = S.luckStart, rank0 = rankOf(C.cp);
   const bonus = kind === 'rtb' ? Math.round(Math.max(0, h.hp) / HC.hp * 500) : 0;
-  addStress(X.sortie + (kind === 'late' || kind === 'rescue' ? X.late : 0) + (kind === 'crash' ? X.shotDown : 0));
+  addStress(X.sortie + (kind === 'late' || kind === 'rescue' ? X.late : 0) + (kind === 'crash' || kind === 'captured' ? X.shotDown : 0));
   let score = Math.max(0, S.score + bonus);
-  if (kind === 'crash') score = Math.round(score * 0.5); else if (kind === 'late') score = Math.round(score * 0.8); else if (kind === 'rescue') score = Math.round(score * 0.7);
+  if (kind === 'crash') score = Math.round(score * 0.5); else if (kind === 'late') score = Math.round(score * 0.8); else if (kind === 'rescue') score = Math.round(score * 0.7); else if (kind === 'captured') score = Math.round(score * 0.3);
   C.sorties++; C.missionsDone += S.doneMissions; C.rescued += S.rescued; C.kills += S.scoredKills; C.deliveries += S.deliveries; C.sieges += S.sieges; C.covers += S.covers;
   C.crashes += S.forced; if (kind === 'crash') C.shotDown++; if (S.forced && kind === 'rtb') C.phoenix++;
   C.stress = clamp(Math.round(C.stress + S.stressGain), 0, 100); S.stressGain = 0;
@@ -2176,13 +2204,13 @@ function endSortie(kind) {
   const rows = [
     ['작전', S.st.name], ['완료한 임무', S.doneMissions], ['구조', S.rescued + '명'], ['진지 수송', S.deliveries + '회'],
     ['격파 (점수 인정/전체)', `${S.scoredKills} / ${S.kills}`], ...(S.violations ? [['명령 위반', S.violations + '회']] : []),
-    ...(bonus ? [['기체 보존 보너스', '+' + bonus]] : []), ['작전 점수', score + (kind === 'crash' ? ' (격추 −50%)' : kind === 'late' ? ' (지연 −20%)' : kind === 'rescue' ? ' (구조 −30%)' : '')],
+    ...(bonus ? [['기체 보존 보너스', '+' + bonus]] : []), ['작전 점수', score + (kind === 'crash' ? ' (격추 −50%)' : kind === 'late' ? ' (지연 −20%)' : kind === 'rescue' ? ' (구조 −30%)' : kind === 'captured' ? ' (기지 함락 −70%)' : '')],
     ['스트레스', `${stress0} → ${C.stress}`], ['행운', `${luck0} → ${luck()}`],
     ['계급', promoted ? `${rank0[1]} → ${rank1[1]} 진급!` : rank1[1]], ...(pts ? [['능력치 포인트', '+' + pts]] : []),
     ['술집 쿠폰', tok ? `+${tok}장 (보유 ${C.tokens})` : `보유 ${C.tokens} · 다음까지 ${CONFIG.bar.cost - C.barPts}점`],
     ...(medals.length ? [['새 훈장', medals.map(m => m.n).join(', ')]] : []),
   ];
-  $('rTitle').textContent = kind === 'rtb' ? '귀환 · ' + S.st.name : kind === 'late' ? '귀환 지연 · 작전 종료' : kind === 'rescue' ? '구조 헬기로 귀환 · 작전 종료' : '격추 · 작전 실패';
+  $('rTitle').textContent = kind === 'rtb' ? '귀환 · ' + S.st.name : kind === 'late' ? '귀환 지연 · 작전 종료' : kind === 'rescue' ? '구조 헬기로 귀환 · 작전 종료' : kind === 'captured' ? '기지 함락 · 게임 오버' : '격추 · 작전 실패';
   $('oResult').classList.toggle('art', kind === 'rtb');
   if (kind === 'rtb') $('rArt').src = pick(CLEAR_ART);
   $('rTable').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${esc(r[1])}</td></tr>`).join('');
@@ -2670,7 +2698,8 @@ function drawHUD() {
   ctx.font = `12px ${FONT}`;
   { // 본부 명령
     const y = 154 + (h.job ? 24 : 0); let t = null, c = '#ffd166';
-    if (S.order) { t = S.order.kind === 'engage' ? `본부: 교전 허가 ${Math.ceil(S.order.t)}초` : `본부: 교전 금지 ${Math.ceil(S.order.t)}초`; c = S.order.kind === 'engage' ? '#ff9f43' : '#9fd0ff'; }
+    if (S.raid && S.raid.state === 'on') { t = `기지 습격! 적 ${S.raid.left}명 · 기지 ${Math.ceil(S.raid.baseHp)}%${S.raid.eta > 0 ? ` · 도착 ${Math.ceil(S.raid.eta)}초` : ' · 기지 공격 중!'}`; c = Math.floor(S.t * 3) % 2 ? '#ff6b5b' : '#ffd0c4'; }
+    else if (S.order) { t = S.order.kind === 'engage' ? `본부: 교전 허가 ${Math.ceil(S.order.t)}초` : `본부: 교전 금지 ${Math.ceil(S.order.t)}초`; c = S.order.kind === 'engage' ? '#ff9f43' : '#9fd0ff'; }
     else if (S.contact) { t = '적 발견 · 교신(F)으로 보고'; c = Math.floor(S.t * 3) % 2 ? '#ffd166' : '#fff4d6'; }
     if (t) { const w = ctx.measureText(t).width + 16; ctx.fillStyle = '#000a'; ctx.fillRect(12, y - 2, w, 20); ctx.fillStyle = c; ctx.fillText(t, 20, y + 2); }
   }
@@ -2733,6 +2762,9 @@ function draw() {
   for (const p of S.inserts) drawInsert(p);
   for (const o of S.ops) drawOP(o);
   drawOutpost();
+  if (S.raid && (S.raid.state === 'on' || S.raid.state === 'lost')) { const R = S.raid, bx = BASE_X - S.camX, by = gy(BASE_X) - 120;
+    if (bx > -120 && bx < W + 120) { ctx.fillStyle = '#000b'; ctx.fillRect(bx - 62, by - 18, 124, 26); ctx.fillStyle = '#3a1a14'; ctx.fillRect(bx - 56, by - 2, 112, 7); ctx.fillStyle = R.baseHp > 40 ? '#ffd166' : '#ff6b5b'; ctx.fillRect(bx - 56, by - 2, 112 * R.baseHp / CONFIG.raid.baseHp, 7);
+      ctx.fillStyle = '#fff'; ctx.font = `bold 11px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(`기지 내구 ${Math.ceil(R.baseHp)}%`, bx, by - 6); ctx.textAlign = 'left'; } }
   for (const p of S.posts) drawPost(p);
   if (S.boss) drawBoss(S.boss);
   const hh = S.heli, people = [...S.allies.map(a => ({ wx: a.x, y: a.y, d: () => drawAlly(a) })), ...S.enemies.map(e => ({ wx: e.x, y: e.y, d: () => drawEnemy(e) })),

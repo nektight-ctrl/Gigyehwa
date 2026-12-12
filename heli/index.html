@@ -102,6 +102,7 @@ body.portrait .mpanel{width:94%}
 #respBtns button{font:inherit;font-size:clamp(11px,2.8cqh,16px);padding:6px 12px;border-radius:14px;border:2px solid #6fa8ff;background:#e2ecffee;color:#10284a;cursor:pointer;white-space:nowrap}
 #respBtns button.no{border-color:#8a93a6;background:#2a3040ee;color:#cfd6e4}
 #respBtns button i{font-style:normal;font-size:.75em;opacity:.7;margin-left:4px}
+#respBtns .rIcon{vertical-align:-4px;margin-left:5px;color:#2a5aa8}
 #respTime{width:100%;height:4px;background:#0008;border-radius:2px;overflow:hidden}#respTime i{display:block;height:100%;background:#ffd166}
 body.portrait #respBar{top:auto;bottom:calc(100% - var(--padTop,60vh) + 8px);position:fixed}
 .pf{position:relative;flex:none}.pf img{width:78px;height:78px;border-radius:10px;border:3px solid #ffd166;object-fit:cover;background:#f3ede2;display:block}
@@ -384,7 +385,7 @@ const CONFIG = {
 // =====================================================================
 
 const ASSET = (document.querySelector('meta[name=asset-base]') || {}).content || '../assets/';
-const SPR = {"1":{"w":106,"h":114,"ax":33.8,"ay":112,"mx":70.2,"my":-48},"2":{"w":106,"h":114,"ax":33.8,"ay":112,"mx":69.2,"my":-50},"3":{"w":106,"h":114,"ax":33.8,"ay":112,"mx":51.2,"my":-18},"4":{"w":107,"h":60,"ax":53.5,"ay":59},"5":{"w":120,"h":127,"ax":42.0,"ay":124,"mx":54.0,"my":-69},"6":{"w":120,"h":127,"ax":42.0,"ay":124,"mx":55.0,"my":-59},"7":{"w":120,"h":127,"ax":42.0,"ay":124,"mx":76.0,"my":-61},"8":{"w":120,"h":127,"ax":42.0,"ay":113,"mx":46,"my":-61},"9":{"w":120,"h":127,"ax":42.0,"ay":113,"mx":48,"my":-63},"10":{"w":152,"h":102,"ax":88.0,"ay":100,"mx":-80.0,"my":-33},"11":{"w":152,"h":102,"ax":88.0,"ay":100,"mx":-87.0,"my":-35},"12":{"w":152,"h":102,"ax":88.0,"ay":100,"mx":-47.0,"my":-59},"13":{"w":45,"h":64,"ax":22.5,"ay":32.0},"14":{"w":14,"h":29,"ax":7.0,"ay":14.5},"15":{"w":356,"h":292,"ax":178.0,"ay":290,"mx":-178.0,"my":-133},"16":{"w":356,"h":292,"ax":178.0,"ay":290,"mx":-178.0,"my":-125},"17":{"w":271,"h":194,"ax":141.4,"ay":95.55},"18":{"w":271,"h":194,"ax":141.4,"ay":95.55},"21":{"w":327,"h":162,"ax":143.8,"ay":100},"22":{"w":327,"h":162,"ax":143.8,"ay":100},"25":{"w":320,"h":160,"ax":156.8,"ay":98},"23":{"w":280,"h":211,"ax":103.5,"ay":149},"24":{"w":250,"h":209,"ax":94.5,"ay":147},"26":{"w":326,"h":163,"ax":157.7,"ay":101},"31":{"w":108,"h":109,"ax":35.6,"ay":107,"mx":71.9,"my":-52.6},"32":{"w":107,"h":110,"ax":34.8,"ay":108,"mx":71.9,"my":-56.8},"33":{"w":93,"h":118,"ax":40.6,"ay":116},"34":{"w":112,"h":63,"ax":56.1,"ay":61},"35":{"w":107,"h":116,"ax":43.3,"ay":114,"mx":63.0,"my":-56.0},"36":{"w":107,"h":114,"ax":42.9,"ay":112,"mx":63.7,"my":-50.5},"43":{"w":79,"h":138,"ax":36.8,"ay":136},"44":{"w":80,"h":134,"ax":37.3,"ay":132},"41":{"w":76,"h":138,"ax":38.3,"ay":136,"mx":30,"my":-62},"42":{"w":81,"h":131,"ax":37.3,"ay":129},"45":{"w":129,"h":139,"ax":82,"ay":137},"46":{"w":128,"h":139,"ax":82,"ay":137},"37":{"w":62,"h":117,"ax":29.9,"ay":115},"38":{"w":63,"h":118,"ax":31.5,"ay":116},"51":{"w":327,"h":162,"ax":144.0,"ay":100},"52":{"w":327,"h":162,"ax":144.0,"ay":100},"53":{"w":280,"h":213,"ax":103.5,"ay":151},"54":{"w":250,"h":210,"ax":94.5,"ay":148},"55":{"w":320,"h":160,"ax":153.0,"ay":98},"56":{"w":326,"h":163,"ax":153.9,"ay":101},"61":{"w":413,"h":180,"ax":179.2,"ay":118},"62":{"w":413,"h":180,"ax":179.2,"ay":118},"63":{"w":353,"h":191,"ax":141.8,"ay":129},"64":{"w":353,"h":192,"ax":141.2,"ay":130},"65":{"w":452,"h":206,"ax":231.2,"ay":144},"66":{"w":452,"h":206,"ax":231.2,"ay":144},"71":{"w":413,"h":180,"ax":179.2,"ay":118},"72":{"w":413,"h":180,"ax":180.5,"ay":118},"73":{"w":352,"h":191,"ax":141.2,"ay":129},"74":{"w":352,"h":191,"ax":141.2,"ay":129},"75":{"w":452,"h":206,"ax":233.5,"ay":144},"76":{"w":452,"h":206,"ax":230.5,"ay":144}};
+const SPR = {"1":{"w":106,"h":114,"ax":33.8,"ay":112,"mx":70.2,"my":-48},"2":{"w":106,"h":114,"ax":33.8,"ay":112,"mx":69.2,"my":-50},"3":{"w":106,"h":114,"ax":33.8,"ay":112,"mx":51.2,"my":-18},"4":{"w":107,"h":60,"ax":53.5,"ay":59},"5":{"w":120,"h":127,"ax":42.0,"ay":124,"mx":54.0,"my":-69},"6":{"w":120,"h":127,"ax":42.0,"ay":124,"mx":55.0,"my":-59},"7":{"w":120,"h":127,"ax":42.0,"ay":124,"mx":76.0,"my":-61},"8":{"w":120,"h":127,"ax":42.0,"ay":113,"mx":46,"my":-61},"9":{"w":120,"h":127,"ax":42.0,"ay":113,"mx":48,"my":-63},"10":{"w":152,"h":102,"ax":88.0,"ay":100,"mx":-80.0,"my":-33},"11":{"w":152,"h":102,"ax":88.0,"ay":100,"mx":-87.0,"my":-35},"12":{"w":152,"h":102,"ax":88.0,"ay":100,"mx":-47.0,"my":-59},"13":{"w":45,"h":64,"ax":22.5,"ay":32.0},"14":{"w":14,"h":29,"ax":7.0,"ay":14.5},"15":{"w":356,"h":292,"ax":178.0,"ay":290,"mx":-178.0,"my":-133},"16":{"w":356,"h":292,"ax":178.0,"ay":290,"mx":-178.0,"my":-125},"17":{"w":271,"h":194,"ax":141.4,"ay":95.55},"18":{"w":271,"h":194,"ax":141.4,"ay":95.55},"21":{"w":327,"h":162,"ax":143.8,"ay":100},"22":{"w":327,"h":162,"ax":143.8,"ay":100},"25":{"w":320,"h":160,"ax":156.8,"ay":98},"23":{"w":280,"h":211,"ax":103.5,"ay":149},"24":{"w":250,"h":209,"ax":94.5,"ay":147},"26":{"w":326,"h":163,"ax":157.7,"ay":101},"31":{"w":108,"h":109,"ax":35.6,"ay":107,"mx":71.9,"my":-52.6},"32":{"w":107,"h":110,"ax":34.8,"ay":108,"mx":71.9,"my":-56.8},"33":{"w":93,"h":118,"ax":40.6,"ay":116},"34":{"w":112,"h":63,"ax":56.1,"ay":61},"35":{"w":107,"h":116,"ax":43.3,"ay":114,"mx":63.0,"my":-56.0},"36":{"w":107,"h":114,"ax":42.9,"ay":112,"mx":63.7,"my":-50.5},"43":{"w":79,"h":138,"ax":36.8,"ay":136,"mx":36,"my":-64},"44":{"w":80,"h":134,"ax":37.3,"ay":132,"mx":36,"my":-62},"41":{"w":76,"h":138,"ax":38.3,"ay":136,"mx":30,"my":-62},"42":{"w":81,"h":131,"ax":37.3,"ay":129},"45":{"w":129,"h":139,"ax":82,"ay":137},"46":{"w":128,"h":139,"ax":82,"ay":137},"37":{"w":62,"h":117,"ax":29.9,"ay":115},"38":{"w":63,"h":118,"ax":31.5,"ay":116},"51":{"w":327,"h":162,"ax":144.0,"ay":100},"52":{"w":327,"h":162,"ax":144.0,"ay":100},"53":{"w":280,"h":213,"ax":103.5,"ay":151},"54":{"w":250,"h":210,"ax":94.5,"ay":148},"55":{"w":320,"h":160,"ax":153.0,"ay":98},"56":{"w":326,"h":163,"ax":153.9,"ay":101},"61":{"w":413,"h":180,"ax":179.2,"ay":118},"62":{"w":413,"h":180,"ax":179.2,"ay":118},"63":{"w":353,"h":191,"ax":141.8,"ay":129},"64":{"w":353,"h":192,"ax":141.2,"ay":130},"65":{"w":452,"h":206,"ax":231.2,"ay":144},"66":{"w":452,"h":206,"ax":231.2,"ay":144},"71":{"w":413,"h":180,"ax":179.2,"ay":118},"72":{"w":413,"h":180,"ax":180.5,"ay":118},"73":{"w":352,"h":191,"ax":141.2,"ay":129},"74":{"w":352,"h":191,"ax":141.2,"ay":129},"75":{"w":452,"h":206,"ax":233.5,"ay":144},"76":{"w":452,"h":206,"ax":230.5,"ay":144}};
 const IMG = {};
 for (const k in SPR) { const im = new Image(); im.src = ASSET + 'sprites/' + String(k).padStart(2, '0') + '.png'; IMG[k] = im; }
 const FACE_SRC = ASSET + 'portraits/pilot.png', FACE = new Image(); FACE.src = FACE_SRC;
@@ -1213,10 +1214,10 @@ function banner(text, sub = '', dur = 2.6) { S.banner = { text: keyless(text), s
 const SAY = {
   straggler: ['여기요!', '살았다!', '헬기다!', '여기야, 여기!'], sf: ['조용히!', '연막 봤지?', '빨리 와!'],
   retreat: ['빨리 가!', '엄호해 줘!', '뒤에 붙었다!', '조금만 더!'], medevac: ['아파…', '으윽…', '살려 줘…'],
-  post: ['헬기다!', '반갑다!', '탄약 좀!', '고생한다!'],
+  post: ['헬기다!', '반갑다!', '어서 와라!', '고생한다!'],
   opIdle: ['오늘은 조용하네', '교대 언제야?', '커피 한 잔 하고 싶다', '눈 또 온다…', '총 닦아 뒀어?', '발 시려…', '저 능선 수상한데', '편지 왔어?', '하품 나온다', '라면 먹고 싶다'],
   opHeli: ['다녀와!', '조심해!', '수고했어!', '헬기 멋지다!', '무사히 돌아와!'],
-  opAlert: ['적이 온다!', '기지가 공격받고 있어!', '전원 배치!', '총 잡아!', '무, 무서워…', '어디서 쏘는 거야?!', '초소 지켜!', '박격포다, 엎드려!', '탄약 더 가져와!', '헬기는 아직이야?!'],
+  opAlert: ['적이 온다!', '기지가 공격받고 있어!', '전원 배치!', '총 잡아!', '무, 무서워…', '어디서 쏘는 거야?!', '초소 지켜!', '박격포다, 엎드려!', '철모 써!', '헬기는 아직이야?!'],
   opFight: ['적 접근!', '사격 개시!', '기지를 지켜라!', '엎드려!', '저기 또 온다!', '탄약 아껴!'], siege: ['포위됐다!', '살려 줘!', '버텨!'], wounded: ['으윽…', '괜찮아…', '아파…'], helper: ['조금만 버텨!', '잡아!', '거의 다 왔어!'],
 };
 // 적 말풍선: 성격(사악·귀여움·집에 가고 싶음)마다 다른 대사
@@ -1233,6 +1234,29 @@ function enemyTalk(dt) {
   const vis = aliveEnemies().filter(e => e.type === 'grunt' && e.x > S.camX + 20 && e.x < S.camX + VW() - 20 && !S.bubbles.some(b => b.e === e));
   if (!vis.length) { S.enSayT = 1.5; return; }
   S.enSayT = rnd(3.5, 6.5); const e = pick(vis); say(e, pick(ENEMY_SAY[e.mood || 'evil']), 2.2);
+}
+// 헬기 착륙·이륙 때 근처 아군·적의 반응 대사 (문장 몇십 줄은 몇 KB라 용량 부담 없음)
+const HELI_SAY = {
+  allyLand: ['헬기 내려온다!', '왔다, 왔어!', '살았다!', '엄호해! 헬기 내린다!', '바람 조심해!', '먼지 봐라…', '조종사 반갑다!', '이쪽이다, 이쪽!', '착륙 지점 확보!', '고개 숙여, 로터 돈다!', '저 헬기 우리 거 맞지?', '드디어 왔구나!', '기다렸다고!', '머리 조심!', '모자 날아간다!'],
+  allyTakeoff: ['잘 가라!', '조심해서 가!', '또 와 줘!', '이륙한다, 물러서!', '하늘은 맡긴다!', '엄호 고맙다!', '다음엔 커피도 부탁해!', '무사히 돌아가!', '바람 엄청나네…', '저 헬기 날 버리고 간다…', '행운을 빈다!', '위에서 잘 봐 줘!'],
+  baseLand: ['어서 와!', '수고했어!', '정비반 대기!', '연료 넣자!', '무사히 왔네!', '오늘도 살아 돌아왔군!', '바퀴… 아니 스키드 확인!', '밥은 먹고 가!'],
+  baseTakeoff: ['출격이다!', '조심해!', '무사히 돌아와!', '행운을 빈다!', '로터 조심!', '오늘은 몇 시에 와?'],
+  enemyLand: ['헬기가 내린다!', '지금이다, 쏴!', '착륙했다, 포위해!', '저놈 잡아라!', '움직이지 않는다, 기회다!', '조종사를 노려!', '헬기다! 숨어!', '내렸어? 미쳤나?', '포상이다, 저거 잡으면!', '수류탄 어디 있어?!'],
+  enemyTakeoff: ['도망간다!', '떠오른다, 쏴!', '놓치지 마!', '저거 또 온다…', '젠장, 날아갔어!', '다시 오면 떨어뜨린다!', '총 내려, 늦었어…', '꼬리 쏴, 꼬리!', '휴, 갔다…'],
+};
+function heliTalk() {
+  const h = S.heli, L = !!(h.landed && !h.dead && !h.wrecked);
+  if (S.wasLanded === undefined || S.pilot || h.dead) { S.wasLanded = L; return; }
+  if (L === S.wasLanded) return; S.wasLanded = L;
+  if (S.t - (S.heliTalkT || -9) < 2.5) return; S.heliTalkT = S.t;
+  const R = 460, base = h.x < BASE_ZONE + 200, near = e => e && Math.abs(e.x - h.x) < R;
+  const allies = [...S.allies.filter(a => ['wait', 'run', 'retreat', 'safe'].includes(a.state)), ...S.sfTeam, ...(S.assault ? S.assault.troops.filter(q => q.hp > 0 && !q.wounded) : []), ...(S.panic || [])].filter(near);
+  const foes = aliveEnemies().filter(near);
+  const pickN = (arr, n) => { const out = []; for (const e of shuffle(arr.slice())) { if (out.length >= n) break; if (out.every(o => Math.abs(o.x - e.x) > 60)) out.push(e); } return out; }; // 말풍선이 겹치지 않게 떨어진 사람끼리
+  const lines = base && !foes.length ? (L ? HELI_SAY.baseLand : HELI_SAY.baseTakeoff) : (L ? HELI_SAY.allyLand : HELI_SAY.allyTakeoff), used = new Set();
+  const line = arr => { let t = pick(arr); for (let k = 0; k < 4 && used.has(t); k++) t = pick(arr); used.add(t); return t; };
+  pickN(allies, 2 + (Math.random() < 0.4 ? 1 : 0)).forEach((a, i) => setTimeout(() => { if (S && !a.dead && a.hp !== 0) say(a, line(lines), 2.2); }, 150 + i * 420));
+  pickN(foes, 2).forEach((e, i) => setTimeout(() => { if (S && !e.dead) say(e, line(L ? HELI_SAY.enemyLand : HELI_SAY.enemyTakeoff), 2.0); }, 350 + i * 500));
 }
 function say(ent, text, dur = 2.2) { S.bubbles.push({ e: ent, text, t: 0, dur }); }
 function updateBubbles(dt) {
@@ -1352,6 +1376,7 @@ function respond(choice = 0) {
   else { radio('me', sign(), m.resp === 'offer' ? '미안하다, 지금은 갈 수 없다.' : '무전 정숙 유지.'); }
 }
 let respShown = null;
+const RADIO_ICON = '<svg class="rIcon" viewBox="0 0 16 22" width="14" height="19" aria-hidden="true"><rect x="9" y="0" width="2" height="7" fill="currentColor"/><rect x="2" y="6" width="12" height="15" rx="2" fill="currentColor"/><rect x="4" y="8" width="8" height="4" rx="1" fill="#e2ecff"/><circle cx="6" cy="16" r="1.4" fill="#e2ecff"/><circle cx="10" cy="16" r="1.4" fill="#e2ecff"/></svg>'; // 무전기 아이콘
 function updateRespBar() {
   const m = S && game.mode === 'play' && !S.aim ? respondTarget() : null, bar = $('respBar');
   if (m !== respShown) {
@@ -1360,10 +1385,11 @@ function updateRespBar() {
       $('respWho').textContent = `${m.who} · 응답`;
       const box = $('respBtns'); box.innerHTML = '';
       RESP_OPTS[m.resp].forEach((t, i) => { if (!t) return; const b = document.createElement('button'); if (i) b.className = 'no';
-        b.innerHTML = t + (isTouch ? '' : `<i>${i ? 'B' : 'V'}</i>`);
+        b.innerHTML = t + (isTouch ? '' : `<i>${i ? 'B' : 'V'}</i>`) + (i ? '' : RADIO_ICON);
         b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); respond(i); }); box.appendChild(b); });
     }
   }
+  if (m && !portrait) bar.style.top = Math.round(((S.radioBottom || 160) + 6) / H * 100) + '%'; else bar.style.top = '';
   if (m) $('respTime').firstChild.style.width = Math.max(0, 100 * (1 - m.t / m.life)) + '%';
 }
 function applyResponse(m, ok, great) {
@@ -1388,23 +1414,30 @@ function applyResponse(m, ok, great) {
 }
 // 화면 위쪽 무전 로그: 최근 3개를 계속 보여 준다 (헬기는 그 아래에 오도록 카메라가 맞춘다)
 function drawRadioLog() {
-  if (!S.radio.length) return;
-  const x0 = portrait || W < 900 ? (isTouch ? 262 : 318) + 22 : Math.max((isTouch ? 262 : 318) + 22, Math.round(W * 0.55)), wMax = W - x0 - 10, lines = S.radio.slice(-3), tg = respondTarget();
-  ctx.font = `13px ${FONT}`; ctx.textBaseline = 'middle';
-  lines.forEach((m, i) => {
-    const y = 96 + i * 22, live = m.t < m.life, a = live ? Math.min(1, m.t * 5) : 0.5;
-    ctx.globalAlpha = a; ctx.fillStyle = '#000b'; ctx.fillRect(x0, y - 10, wMax, 20);
-    let x = x0 + 6;
-    if (m.kind === 'me' && FACE.complete && FACE.naturalWidth) { ctx.drawImage(FACE, x, y - 9, 18, 18); x += 22; }
-    const tag = `[${m.who}]`; ctx.fillStyle = RADIO_COL[m.kind] || '#fff'; ctx.fillText(tag, x, y); x += ctx.measureText(tag).width + 6;
-    const right = m === tg ? 86 : 6; let tx = m.text; const room = x0 + wMax - right - x;
-    while (tx.length > 2 && ctx.measureText(tx).width > room) tx = tx.slice(0, -2);
-    if (tx !== m.text) tx = tx.slice(0, -1) + '…';
-    ctx.fillStyle = m.kind === 'enemy' ? '#ffc4bc' : '#f3eef8'; ctx.fillText(tx, x, y);
+  if (!S.radio.length) { S.radioBottom = 96; return; }
+  const x0 = portrait || W < 900 ? (isTouch ? 262 : 318) + 22 : Math.max((isTouch ? 262 : 318) + 22, Math.round(W * 0.55)), wMax = W - x0 - 10, msgs = S.radio.slice(-3), tg = respondTarget(), LH = 17;
+  ctx.font = `12px ${FONT}`; ctx.textBaseline = 'middle';
+  // 긴 무전은 줄바꿈 (한 메시지 최대 3줄)
+  const wrap = (text, first, rest) => { const out = []; let cur = '', room = first;
+    for (const ch of text) { if (ctx.measureText(cur + ch).width > room && cur) { out.push(cur); cur = ch.trimStart(); room = rest; if (out.length === 3) break; } else cur += ch; }
+    if (out.length < 3 && cur) out.push(cur); else if (out.length === 3) out[2] = out[2].slice(0, -1) + '…'; return out; };
+  let y = 96;
+  for (const m of msgs) {
+    const live = m.t < m.life, a = live ? Math.min(1, m.t * 5) : 0.5; ctx.globalAlpha = a;
+    let x = x0 + 6; const face = m.kind === 'me' && FACE.complete && FACE.naturalWidth; if (face) x += 22;
+    const tag = `[${m.who}]`, tw = ctx.measureText(tag).width + 6, right = m === tg ? 86 : 6;
+    const rows = wrap(m.text, x0 + wMax - right - x - tw, wMax - 18), hgt = rows.length * LH + 4;
+    ctx.fillStyle = '#000b'; ctx.fillRect(x0, y - 9, wMax, hgt);
+    if (face) ctx.drawImage(FACE, x0 + 6, y - 8, 16, 16);
+    ctx.fillStyle = RADIO_COL[m.kind] || '#fff'; ctx.fillText(tag, x, y);
+    ctx.fillStyle = m.kind === 'enemy' ? '#ffc4bc' : '#f3eef8';
+    rows.forEach((t, i) => ctx.fillText(t, i ? x0 + 12 : x + tw, y + i * LH));
     if (m === tg) { const bx = x0 + wMax - 82, k = 1 - m.t / m.life, on = Math.floor(S.t * 4) % 2;
-      ctx.fillStyle = on ? '#6fa8ff' : '#9fc4ff'; ctx.fillRect(bx, y - 9, 78, 18); ctx.fillStyle = '#10284a'; ctx.fillText('응답 ▼', bx + 12, y);
+      ctx.fillStyle = on ? '#6fa8ff' : '#9fc4ff'; ctx.fillRect(bx, y - 8, 78, 16); ctx.fillStyle = '#10284a'; ctx.fillText('응답 ▼', bx + 12, y);
       ctx.fillStyle = '#ffd166'; ctx.fillRect(bx, y + 8, 78 * k, 2); }
-  });
+    y += hgt + 2;
+  }
+  S.radioBottom = y;
   ctx.globalAlpha = 1; ctx.textBaseline = 'alphabetic';
 }
 function addFx(kind, x, y, extra = {}) { S.fx.push(Object.assign({ kind, x, y, t: 0 }, extra)); }
@@ -1739,7 +1772,7 @@ function update(dt) {
   if (S.boss) updateBoss(S.boss, dt);
 
   updateRequests(dt); updateDrops(dt); updateRecon(dt); updateOps(dt); if (S.ended) return; updateEscort(dt);
-  updateAssault(dt); updateFires(dt); updateCover(dt); if (S.rtOp) { rtUpdate(dt); if (S.ended) return; }
+  updateAssault(dt); updateFires(dt); updateCover(dt); heliTalk(); if (S.rtOp) { rtUpdate(dt); if (S.ended) return; }
   if (S.practice && ((S.assault && (S.assault.state === 'won' || S.assault.state === 'fail')) || (S.escort && S.escort.state === 'fail' && (!S.assault || S.assault.state !== 'go')))) { S.pracEnd = (S.pracEnd || 0) + dt; if (S.pracEnd > 4 && !S.ended) { S.ended = true; endSortie('rtb'); return; } }
   for (const m of S.radio) m.t += dt; chatter(dt); updateBubbles(dt); updateAA(dt);
   // 아군
@@ -3158,7 +3191,7 @@ function pilotShoot() {
   for (const e of aliveEnemies()) { const d = Math.abs(e.x - P.x); if (d < bd && Math.sign(e.x - P.x) === P.face) { bd = d; tg = e; } }
   if (!tg) { bd = C.range; for (const e of aliveEnemies()) { const d = Math.abs(e.x - P.x); if (d < bd) { bd = d; tg = e; } } }
   P.fireT = C.cd; P.shotT = 0.18; P.rounds--; if (P.rounds <= 0 && P.mags > 0) { P.mags--; P.reloadT = C.reload; } if (tg) P.face = Math.sign(tg.x - P.x) || P.face;
-  const s = SPR[43], mx = P.x + s.mx * D * P.face, my = P.y + s.my * D;
+  const s = SPR[43], mx = P.x + (s.mx ?? 34) * D * P.face, my = P.y + (s.my ?? -62) * D; // 총구 위치 (그림을 바꿀 때 mx·my가 빠지면 총알이 NaN이 되어 안 맞았음)
   const t = tg ? boxMid(enemyBox(tg)) : { x: mx + P.face * 300, y: my };
   const ang = Math.atan2(t.y - my, t.x - mx) + rnd(-C.spread, C.spread);
   S.bullets.push({ team: 'ally', x: mx, y: my, vx: Math.cos(ang) * 950, vy: Math.sin(ang) * 950, dmg: C.dmg, t: 0, crit: Math.random() < luck() * 0.0025 });
@@ -5417,7 +5450,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-if (location.hash === '#dbg') window.DBG = { get S() { return S; }, get career() { return career; }, set career(v) { career = v; }, game, update, setMode, startGame, CONFIG, gy, LAND_OFF, luck, genOperation, newStage, endSortie, callHQ, report, saveCareer, newCareer, BAR, openBar, openBrief, briefGo, openAdv, advNext, advPick, AREAS, TIERS, ADV_SCENES, activeBonus, applyCareerMods, HC, HELI_TYPES, room, heliCond, HULL_N, spawnEnemy, acceptMission, availMissions: typeof availableMissions === "function" ? availableMissions : null, enterBase, get B() { return B; }, doSleep, openColl, openShop, baseDo, storyFor, SIDE, missionGoal, updateEscort, startEscort, safeLzNear, lzHazard, dropSupply, openPractice, startPractice, get practice() { return practice; }, keys, openGolf, G_, GOLF, GOLF2, golfPress, golfDig, RT, rtMembers, pracCamp, PRAC, get pracKind() { return pracKind; }, set pracKind(v) { pracKind = v; } };
+if (location.hash === '#dbg') window.DBG = { get S() { return S; }, get career() { return career; }, set career(v) { career = v; }, game, update, setMode, startGame, CONFIG, gy, LAND_OFF, luck, genOperation, newStage, endSortie, callHQ, report, saveCareer, newCareer, BAR, openBar, openBrief, briefGo, openAdv, advNext, advPick, AREAS, TIERS, ADV_SCENES, activeBonus, applyCareerMods, HC, HELI_TYPES, room, heliCond, HULL_N, spawnEnemy, acceptMission, availMissions: typeof availableMissions === "function" ? availableMissions : null, enterBase, get B() { return B; }, doSleep, openColl, openShop, baseDo, storyFor, SIDE, missionGoal, updateEscort, startEscort, safeLzNear, lzHazard, dropSupply, openPractice, startPractice, get practice() { return practice; }, keys, openGolf, G_, GOLF, GOLF2, golfPress, golfDig, RT, rtMembers, pracCamp, PRAC, togglePilot, pilotShoot, get pracKind() { return pracKind; }, set pracKind(v) { pracKind = v; } };
 if (document.fonts) document.fonts.load(`14px Galmuri11`).catch(() => {});
 </script>
 </body>

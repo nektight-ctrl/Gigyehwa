@@ -1685,14 +1685,14 @@ function update(dt) {
       else if ((t => t && room(t.type === 'cargo'))(cargoLoadTarget())) {
         S.loadT = (S.loadT || 0) + dt;
         if (S.loadT >= (m0 => m0.type === 'cargo' ? CONFIG.cargo.load : 0.45)(cargoLoadTarget())) { S.loadT = 0; const m = cargoLoadTarget();
-          const q = m.type === 'cargo' ? { cargo: m.kind, post: m.o, m } : { troop: m.type, m }; h.pax.push(q); if (m.type === 'cargo') SFX.reloadOut(); else boardFromBunker(q, m.type);
+          const q = m.type === 'cargo' ? { cargo: m.kind, post: m.o, m } : { troop: m.type, m }; h.pax.push(q); if (m.type === 'cargo') carryToHeli(m.kind, q); else boardFromBunker(q, m.type);
           if (!cargoLoadTarget() || !room(m.type === 'cargo')) banner(m.type === 'cargo' ? '화물 적재 완료' : m.type === 'reinf' ? '보충병 탑승' : '관측조 탑승', `${m.o.name}(으)로 이동`, 1.6); }
       }
       if (h.hp < hullMax(h)) h.hp = Math.min(hullMax(h), h.hp + HC.repair * dt);
       // 보급: 한 개씩 시간을 들여 채운다
       if (!h.job) { // 기지 보급창(교신 F · 임무 T)에서 고른 것만 하나씩 채운다
         const item = (h.supplyQ || []).shift();
-        if (item) { h.job = { item, t: 0, need: HC.resupply[item] }; SFX.reloadOut(); }
+        if (item) { h.job = { item, t: 0, need: HC.resupply[item] }; SFX.reloadOut(); carryToHeli(item); }
       } else {
         h.job.t += dt;
         if (h.job.t >= h.job.need) {
@@ -1896,6 +1896,20 @@ const room = (cargo = false) => loadUsed() + (cargo ? 1 / HC.cargoCap : 1 / HC.s
 const loadFactor = () => 1 + S.heli.pax.reduce((s, p) => s + (p.cargo ? 0.15 : 0.1), 0);
 const sfColor = g => (g.smokes || []).find(s => s.real)?.color || '보라';
 // 기지 탑승 인원은 벙커에서 나와 헬기 문까지 걸어온다. 도착 전에 이륙하면 자리를 비우고 벙커로 돌아간다
+const CARRY_SAY = { // 기지에서 보급품을 나르는 병사
+  ammo: ['탄약 실어요!', '무겁다, 이거…', '탄약 한 상자 갑니다!', '조심히 가져가요!', '허리 나가겠네…', '진지 애들 기다린다!'],
+  food: ['식량 실어요!', '오늘 메뉴는 통조림!', '밥 갑니다!', '배고픈 녀석들한테!', '라면도 넣었어요!', '따뜻할 때 갖다 줘요!'],
+  rocket: ['로켓 장전!', '조심, 터진다!', '살살, 살살…', '로켓 한 발 추가!', '이거 떨어뜨리면 끝이야…'],
+  smoke: ['연막탄 하나요!', '연막 챙겼어요!', '이건 가볍네!'],
+  napalm: ['네이팜… 조심조심.', '이거 진짜 위험한 거죠?', '불조심!'],
+  flare: ['녹색 연막 실어요!', '신호연막 하나!'],
+  back: ['다음 거!', '하나 더!', '휴…', '다 실었다!', '조심해서 다녀와요!'] };
+// 보급품을 들고 대기호에서 헬기 문까지 걸어가 싣고 돌아온다 (q가 있으면 도착해야 적재 완료 표시)
+function carryToHeli(carry, q = null) {
+  const w = { x: BOARD_X + 6 - S.boarders.filter(b => !b.back).length * 14, dep: rnd(-1, 5), y: 0, face: 1, anim: 0, kind: 'carry', carry, q, state: 'wait' };
+  if (q) q.walking = true; S.boarders.push(w); SFX.step();
+  if (Math.random() < 0.6 && !S.boarders.some(b => b !== w && S.bubbles.some(u => u.e === b))) say(w, pick(CARRY_SAY[carry] || CARRY_SAY.ammo), 1.8);
+}
 const BOARD_SAY = { sf: ['특수부대, 출동한다.', '조용히 데려다 줘.', '준비 완료.'], reinf: ['보충병, 탑승합니다!', '진지로 갑니다!', '잘 부탁합니다!'], obs: ['관측조, 준비 완료.', '고지까지 부탁한다.', '쌍안경 챙겼다.'] };
 function boardFromBunker(q, kind) {
   q.walking = true; const w = { x: BOARD_X + 6, dep: rnd(-1, 5), y: 0, face: 1, anim: 0, kind, q, state: 'wait' };
@@ -1905,10 +1919,12 @@ function updateBoarders(dt) {
   const h = S.heli, here = h.landed && !h.dead && h.x < BASE_ZONE, door = h.x - h.face * 14 * HS;
   for (const w of S.boarders) {
     w.y = gy(w.x) + w.dep + dOff(w.dep); w.anim += dt;
-    if (!w.back && !here) { w.back = true; const i = h.pax.indexOf(w.q); if (i >= 0) h.pax.splice(i, 1); }
+    if (!w.back && !here) { w.back = true; if (w.q) { const i = h.pax.indexOf(w.q); if (i >= 0) h.pax.splice(i, 1); } }
     const tx = w.back ? BOARD_X : door, dx = tx - w.x; w.face = Math.sign(dx) || w.face;
-    w.x += Math.sign(dx) * Math.min(Math.abs(dx), 70 * dt);
-    if (Math.abs(dx) < 4) { w.gone = true; if (!w.back) { w.q.walking = false; SFX.reloadOut(); } }
+    w.x += Math.sign(dx) * Math.min(Math.abs(dx), (w.carry ? 58 : 70) * dt);
+    if (Math.abs(dx) < 4) {
+      if (w.kind === 'carry' && !w.back) { w.back = true; w.carry = null; if (w.q) w.q.walking = false; SFX.reloadOut(); if (Math.random() < 0.3) say(w, pick(CARRY_SAY.back), 1.4); continue; } // 실어 주고 대기호로 돌아간다
+      w.gone = true; if (!w.back) { w.q.walking = false; SFX.reloadOut(); } }
   }
   S.boarders = S.boarders.filter(w => !w.gone);
 }
@@ -4944,6 +4960,13 @@ function drawAlly(a) {
   if (a.leader && a.state !== 'dead') { ctx.fillStyle = '#ffd166'; ctx.font = `12px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('소대장', x + 4, a.y - 64); ctx.textAlign = 'left'; }
 }
 // 병사가 머리 위에 든 상자 (탄약·식량)
+function drawCarryItem(x, y, k) { // 병사가 머리 위로 든 보급품
+  if (k === 'ammo' || k === 'food') return drawCrateBox(x, y, k);
+  ctx.save(); ctx.translate(x, y - 6);
+  if (k === 'rocket') { ctx.fillStyle = '#6b7058'; ctx.fillRect(-14, -3, 24, 6); ctx.fillStyle = '#d8302a'; ctx.beginPath(); ctx.moveTo(10, -3); ctx.lineTo(16, 0); ctx.lineTo(10, 3); ctx.fill(); ctx.fillStyle = '#3a3d30'; ctx.fillRect(-16, -5, 3, 10); }
+  else { ctx.fillStyle = k === 'napalm' ? '#5a6a3a' : k === 'flare' ? '#2fae55' : '#8a93a6'; ctx.fillRect(-4, -8, 8, 14); ctx.fillStyle = k === 'napalm' ? '#ff7a2a' : '#e8e4d0'; ctx.fillRect(-4, -8, 8, 3); }
+  ctx.restore();
+}
 function drawCrateBox(x, y, kind) {
   ctx.fillStyle = kind === 'food' ? '#8a6a3a' : '#5e5a2c'; ctx.fillRect(x - 10, y - 12, 20, 12); ctx.strokeStyle = '#2a2414'; ctx.lineWidth = 1.5; ctx.strokeRect(x - 10, y - 12, 20, 12);
   ctx.fillStyle = '#ffd166'; ctx.font = `bold 8px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(kind === 'food' ? '식량' : '탄약', x, y - 3); ctx.textAlign = 'left'; ctx.lineWidth = 1;
@@ -5345,7 +5368,7 @@ function draw() {
     ...S.wrecks.map(w => ({ wx: w.x, y: gy(w.x) + 1 + dOff(1.5), d: () => { const x = w.x - S.camX; if (x < -200 || x > W + 200) return; ctx.save(); ctx.filter = 'brightness(0.32) sepia(0.5)'; spr(21, x, gy(w.x) - LAND_OFF + 14, w.face < 0, 1, HS, HELI_LEVEL + 0.2); ctx.restore(); } })),
     ...S.walkers.map(w => ({ wx: w.x, y: w.y, d: () => { const x = w.x - S.camX; spr((Math.floor(w.anim * 6) % 2 ? 1 : 0) + (w.wounded ? 37 : w.sf ? 35 : 31), x, w.y, true); } })),
     ...S.carriers.map(c => ({ wx: c.x, y: c.y, d: () => { const x = c.x - S.camX; if (x < -80 || x > W + 80) return; spr(c.carry ? 31 : (Math.floor(c.anim * 6) % 2 ? 32 : 31), x, c.y, c.face < 0); if (c.carry) drawCrateBox(x, c.y - 46, c.q.cargo); } })),
-    ...S.boarders.map(w => ({ wx: w.x, y: w.y, d: () => { const x = w.x - S.camX; spr((Math.floor(w.anim * 6) % 2 ? 1 : 0) + (w.kind === 'sf' ? 35 : 31), x, w.y, w.face < 0); } })),
+    ...S.boarders.map(w => ({ wx: w.x, y: w.y, d: () => { const x = w.x - S.camX; spr((Math.floor(w.anim * 6) % 2 ? 1 : 0) + (w.kind === 'sf' ? 35 : 31), x, w.y, w.face < 0); if (w.carry) drawCarryItem(x, w.y - 50 + (Math.floor(w.anim * 6) % 2), w.carry); } })),
     ...S.rocks.map(r => ({ wx: r.x, y: gy(r.x) + (r.dep ?? 6) + dOff(r.dep ?? 6), d: () => drawRock(r) }))];
   for (const t of S.trees) drawTree(t);
   for (const c of S.crates) drawCrate(c.x - S.camX, c.y, false);
